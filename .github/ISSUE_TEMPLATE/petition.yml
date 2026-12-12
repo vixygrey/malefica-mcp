@@ -1,0 +1,40 @@
+name: Petition (feature request)
+description: Ask for a new capability or a change to how Malefica works.
+title: "petition: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Malefica only takes on work that produces, stores, checks, or presents evidence the server observed. Features that help an agent plan, design, review, or organize work belong in other tools. A petition that states the problem and how it passes that test is the best start.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: How it passes the scope test
+      description: What evidence this would produce, store, check, or present (ADR-0001).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: Who it helps, and which axis from VISION.md it improves (proven, hard to fake, private, out of the way, clear).
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Optional. How you would solve it, and any alternatives you considered.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions
+      description: Any ADR this would touch, if you know.
