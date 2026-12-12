@@ -1,0 +1,73 @@
+<!-- markdownlint-disable MD013 -->
+
+# Contributing to Malefica
+
+Malefica is built decision-first.
+A change to behavior starts as a change to the documents, and code follows.
+
+## Before you start: the scope test
+
+A feature belongs in Malefica only if it produces, stores, checks, or presents evidence that the server observed ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+A feature that helps an agent plan, design, review, or organize work does not belong here, however useful it is.
+Other tools do that work, and Malefica is meant to sit beneath them.
+Every feature request cites the scope test, and it is the first thing a review checks.
+
+## How the documents fit together
+
+1. [VISION.md](VISION.md) says why. It changes rarely.
+2. [docs/decisions/](docs/decisions/) records each design decision. An accepted decision changes only through a new record that supersedes it.
+3. Everything else, including the README, the docs, the port checklist, and the code, follows from those two.
+
+When a change touches a decision, update the source document and every derived document in the same pull request, so they never drift apart.
+
+## Taking part
+
+Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project's code of conduct.
+
+- Report bugs with the **Grievance** issue template and request features with the **Petition** template. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, never in a public issue.
+- Labels are plain, so anyone can filter on them ([ADR-0005](docs/decisions/0005-identity.md)): `bug`, `enhancement`, `documentation`, `build`, `ci`, `adr`, `evals`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, and `help wanted`.
+
+## Workflow
+
+1. Every change, including documentation, starts with a GitHub issue that states the problem, why it matters, the acceptance criteria, and the decisions it touches.
+2. Agree on the approach in the issue when the change involves a design choice.
+3. Branch from the latest `main` as `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record`.
+4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer.
+5. Open a pull request that closes the issue. It lands with rebase-and-merge once CI is green.
+
+[AGENTS.md](AGENTS.md) has the full rules for commits, pull requests, and product commitments, and they apply to people as much as to agents.
+
+## Writing style
+
+- One sentence per line in Markdown, so diffs show exactly what changed.
+- State targets as targets and results as results.
+- Name costs and limitations next to the feature they belong to.
+- Everything a model reads, and everything that asks a person to act, is plain. The tribunal theme lives only where a person is informed ([ADR-0005](docs/decisions/0005-identity.md)).
+
+## Checks
+
+Continuous integration runs these on every pull request, and you can run them locally:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo xtask check
+```
+
+`cargo xtask check` also runs the Trials, the eval suite, and markdownlint.
+
+## Tests and the Trials
+
+- Every tamper check and every hashing and disclosure rule has a `proptest` property with at least 256 cases.
+- The Trials drive the real packaged binary the way an agent would. Each tamper scenario must show Malefica refusing a specific way of cheating, and the control scenario must show an honest agent getting through.
+- A change that weakens a check must come with the eval that proves the check still holds. Code never detects or bends around a test or an eval.
+
+## Governance
+
+Malefica is maintained by Grey Vixfen (`vixygrey`), who has the final say on what lands.
+
+- Design decisions are made in the open, as decision records reviewed through pull requests. Anyone can propose one by opening an issue and then a pull request that adds the record.
+- The maintainer accepts or declines each proposal with a stated reason, recorded in the issue or the record itself.
+- The shared identity rules change only together with Hexward's, in both repositories.
+- If the project gains regular contributors, this section will describe how maintainers are added, through a decision record.
