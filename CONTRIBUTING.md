@@ -62,8 +62,10 @@ cargo test --workspace
 cargo xtask check
 ```
 
-`cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), and the internal link check.
+`cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
+Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
+Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.
 `xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
 Dependabot cannot update that file, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 

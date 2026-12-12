@@ -5,6 +5,7 @@ use std::fmt;
 /// Which check produced a finding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Check {
+    Coverage,
     Links,
     Markdown,
     Tools,
@@ -13,6 +14,7 @@ pub enum Check {
 impl fmt::Display for Check {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
+            Check::Coverage => "coverage",
             Check::Links => "links",
             Check::Markdown => "markdown",
             Check::Tools => "tools",

@@ -3,6 +3,7 @@
 //! Run `cargo xtask check` before opening a pull request; CI runs the same command.
 //! Each check reports findings as what is wrong, where, and what to do next.
 
+mod coverage;
 mod error;
 mod finding;
 mod links;
@@ -16,7 +17,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links|markdown] | cargo xtask install-tools | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask check [links|markdown|coverage] | cargo xtask install-tools | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -63,6 +64,7 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check"] => check_all(&root).map(Outcome::Findings),
         ["check", "links"] => links::check(&root).map(Outcome::Findings),
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),
+        ["check", "coverage"] => coverage::check(&root).map(Outcome::Findings),
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["install-tools"] => tools::install(&root).map(|()| Outcome::Done("tools installed")),
         _ => Err(XtaskError::Usage {
@@ -74,6 +76,14 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
 
 /// Runs every check against the repository at `root`.
 fn check_all(root: &Path) -> Result<Vec<Finding>, XtaskError> {
+    let mut findings = check_documents(root)?;
+    findings.extend(coverage::check(root)?);
+    Ok(findings)
+}
+
+/// The checks that read files and run no tests. Coverage is not among them
+/// because it runs this crate's own tests, one of which calls this function.
+fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = markdown::check(root)?;
     findings.extend(links::check(root)?);
     Ok(findings)
@@ -97,7 +107,7 @@ mod tests {
     #[test]
     fn repository_passes_every_check() {
         let root = workspace_root().unwrap();
-        let findings = check_all(&root).unwrap();
+        let findings = check_documents(&root).unwrap();
         let report: Vec<String> = findings.iter().map(ToString::to_string).collect();
         assert!(findings.is_empty(), "findings:\n{}", report.join("\n"));
     }
