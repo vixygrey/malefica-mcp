@@ -46,7 +46,8 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 
 ## Checks
 
-Continuous integration runs these on every pull request, and you can run them locally.
+Continuous integration runs these on every pull request and on `main`, and you can run them locally.
+The `check` jobs on Linux and macOS arm64, and the `deny` job, must pass before a pull request can merge.
 Install the pinned tools once, and again whenever `xtask/tools.toml` changes:
 
 ```sh
@@ -69,9 +70,11 @@ Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall
 Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.
 `cargo deny check` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, and crates.io as the only source.
 It fetches the advisory database, so it is not part of `cargo xtask check`.
+Every action in a workflow is pinned to a commit hash, and `cargo xtask check` fails if a workflow sets a tool version itself.
 `cargo xtask check` also fails when `rust-version` in `Cargo.toml` differs from the toolchain pinned in `rust-toolchain.toml`, because the pinned toolchain is the minimum supported Rust version.
 `xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
-Dependabot cannot update that file, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
+Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
+It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 
 ## Tests and the Trials
 

@@ -1,0 +1,25 @@
+# Every week, fails when a pin in xtask/tools.toml is behind a release that has
+# cleared the dependency cooldown. Dependabot cannot update that file.
+name: Outdated tools
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  outdated-tools:
+    name: outdated-tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Compare the pins with crates.io
+        run: cargo xtask outdated-tools

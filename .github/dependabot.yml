@@ -1,0 +1,34 @@
+# Dependabot keeps pinned dependencies current. It cannot read the tool pins in
+# xtask/tools.toml; the weekly `cargo xtask outdated-tools` job covers those.
+#
+# The npm launcher's packages are added here when they exist.
+#
+# The cooldown matches `registry.global-min-publish-age` in
+# .cargo/config.toml, so a version is not adopted the day it is published.
+# Security updates ignore the cooldown.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build(deps)"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci(deps)"
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build(deps)"
