@@ -1,0 +1,5 @@
+//! The Malefica library.
+//!
+//! Malefica runs a project's committed test commands, records what it observed
+//! in a hash-chained evidence record, and presents that evidence to reviewers.
+//! See `docs/decisions/` for the design.

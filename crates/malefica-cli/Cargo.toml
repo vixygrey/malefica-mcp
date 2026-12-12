@@ -1,0 +1,19 @@
+[package]
+name = "malefica-cli"
+description = "The malefica executable: the command line, the MCP server, and the hook adapters."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "malefica"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+
+[lints]
+workspace = true

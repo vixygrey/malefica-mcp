@@ -1,0 +1,12 @@
+[package]
+name = "malefica"
+description = "The Malefica library: the evidence record, trust, gates, and slices."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true

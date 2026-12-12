@@ -1,0 +1,6 @@
+# The pinned toolchain is also the minimum supported Rust version (MSRV);
+# keep it in step with `rust-version` in Cargo.toml.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt", "llvm-tools-preview"]
+profile = "minimal"

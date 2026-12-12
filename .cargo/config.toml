@@ -1,0 +1,10 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+# Dependency cooldown (Cargo 1.100): the resolver ignores a crate version
+# until it has been published for this long, so a compromised release can be
+# noticed and yanked before it reaches Cargo.lock. Versions already in
+# Cargo.lock are kept. `cargo install` ignores this setting, so pin exact
+# versions when installing tools.
+[registry]
+global-min-publish-age = "7 days"

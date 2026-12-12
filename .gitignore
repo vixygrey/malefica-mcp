@@ -1,0 +1,31 @@
+# Rust / Cargo
+# Cargo.lock is committed: Malefica ships binaries.
+/target/
+**/*.rs.bk
+*.pdb
+
+# Malefica runtime state (evidence record, trust, local config)
+.malefica/runtime/
+
+# Environment and secrets
+.env
+.env.*
+*.local
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS cruft
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+desktop.ini
+
+# Logs and temp
+*.log
+tmp/
