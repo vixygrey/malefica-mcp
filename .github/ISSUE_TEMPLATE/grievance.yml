@@ -1,0 +1,46 @@
+name: Grievance (bug report)
+description: Something in Malefica behaves wrongly. Security problems, including any way to fake evidence, go through private vulnerability reporting instead.
+title: "grievance: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a grievance. Please describe the problem plainly. If it lets an edit, commit, or pull request pass a check it should fail, report it privately as SECURITY.md describes, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any refusal message or check output.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest sequence of commands or agent actions that shows the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Output of `malefica --version`, or the commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, agent host and its version, and whether Hexward is installed.
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions
+      description: Any ADR this touches, if you know.
