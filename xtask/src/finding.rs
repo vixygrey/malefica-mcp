@@ -8,6 +8,7 @@ pub enum Check {
     Coverage,
     Links,
     Markdown,
+    Toolchain,
     Tools,
     Workflows,
 }
@@ -18,6 +19,7 @@ impl fmt::Display for Check {
             Check::Coverage => "coverage",
             Check::Links => "links",
             Check::Markdown => "markdown",
+            Check::Toolchain => "toolchain",
             Check::Tools => "tools",
             Check::Workflows => "workflows",
         })

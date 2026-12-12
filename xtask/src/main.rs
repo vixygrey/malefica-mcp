@@ -9,6 +9,7 @@ mod finding;
 mod links;
 mod markdown;
 mod outdated;
+mod toolchain;
 mod tools;
 mod workflows;
 
@@ -18,7 +19,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links|markdown|workflows|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask check [links|markdown|workflows|toolchain|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -68,6 +69,7 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check", "coverage"] => coverage::check(&root).map(Outcome::Findings),
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["check", "workflows"] => workflows::check(&root).map(Outcome::Findings),
+        ["check", "toolchain"] => toolchain::check(&root).map(Outcome::Findings),
         ["install-tools", only @ ..] => {
             tools::install(&root, only).map(|()| Outcome::Done("tools installed"))
         }
@@ -91,6 +93,7 @@ fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = markdown::check(root)?;
     findings.extend(links::check(root)?);
     findings.extend(workflows::check(root)?);
+    findings.extend(toolchain::check(root)?);
     Ok(findings)
 }
 
