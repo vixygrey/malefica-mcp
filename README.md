@@ -1,6 +1,9 @@
 <!-- markdownlint-disable MD013 -->
+<!-- The masthead image deliberately comes before the title, so MD041 (first line must be a heading) does not apply to it. -->
+<!-- markdownlint-disable-next-line MD041 -->
+![Malefica, the tribunal: a set of scales in front of the moon, weighing a blossom petal against a crimson gem, on a night sky with drifting petals.](docs/assets/malefica-masthead.png)
 
-# Malefica
+# ⚖️ Malefica
 
 **Proof, not testimony.**
 *Agents testify. Malefica observes.*
@@ -146,3 +149,7 @@ Malefica is built from scratch around that part ([ADR-0001](docs/decisions/0001-
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
+
+---
+
+🌸 Malefica is part of [the estate](https://github.com/vixygrey), vixygrey's family of projects.

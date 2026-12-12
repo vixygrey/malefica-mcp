@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 640" width="1280" height="640">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14060b"/><stop offset="1" stop-color="#3d0716"/></linearGradient>
+ <radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6ece4"/><stop offset=".7" stop-color="#f1d9de"/><stop offset="1" stop-color="#f1d9de" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c2185b" stop-opacity=".55"/><stop offset="1" stop-color="#c2185b" stop-opacity="0"/></radialGradient>
+ <path id="petal" d="M0,-9 C6,-9 9,-3 0,9 C-9,-3 -6,-9 0,-9 Z" fill="#f4b6c2"/>
+</defs>
+<rect width="1280" height="640" fill="url(#sky)"/>
+<circle cx="990" cy="170" r="90" fill="url(#moon)" opacity=".9"/><g fill="#0b0306" stroke="#0b0306">
+<rect x="980" y="160" width="20" height="400"/><rect x="900" y="550" width="180" height="40" rx="6"/>
+<rect x="780" y="210" width="420" height="14" rx="7" transform="rotate(-6 990 217)"/>
+<circle cx="990" cy="150" r="22"/></g>
+<g stroke="#0b0306" stroke-width="3" fill="none"><path d="M795,238 L740,380 M795,238 L850,380"/><path d="M1185,196 L1130,340 M1185,196 L1240,340"/></g>
+<path d="M730,380 Q795,430 860,380 Z" fill="#0b0306"/><path d="M1120,340 Q1185,390 1250,340 Z" fill="#0b0306"/>
+<polygon points="1185,300 1200,325 1185,340 1170,325" fill="#c2185b"/>
+<g transform="translate(795 362)"><use xlink:href="#petal" transform="scale(1.6) rotate(20)"/></g><g opacity=".8">
+<use xlink:href="#petal" transform="translate(690 110) rotate(35) scale(1.4)"/>
+<use xlink:href="#petal" transform="translate(620 500) rotate(-50) scale(1.4)"/>
+<use xlink:href="#petal" transform="translate(1235 470) rotate(80) scale(1.4)"/>
+<use xlink:href="#petal" transform="translate(140 540) rotate(10) scale(1.4)"/>
+<use xlink:href="#petal" transform="translate(420 120) rotate(50) scale(1.2)"/>
+</g>
+<rect x="0" y="590" width="1280" height="50" fill="#0b0306"/>
+<text x="90" y="300" font-family="Liberation Serif, serif" font-size="112" fill="#f6ece4" letter-spacing="3">Malefica</text>
+<text x="96" y="362" font-family="Liberation Serif, serif" font-size="34" font-style="italic" fill="#f4b6c2" letter-spacing="4">the tribunal</text>
+<line x1="96" y1="395" x2="600" y2="395" stroke="#c2185b" stroke-width="3"/>
+<text x="96" y="445" font-family="Liberation Sans, sans-serif" font-size="26" fill="#d9c3c8">Proof, not testimony</text>
+</svg>
