@@ -60,12 +60,15 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo xtask check
+cargo deny check
 ```
 
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
 Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.
+`cargo deny check` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, and crates.io as the only source.
+It fetches the advisory database, so it is not part of `cargo xtask check`.
 `xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
 Dependabot cannot update that file, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 

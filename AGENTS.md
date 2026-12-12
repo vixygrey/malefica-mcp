@@ -91,6 +91,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo xtask check
+cargo deny check
 ```
 
 - Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`) are written only in `xtask/tools.toml`.

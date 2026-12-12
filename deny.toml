@@ -1,0 +1,39 @@
+# cargo-deny policy: known vulnerabilities, licenses, duplicate versions, and
+# where dependencies may come from. Run it with `cargo deny check`.
+# Written for cargo-deny 0.22; the pinned version is in xtask/tools.toml.
+
+[graph]
+# The platforms Malefica ships for (ADR-0001, port checklist section 0).
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-musl",
+    "aarch64-unknown-linux-musl",
+]
+
+[advisories]
+# Advisories are never ignored here. If one must be, add it with a reason and
+# a link to the issue that tracks the fix.
+ignore = []
+yanked = "deny"
+unmaintained = "all"
+
+[licenses]
+# Every license that Malefica's dependencies may use. Malefica itself is
+# MIT OR Apache-2.0. A dependency offered under several licenses passes if
+# any one of them is allowed.
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+confidence-threshold = 0.93
+
+[bans]
+# Two versions of one crate are a smell, not a failure: a dependency can lag
+# behind another. Review each one that appears.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# Only crates.io. No git dependencies, no other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
