@@ -42,6 +42,7 @@ When you change a source document, update every derived document **in the same c
 
 - **One sentence per line** in prose, so diffs stay readable.
 - Start every Markdown file with `<!-- markdownlint-disable MD013 -->`.
+  `rumdl`, which lints the Markdown, honors it.
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses, especially that the record is tamper-evident, not tamper-proof, until its heads are signed.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
@@ -85,12 +86,15 @@ These are design commitments, not preferences. Do not work around them.
 ## Rust checks
 
 ```sh
+cargo xtask install-tools
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo xtask check
 ```
 
+- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`) are written only in `xtask/tools.toml`.
+  Never write one in a workflow, a script, or a document.
 - Rust 2024 edition; the toolchain, which is also the MSRV, is pinned in `rust-toolchain.toml` at the latest stable release.
 - Property tests use `proptest` with at least 256 cases. Every tamper check and every hashing and disclosure rule has one.
 - Every error is typed and carries what happened, why, and what to do next.

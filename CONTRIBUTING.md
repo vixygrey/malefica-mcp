@@ -46,7 +46,14 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 
 ## Checks
 
-Continuous integration runs these on every pull request, and you can run them locally:
+Continuous integration runs these on every pull request, and you can run them locally.
+Install the pinned tools once, and again whenever `xtask/tools.toml` changes:
+
+```sh
+cargo xtask install-tools
+```
+
+Then run the checks:
 
 ```sh
 cargo fmt --all --check
@@ -55,7 +62,9 @@ cargo test --workspace
 cargo xtask check
 ```
 
-`cargo xtask check` also runs the Trials, the eval suite, and markdownlint.
+`cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), and the internal link check.
+`rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
+`xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
 
 ## Tests and the Trials
 

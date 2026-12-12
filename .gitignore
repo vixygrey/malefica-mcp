@@ -29,3 +29,6 @@ desktop.ini
 # Logs and temp
 *.log
 tmp/
+
+# rumdl cache
+.rumdl_cache/

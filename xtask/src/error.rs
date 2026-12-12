@@ -32,6 +32,27 @@ pub enum XtaskError {
     #[error("`{command}` failed ({status}); read its output above, then run the command again")]
     CommandFailed { command: String, status: String },
 
+    #[error(
+        "{tool} {installed} is installed, but xtask/tools.toml pins {pinned}; \
+         run `cargo xtask install-tools`"
+    )]
+    ToolVersion {
+        tool: String,
+        installed: String,
+        pinned: String,
+    },
+
+    #[error(
+        "{tool} is not installed, and xtask/tools.toml pins {pinned}; run `cargo xtask install-tools`"
+    )]
+    ToolMissing { tool: String, pinned: String },
+
+    #[error(
+        "`{command}` reported problems in a form xtask cannot read: {output}; \
+         run the command yourself to see them"
+    )]
+    UnreadableOutput { command: String, output: String },
+
     #[error("invalid built-in pattern `{pattern}`: {source}; this is a bug in xtask")]
     Pattern {
         pattern: &'static str,

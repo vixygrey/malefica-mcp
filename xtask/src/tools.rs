@@ -91,6 +91,31 @@ pub fn installed_version(name: &str) -> Option<String> {
     parse_version_output(name, &String::from_utf8_lossy(&output.stdout))
 }
 
+/// Fails unless `name` is installed at the version `tools.toml` pins, so a check
+/// never runs with a different tool than CI does.
+pub fn require(root: &Path, name: &str) -> Result<(), XtaskError> {
+    let pinned = pins(root)?
+        .into_iter()
+        .find(|tool| tool.name == name)
+        .ok_or_else(|| XtaskError::ToolPins {
+            path: pins_path(root),
+            reason: format!("`{name}` is not pinned"),
+        })?
+        .version;
+    match installed_version(name) {
+        Some(installed) if installed == pinned => Ok(()),
+        Some(installed) => Err(XtaskError::ToolVersion {
+            tool: name.to_string(),
+            installed,
+            pinned,
+        }),
+        None => Err(XtaskError::ToolMissing {
+            tool: name.to_string(),
+            pinned,
+        }),
+    }
+}
+
 /// Installs every pinned tool that is missing or at a different version.
 pub fn install(root: &Path) -> Result<(), XtaskError> {
     for tool in pins(root)? {
