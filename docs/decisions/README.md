@@ -1,0 +1,19 @@
+<!-- markdownlint-disable MD013 -->
+
+# Edicts
+
+*The decision records.*
+
+Each edict records one design decision: the context, the decision, and its consequences.
+Documents cite edicts by their plain id (for example "ADR-0002"), and file names stay as they are.
+An edict changes only through a new one that supersedes it.
+
+| ADR | Decision | Status |
+| :--- | :--- | :--- |
+| [0001](0001-verification-and-provenance-layer.md) | Malefica is a verification and provenance layer, not a workflow framework | Accepted |
+| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted |
+| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted |
+| [0004](0004-project-trust.md) | Malefica runs no project command until the developer trusts it | Accepted |
+| [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted |
+| [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
+| [0007](0007-gates-configuration.md) | `gates.toml` names the commands that produce evidence and the files they judge | Accepted |
