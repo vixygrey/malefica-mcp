@@ -20,6 +20,18 @@ pub enum XtaskError {
         source: std::io::Error,
     },
 
+    #[error("invalid tool pins in {path:?}: {reason}; fix xtask/tools.toml")]
+    ToolPins { path: PathBuf, reason: String },
+
+    #[error("cannot run `{command}`: {source}; check that it is installed and on PATH")]
+    Spawn {
+        command: String,
+        source: std::io::Error,
+    },
+
+    #[error("`{command}` failed ({status}); read its output above, then run the command again")]
+    CommandFailed { command: String, status: String },
+
     #[error("invalid built-in pattern `{pattern}`: {source}; this is a bug in xtask")]
     Pattern {
         pattern: &'static str,

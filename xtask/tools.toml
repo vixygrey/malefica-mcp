@@ -1,0 +1,13 @@
+# The command-line tools that repository checks and CI run, each at an exact
+# version. This is the only place a tool version is written.
+#
+# - `cargo xtask install-tools` installs these versions, and CI calls it.
+# - `cargo xtask check` refuses to run a tool whose installed version differs.
+# - `cargo xtask outdated-tools` compares them with crates.io every week.
+#
+# `cargo install` ignores Cargo's dependency cooldown, so each pin is the
+# newest version that has been on crates.io for the cooldown period.
+[tools]
+cargo-deny = "0.22.3"
+cargo-llvm-cov = "0.9.3"
+rumdl = "0.3.11"

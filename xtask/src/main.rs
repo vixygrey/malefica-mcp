@@ -6,6 +6,7 @@
 mod error;
 mod finding;
 mod links;
+mod tools;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -13,16 +14,29 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links]";
+const USAGE: &str = "usage: cargo xtask check [links] | cargo xtask install-tools";
+
+/// What a command produced.
+#[derive(Debug)]
+enum Outcome {
+    /// A check ran; the list is empty when the repository passes.
+    Findings(Vec<Finding>),
+    /// A command that is not a check finished.
+    Done(&'static str),
+}
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match run(&args) {
-        Ok(findings) if findings.is_empty() => {
+        Ok(Outcome::Done(message)) => {
+            println!("xtask: {message}");
+            ExitCode::SUCCESS
+        }
+        Ok(Outcome::Findings(findings)) if findings.is_empty() => {
             println!("xtask check: all checks passed");
             ExitCode::SUCCESS
         }
-        Ok(findings) => {
+        Ok(Outcome::Findings(findings)) => {
             for finding in &findings {
                 eprintln!("{finding}");
             }
@@ -36,7 +50,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(args: &[String]) -> Result<Vec<Finding>, XtaskError> {
+fn run(args: &[String]) -> Result<Outcome, XtaskError> {
     let root = workspace_root()?;
     match args
         .iter()
@@ -44,8 +58,9 @@ fn run(args: &[String]) -> Result<Vec<Finding>, XtaskError> {
         .collect::<Vec<_>>()
         .as_slice()
     {
-        ["check"] => check_all(&root),
-        ["check", "links"] => links::check(&root),
+        ["check"] => check_all(&root).map(Outcome::Findings),
+        ["check", "links"] => links::check(&root).map(Outcome::Findings),
+        ["install-tools"] => tools::install(&root).map(|()| Outcome::Done("tools installed")),
         _ => Err(XtaskError::Usage {
             got: args.join(" "),
             usage: USAGE,
