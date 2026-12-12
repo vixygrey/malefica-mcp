@@ -3,6 +3,31 @@
 From `vixygrey/truenorth-mcp` at `24e28f7` to a new `vixygrey/malefica-mcp`.
 This checklist is temporary. The work runs through GitHub issues, one per area, and this file is their detailed reference.
 When the port is complete, a final pull request deletes it, removes the links to it, and tags that commit `port-complete`, so it stays findable in history.
+
+The tracking issue is #3. Each area has its own issue:
+
+| Area | Issue |
+| :--- | :--- |
+| Workspace and repository tooling (sections 0 and 1) | #4 |
+| Core files that need no new behavior (section 2, first two tiers) | #5 |
+| Adapting the ported core (section 2, "Port and adapt") | #6 |
+| The evidence record (ADR-0002) | #7 |
+| `gates.toml` and the gate queue (ADR-0007, ADR-0006) | #8 |
+| Project trust (ADR-0004) | #9 |
+| Many agents (ADR-0006) | #10 |
+| Evidence slices and the pull request check (ADR-0003) | #11 |
+| `init`, `check-config`, and the git hooks | #12 |
+| The MCP tools and server instructions | #13 |
+| Host edit hooks, including Antigravity | #14 |
+| The skills | #15 |
+| The Trials (section 3, eval scenarios) | #16 |
+| Releases, npm, and the Homebrew tap (section 3) | #17 |
+| MCP client certification (section 3) | #18 |
+| Before-red edits in `#[cfg(test)]` (deferred) | #19 |
+| Hexward edits from its evidence export (later phase) | #20 |
+| Archiving TrueNorth (section 7) | #21 |
+| Deleting this checklist | #22 |
+| Updating Hexward (section 6) | vixygrey/hexward-mcp#176 |
 Every item says what it is for, so you can judge it without opening the file.
 Paths are TrueNorth paths unless noted.
 Work top to bottom. The TrueNorth archive comes last, after Malefica's first green build.
