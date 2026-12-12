@@ -116,9 +116,23 @@ pub fn require(root: &Path, name: &str) -> Result<(), XtaskError> {
     }
 }
 
-/// Installs every pinned tool that is missing or at a different version.
-pub fn install(root: &Path) -> Result<(), XtaskError> {
-    for tool in pins(root)? {
+/// Installs the pinned tools named in `only`, or every pinned tool when `only`
+/// is empty, that are missing or at a different version.
+pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
+    let pins = pins(root)?;
+    if let Some(unknown) = only
+        .iter()
+        .find(|name| !pins.iter().any(|tool| tool.name == **name))
+    {
+        return Err(XtaskError::ToolPins {
+            path: pins_path(root),
+            reason: format!("`{unknown}` is not pinned"),
+        });
+    }
+    for tool in pins {
+        if !only.is_empty() && !only.contains(&tool.name.as_str()) {
+            continue;
+        }
         if installed_version(&tool.name).as_deref() == Some(tool.version.as_str()) {
             println!("{} {} is already installed", tool.name, tool.version);
             continue;
@@ -215,6 +229,13 @@ mod tests {
     #[test]
     fn a_missing_tool_has_no_version() {
         assert_eq!(installed_version("malefica-no-such-tool"), None);
+    }
+
+    #[test]
+    fn installing_an_unpinned_tool_is_an_error() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let error = install(root, &["malefica-no-such-tool"]).unwrap_err();
+        assert!(matches!(error, XtaskError::ToolPins { .. }));
     }
 
     #[test]

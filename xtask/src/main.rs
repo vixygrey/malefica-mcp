@@ -10,6 +10,7 @@ mod links;
 mod markdown;
 mod outdated;
 mod tools;
+mod workflows;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -17,7 +18,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links|markdown|coverage] | cargo xtask install-tools | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask check [links|markdown|workflows|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -66,7 +67,10 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),
         ["check", "coverage"] => coverage::check(&root).map(Outcome::Findings),
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
-        ["install-tools"] => tools::install(&root).map(|()| Outcome::Done("tools installed")),
+        ["check", "workflows"] => workflows::check(&root).map(Outcome::Findings),
+        ["install-tools", only @ ..] => {
+            tools::install(&root, only).map(|()| Outcome::Done("tools installed"))
+        }
         _ => Err(XtaskError::Usage {
             got: args.join(" "),
             usage: USAGE,
@@ -86,6 +90,7 @@ fn check_all(root: &Path) -> Result<Vec<Finding>, XtaskError> {
 fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = markdown::check(root)?;
     findings.extend(links::check(root)?);
+    findings.extend(workflows::check(root)?);
     Ok(findings)
 }
 

@@ -9,6 +9,7 @@ pub enum Check {
     Links,
     Markdown,
     Tools,
+    Workflows,
 }
 
 impl fmt::Display for Check {
@@ -18,6 +19,7 @@ impl fmt::Display for Check {
             Check::Links => "links",
             Check::Markdown => "markdown",
             Check::Tools => "tools",
+            Check::Workflows => "workflows",
         })
     }
 }
