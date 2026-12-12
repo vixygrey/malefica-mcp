@@ -53,6 +53,16 @@ pub enum XtaskError {
     )]
     UnreadableOutput { command: String, output: String },
 
+    #[error(
+        "cannot read the dependency cooldown from {path:?}: {reason}; set `registry.global-min-publish-age = \"7 days\"` there"
+    )]
+    Cooldown { path: PathBuf, reason: String },
+
+    #[error(
+        "cannot read the crates.io record of `{tool}`: {reason}; check the network and run the command again"
+    )]
+    Registry { tool: String, reason: String },
+
     #[error("invalid built-in pattern `{pattern}`: {source}; this is a bug in xtask")]
     Pattern {
         pattern: &'static str,

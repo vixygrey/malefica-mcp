@@ -65,6 +65,7 @@ cargo xtask check
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), and the internal link check.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 `xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
+Dependabot cannot update that file, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 
 ## Tests and the Trials
 

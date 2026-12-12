@@ -7,6 +7,7 @@ use std::fmt;
 pub enum Check {
     Links,
     Markdown,
+    Tools,
 }
 
 impl fmt::Display for Check {
@@ -14,6 +15,7 @@ impl fmt::Display for Check {
         f.write_str(match self {
             Check::Links => "links",
             Check::Markdown => "markdown",
+            Check::Tools => "tools",
         })
     }
 }

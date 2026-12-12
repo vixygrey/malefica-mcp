@@ -7,6 +7,7 @@ mod error;
 mod finding;
 mod links;
 mod markdown;
+mod outdated;
 mod tools;
 
 use std::path::{Path, PathBuf};
@@ -15,7 +16,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links|markdown] | cargo xtask install-tools";
+const USAGE: &str = "usage: cargo xtask check [links|markdown] | cargo xtask install-tools | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -62,6 +63,7 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check"] => check_all(&root).map(Outcome::Findings),
         ["check", "links"] => links::check(&root).map(Outcome::Findings),
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),
+        ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["install-tools"] => tools::install(&root).map(|()| Outcome::Done("tools installed")),
         _ => Err(XtaskError::Usage {
             got: args.join(" "),
