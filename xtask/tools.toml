@@ -1,8 +1,9 @@
 # The command-line tools that repository checks and CI run, each at an exact
 # version. This is the only place a tool version is written.
 #
-# - `cargo xtask install-tools` installs these versions, and CI calls it.
-# - `cargo xtask check` refuses to run a tool whose installed version differs.
+# - `cargo xtask install-tools` installs these versions under
+#   target/xtask-tools, and `cargo xtask ci` calls it first.
+# - xtask runs only those copies, and refuses one at a different version.
 # - `cargo xtask outdated-tools` compares them with crates.io every week.
 #
 # `cargo install` ignores Cargo's dependency cooldown, so each pin is the

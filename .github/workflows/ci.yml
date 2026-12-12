@@ -1,4 +1,5 @@
 # Runs on every pull request and on main. The `check` jobs must pass to merge.
+# Each runs `cargo xtask ci`, the one command that runs every check locally too.
 #
 # No tool or toolchain version is written here. The toolchain comes from
 # rust-toolchain.toml and the tools from xtask/tools.toml, which Dependabot and
@@ -40,39 +41,9 @@ jobs:
       - name: Restore the pinned tools
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.cargo/bin/cargo-llvm-cov
-            ~/.cargo/bin/rumdl
-          key: tools-check-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('xtask/tools.toml', 'rust-toolchain.toml') }}
-      - name: Install the pinned tools
-        run: cargo xtask install-tools cargo-llvm-cov rumdl
-      - name: Check that Cargo.lock is current
-        run: cargo fetch --locked
-      - name: Format
-        run: cargo fmt --all --check
-      - name: Lint
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Test
-        run: cargo test --workspace --locked
-      - name: Repository checks
-        run: cargo xtask check
-
-  deny:
-    name: deny
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install the pinned Rust toolchain
-        run: rustup toolchain install
-      - name: Restore the pinned tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cargo/bin/cargo-deny
-          key: tools-deny-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('xtask/tools.toml', 'rust-toolchain.toml') }}
-      - name: Install the pinned tools
-        run: cargo xtask install-tools cargo-deny
-      - name: Dependency policy
-        run: cargo deny --locked check
+          path: target/xtask-tools
+          key: xtask-tools-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('xtask/tools.toml', 'rust-toolchain.toml') }}
+      # The same command contributors run: it installs the pinned tools, then
+      # runs fmt, clippy, the tests, cargo-deny, and the repository checks.
+      - name: Every check
+        run: cargo xtask ci

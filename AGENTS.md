@@ -86,13 +86,11 @@ These are design commitments, not preferences. Do not work around them.
 ## Rust checks
 
 ```sh
-cargo xtask install-tools
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo xtask check
-cargo deny check
+cargo xtask ci
 ```
+
+That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
+CI runs the same command.
 
 - Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`) are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.

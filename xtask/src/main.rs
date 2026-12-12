@@ -1,14 +1,16 @@
 //! Repository checks for Malefica.
 //!
-//! Run `cargo xtask check` before opening a pull request; CI runs the same command.
+//! Run `cargo xtask ci` before opening a pull request; CI runs the same command.
 //! Each check reports findings as what is wrong, where, and what to do next.
 
+mod ci;
 mod coverage;
 mod error;
 mod finding;
 mod links;
 mod markdown;
 mod outdated;
+mod steps;
 mod toolchain;
 mod tools;
 mod workflows;
@@ -19,7 +21,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask check [links|markdown|workflows|toolchain|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -63,6 +65,10 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         .collect::<Vec<_>>()
         .as_slice()
     {
+        ["ci"] => {
+            ci::run(&root)?;
+            check_all(&root).map(Outcome::Findings)
+        }
         ["check"] => check_all(&root).map(Outcome::Findings),
         ["check", "links"] => links::check(&root).map(Outcome::Findings),
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),

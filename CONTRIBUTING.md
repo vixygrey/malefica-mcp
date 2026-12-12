@@ -46,33 +46,33 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 
 ## Checks
 
-Continuous integration runs these on every pull request and on `main`, and you can run them locally.
-The `check` jobs on Linux and macOS arm64, and the `deny` job, must pass before a pull request can merge.
-Install the pinned tools once, and again whenever `xtask/tools.toml` changes:
+One command runs every check, on a fresh clone too:
 
 ```sh
-cargo xtask install-tools
+cargo xtask ci
 ```
 
-Then run the checks:
+It installs the pinned tools under `target/xtask-tools`, so it never replaces a tool you installed yourself, and then runs, in order:
 
 ```sh
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo deny --locked check
 cargo xtask check
-cargo deny check
 ```
 
+Continuous integration runs `cargo xtask ci` on every pull request and on `main`, on Linux and macOS arm64, and both `check` jobs must pass before a pull request can merge.
+Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, or `coverage`, after `cargo xtask install-tools` has installed the tools.
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
 Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.
-`cargo deny check` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, and crates.io as the only source.
-It fetches the advisory database, so it is not part of `cargo xtask check`.
+`cargo deny` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, and crates.io as the only source.
+It fetches the advisory database, so it is a step of `cargo xtask ci` rather than of `cargo xtask check`.
 Every action in a workflow is pinned to a commit hash, and `cargo xtask check` fails if a workflow sets a tool version itself.
 `cargo xtask check` also fails when `rust-version` in `Cargo.toml` differs from the toolchain pinned in `rust-toolchain.toml`, because the pinned toolchain is the minimum supported Rust version.
-`xtask/tools.toml` is the only place a tool version is written, and `cargo xtask check` refuses to run a tool at a different version.
+`xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
 Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 

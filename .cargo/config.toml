@@ -1,5 +1,5 @@
 [alias]
-xtask = "run --quiet --package xtask --"
+xtask = "run --quiet --locked --package xtask --"
 
 # Dependency cooldown (Cargo 1.100): the resolver ignores a crate version
 # until it has been published for this long, so a compromised release can be

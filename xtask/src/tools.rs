@@ -63,6 +63,32 @@ pub fn parse_pins(text: &str, path: &Path) -> Result<Vec<Tool>, XtaskError> {
     Ok(pins)
 }
 
+/// Where `install` puts the pinned tools, relative to the repository root.
+/// They live under `target/` so they never replace a tool the developer
+/// installed globally, and `cargo clean` removes them.
+pub fn install_root(root: &Path) -> PathBuf {
+    root.join("target").join("xtask-tools")
+}
+
+/// The Cargo that is running xtask, so every step uses the pinned toolchain.
+pub fn cargo() -> Command {
+    Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
+}
+
+/// A command that runs the copy of `name` that `install` put under
+/// `target/xtask-tools`, never one found on `PATH`.
+///
+/// Tools named `cargo-<sub>` are Cargo subcommands. They are run by path with
+/// `<sub>` as the first argument, which is how Cargo itself calls them, so a
+/// global copy in `~/.cargo/bin` cannot be picked instead.
+fn command(root: &Path, name: &str) -> Command {
+    let mut command = Command::new(install_root(root).join("bin").join(name));
+    if let Some(subcommand) = name.strip_prefix("cargo-") {
+        command.arg(subcommand);
+    }
+    command
+}
+
 /// The version in the output of `<tool> --version`, which every pinned tool
 /// prints as `<name> <version>`.
 pub fn parse_version_output(name: &str, output: &str) -> Option<String> {
@@ -72,38 +98,31 @@ pub fn parse_version_output(name: &str, output: &str) -> Option<String> {
 
 /// The installed version of `name`, or `None` if it is missing or prints
 /// something unexpected.
-///
-/// Tools named `cargo-<sub>` are Cargo subcommands and are run as
-/// `cargo <sub> --version`, which prints `cargo-<sub> <version>`.
-pub fn installed_version(name: &str) -> Option<String> {
-    let mut command = match name.strip_prefix("cargo-") {
-        Some(subcommand) => {
-            let mut command = Command::new("cargo");
-            command.arg(subcommand);
-            command
-        }
-        None => Command::new(name),
-    };
-    let output = command.arg("--version").output().ok()?;
+fn installed_version(root: &Path, name: &str) -> Option<String> {
+    let output = command(root, name).arg("--version").output().ok()?;
     if !output.status.success() {
         return None;
     }
     parse_version_output(name, &String::from_utf8_lossy(&output.stdout))
 }
 
-/// Fails unless `name` is installed at the version `tools.toml` pins, so a check
-/// never runs with a different tool than CI does.
-pub fn require(root: &Path, name: &str) -> Result<(), XtaskError> {
-    let pinned = pins(root)?
+/// The pin for `name`.
+fn pin(root: &Path, name: &str) -> Result<Tool, XtaskError> {
+    pins(root)?
         .into_iter()
         .find(|tool| tool.name == name)
         .ok_or_else(|| XtaskError::ToolPins {
             path: pins_path(root),
             reason: format!("`{name}` is not pinned"),
-        })?
-        .version;
-    match installed_version(name) {
-        Some(installed) if installed == pinned => Ok(()),
+        })
+}
+
+/// A command for `name`, after checking that the installed copy is the version
+/// `tools.toml` pins, so a check never runs with a different tool than CI does.
+pub fn require(root: &Path, name: &str) -> Result<Command, XtaskError> {
+    let pinned = pin(root, name)?.version;
+    match installed_version(root, name) {
+        Some(installed) if installed == pinned => Ok(command(root, name)),
         Some(installed) => Err(XtaskError::ToolVersion {
             tool: name.to_string(),
             installed,
@@ -117,53 +136,40 @@ pub fn require(root: &Path, name: &str) -> Result<(), XtaskError> {
 }
 
 /// Installs the pinned tools named in `only`, or every pinned tool when `only`
-/// is empty, that are missing or at a different version.
+/// is empty, that are missing or at a different version. They go under
+/// `target/xtask-tools`, and `cargo install` replaces a copy at another version.
 pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
-    let pins = pins(root)?;
-    if let Some(unknown) = only
-        .iter()
-        .find(|name| !pins.iter().any(|tool| tool.name == **name))
-    {
-        return Err(XtaskError::ToolPins {
-            path: pins_path(root),
-            reason: format!("`{unknown}` is not pinned"),
-        });
-    }
-    for tool in pins {
-        if !only.is_empty() && !only.contains(&tool.name.as_str()) {
-            continue;
-        }
-        if installed_version(&tool.name).as_deref() == Some(tool.version.as_str()) {
+    let selected = match only {
+        [] => pins(root)?,
+        names => names
+            .iter()
+            .map(|name| pin(root, name))
+            .collect::<Result<_, _>>()?,
+    };
+    let install_root = install_root(root);
+    for tool in selected {
+        if installed_version(root, &tool.name).as_deref() == Some(tool.version.as_str()) {
             println!("{} {} is already installed", tool.name, tool.version);
             continue;
         }
-        println!("installing {} {}", tool.name, tool.version);
-        // `--force` replaces a binary at another version, including one that
-        // was not installed by `cargo install`.
-        let command = format!(
-            "cargo install --locked --force --version {} {}",
-            tool.version, tool.name
+        println!(
+            "installing {} {} into target/xtask-tools; this builds it from source",
+            tool.name, tool.version
         );
-        let status = Command::new("cargo")
-            .args([
-                "install",
-                "--locked",
-                "--force",
-                "--version",
-                &tool.version,
-                &tool.name,
-            ])
-            .status()
-            .map_err(|source| XtaskError::Spawn {
-                command: command.clone(),
-                source,
-            })?;
-        if !status.success() {
-            return Err(XtaskError::CommandFailed {
-                command,
-                status: status.to_string(),
-            });
-        }
+        // `--quiet` drops Cargo's advice to add the install root to PATH,
+        // which does not apply: xtask runs these copies by path.
+        let mut install = cargo();
+        install
+            .args(["install", "--quiet", "--locked", "--root"])
+            .arg(&install_root)
+            .args(["--version", &tool.version, &tool.name]);
+        crate::steps::run(
+            &format!(
+                "cargo install --quiet --locked --root target/xtask-tools --version {} {}",
+                tool.version, tool.name
+            ),
+            &mut install,
+        )?;
     }
     Ok(())
 }
@@ -228,7 +234,36 @@ mod tests {
 
     #[test]
     fn a_missing_tool_has_no_version() {
-        assert_eq!(installed_version("malefica-no-such-tool"), None);
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(installed_version(dir.path(), "rumdl"), None);
+    }
+
+    #[test]
+    fn a_missing_tool_is_reported_with_its_pin() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("xtask")).unwrap();
+        std::fs::write(
+            dir.path().join("xtask/tools.toml"),
+            "[tools]\nrumdl = \"0.3.11\"\n",
+        )
+        .unwrap();
+        let error = require(dir.path(), "rumdl").unwrap_err();
+        assert!(matches!(error, XtaskError::ToolMissing { .. }), "{error}");
+        let error = require(dir.path(), "cargo-deny").unwrap_err();
+        assert!(matches!(error, XtaskError::ToolPins { .. }), "{error}");
+    }
+
+    #[test]
+    fn cargo_subcommands_are_run_by_path_with_their_subcommand() {
+        let root = Path::new("/repo");
+        let deny = command(root, "cargo-deny");
+        assert_eq!(
+            deny.get_program(),
+            Path::new("/repo/target/xtask-tools/bin/cargo-deny")
+        );
+        assert_eq!(deny.get_args().collect::<Vec<_>>(), ["deny"]);
+        let rumdl = command(root, "rumdl");
+        assert_eq!(rumdl.get_args().count(), 0);
     }
 
     #[test]

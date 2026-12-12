@@ -15,8 +15,7 @@ const COMMAND: &str = "rumdl check --no-cache --output-format concise .";
 
 /// Lints every Markdown file under `root`.
 pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
-    tools::require(root, "rumdl")?;
-    let output = lint(root)?;
+    let output = lint(tools::require(root, "rumdl")?, root)?;
     findings_from(&output)
 }
 
@@ -29,8 +28,8 @@ struct Linted {
 
 /// Runs `rumdl` in `dir`. The cache is off so a stale entry can never hide a
 /// finding.
-fn lint(dir: &Path) -> Result<Linted, XtaskError> {
-    let output = Command::new("rumdl")
+fn lint(mut rumdl: Command, dir: &Path) -> Result<Linted, XtaskError> {
+    let output = rumdl
         .args(["check", "--no-cache", "--output-format", "concise", "."])
         .current_dir(dir)
         .output()
@@ -87,6 +86,11 @@ fn parse_findings(text: &str) -> Result<Vec<Finding>, XtaskError> {
 mod tests {
     use super::*;
 
+    fn rumdl() -> Command {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        tools::require(root, "rumdl").unwrap()
+    }
+
     fn linted(status: Option<i32>, stdout: &str) -> Linted {
         Linted {
             stdout: stdout.to_string(),
@@ -127,11 +131,11 @@ mod tests {
     fn rumdl_flags_a_bad_file_and_passes_a_good_one() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("good.md"), "# Title\n\nText.\n").unwrap();
-        let findings = findings_from(&lint(dir.path()).unwrap()).unwrap();
+        let findings = findings_from(&lint(rumdl(), dir.path()).unwrap()).unwrap();
         assert!(findings.is_empty(), "{findings:?}");
 
         std::fs::write(dir.path().join("bad.md"), "# Title\n\n### Skipped\n").unwrap();
-        let findings = findings_from(&lint(dir.path()).unwrap()).unwrap();
+        let findings = findings_from(&lint(rumdl(), dir.path()).unwrap()).unwrap();
         assert_eq!(findings.len(), 1, "{findings:?}");
         assert_eq!(findings[0].location, "bad.md:3");
     }
@@ -147,19 +151,19 @@ mod tests {
         )
         .unwrap();
         assert!(
-            findings_from(&lint(dir.path()).unwrap())
+            findings_from(&lint(rumdl(), dir.path()).unwrap())
                 .unwrap()
                 .is_empty()
         );
 
         std::fs::write(dir.path().join("plain.md"), format!("# Title\n\n{long}\n")).unwrap();
-        let findings = findings_from(&lint(dir.path()).unwrap()).unwrap();
+        let findings = findings_from(&lint(rumdl(), dir.path()).unwrap()).unwrap();
         assert_eq!(findings.len(), 1, "{findings:?}");
         assert!(findings[0].problem.starts_with("[MD013]"));
 
         std::fs::write(dir.path().join(".markdownlint.json"), r#"{"MD013": false}"#).unwrap();
         assert!(
-            findings_from(&lint(dir.path()).unwrap())
+            findings_from(&lint(rumdl(), dir.path()).unwrap())
                 .unwrap()
                 .is_empty()
         );

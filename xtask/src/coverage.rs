@@ -26,12 +26,11 @@ const BUSINESS_LOGIC_MINIMUM: u64 = 95;
 const BUSINESS_LOGIC_PREFIX: &str = "crates/malefica/src/";
 /// Files left out of the measurement.
 const IGNORED_FILES: &str = r"(_tests|_prop_tests)\.rs$|/tests/";
-const COMMAND: &str = "cargo llvm-cov --workspace --json --summary-only";
+const COMMAND: &str = "cargo llvm-cov --workspace --locked --json --summary-only";
 
 /// Runs the tests under `cargo-llvm-cov` and checks both thresholds.
 pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
-    tools::require(root, "cargo-llvm-cov")?;
-    let report = measure(root)?;
+    let report = measure(tools::require(root, "cargo-llvm-cov")?, root)?;
     println!(
         "coverage: {}",
         report.overall.describe("overall", OVERALL_MINIMUM)
@@ -106,9 +105,9 @@ impl Report {
 }
 
 /// Runs the workspace tests under coverage and reads the summary.
-fn measure(root: &Path) -> Result<Report, XtaskError> {
-    let output = Command::new("cargo")
-        .args(["llvm-cov", "--workspace", "--json", "--summary-only"])
+fn measure(mut llvm_cov: Command, root: &Path) -> Result<Report, XtaskError> {
+    let output = llvm_cov
+        .args(["--workspace", "--locked", "--json", "--summary-only"])
         .args(["--ignore-filename-regex", IGNORED_FILES])
         .current_dir(root)
         .output()
