@@ -1,0 +1,148 @@
+<!-- markdownlint-disable MD013 -->
+
+# Malefica
+
+**Proof, not testimony.**
+*Agents testify. Malefica observes.*
+
+Malefica is a Rust MCP server and CLI that makes agent-written code provably test-verified.
+It works beneath the agent you already use (Claude Code, Codex, Copilot CLI, OpenCode, Antigravity, or any client that speaks the Model Context Protocol) and the planning tools you already use (Spec Kit, OpenSpec, BMAD, or none), and adds what none of them can give a reviewer:
+
+- **Observed, not reported.** Malefica runs your project's committed test commands itself and records the exit code it saw. An agent's "all tests pass" is testimony; Malefica's record is evidence.
+- **Code only after a failing test.** On hosts with pre-tool hooks, an agent cannot edit implementation code until a test it wrote has been seen failing, and a commit is refused unless a passing run observed exactly the content being committed.
+- **Evidence beside every commit.** Each commit carries a redacted slice of Malefica's record. A pull request check verifies it, so a reviewer can see what was tested without taking the agent's word for it.
+
+Malefica runs locally, ships as one static binary, and never calls a model.
+
+> **Status: pre-release.**
+> The design decisions are accepted, and the port of the hardened core from TrueNorth MCP has not started.
+> Everything described here is intended behavior.
+
+## What it looks like
+
+Adopting Malefica in a project you already have:
+
+```text
+$ malefica init
+
+  Detected test commands:
+    test   cargo test --locked
+    lint   cargo clippy --locked -- -D warnings
+    tdd    cargo test --locked {name}
+
+  Malefica will run these commands when your agent asks. Trust them? [y/N] y
+
+  Wrote .malefica/config/gates.toml and .malefica/config/rules.toml
+  Installed the pre-commit and commit-msg hooks
+  Commit .malefica/config/ first: Malefica reads its settings only from committed files.
+```
+
+What an agent sees when it skips the failing test:
+
+```text
+refused: src/billing/invoice.rs is not covered by an open TDD cycle.
+Write a failing test, then call malefica_tdd_cycle with step "red" and files ["src/billing/invoice.rs"].
+```
+
+What a reviewer sees on the pull request:
+
+```text
+Malefica evidence: pass
+  4 implementation and test files changed; all 4 observed passing
+    src/billing/invoice.rs     verify gate, entry 41 (test, lint)
+    tests/invoice_discount.rs  TDD green, entry 38
+  Evidence is self-reported by the contributor's runtime. CI reran the verify commands: pass (attested).
+```
+
+## How it fits
+
+```mermaid
+flowchart LR
+    DEV[Developer] --> HOST[Agent host]
+    HOST -- MCP tools --> MCP[malefica mcp]
+    HOST -- edit hooks --> EDIT[malefica check-edit]
+    GIT[git commit] -- hooks --> HOOK[malefica hook]
+    MCP --> RECORD[(evidence record)]
+    EDIT --> RECORD
+    HOOK --> RECORD
+    HOOK -- slice and trailer --> COMMIT[Commit]
+    COMMIT --> PR[Pull request check]
+```
+
+The host keeps running the model, the conversation, and its sandbox.
+Planning tools keep planning.
+Malefica owns one thing underneath them: what was actually tested, and on which code.
+
+## Install
+
+Malefica is not released yet. When it is:
+
+```sh
+npm install -g malefica-mcp
+```
+
+```sh
+brew install vixygrey/tap/malefica
+```
+
+Then, in your project:
+
+```sh
+malefica init
+malefica ci install
+```
+
+Point your agent host at `malefica mcp` as an MCP server.
+Malefica supports macOS on Apple silicon and Linux on x64 and arm64. Native Windows comes later; use WSL until then.
+
+## The tribunal
+
+Malefica's documents use a tribunal theme, after the *Malleus Maleficarum*.
+The accused is always the agent's unverified claim, never a person.
+Each themed word has a plain meaning, and everything a model reads or a person must act on stays plain ([ADR-0005](docs/decisions/0005-identity.md)).
+
+| You'll read | It means |
+| :--- | :--- |
+| the Ordeal | the verify gate |
+| the Inquisition | the TDD cycle: Accusation (red), Vindication (green), Purification (refactor) |
+| a Verdict | a gate receipt |
+| the Dossier | the evidence record |
+| the Hearing | the pull request check |
+| the Trials | the eval suite, which tries every way of cheating Malefica claims to stop |
+| the Jury | the outcome benchmark |
+
+## Roadmap at a glance
+
+| Phase | What you get |
+| :--- | :--- |
+| **1. Port** | The hardened core, the evidence record, evidence slices in commits, project trust, concurrent agents, the pull request check, `init` and `ci install`, the skills, and npm and Homebrew releases |
+| **2. Prove** | Signed chain heads, a traceability gate the runtime evaluates, and the Jury: a benchmark that shows whether faked or skipped verification drops |
+| **3. Launch** | Registry listings, a short demo, and a first regulated team |
+
+Each phase ends at a gate that must pass before the next starts ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+
+## Malefica and Hexward
+
+[Hexward](https://github.com/vixygrey/hexward-mcp), from the same author, helps the agent read and change code correctly.
+Malefica proves what happened.
+Each works on its own, and neither depends on the other.
+Used together, each installs its own hooks without disturbing the other's, and Malefica checks edits made through Hexward too ([hexward-mcp#176](https://github.com/vixygrey/hexward-mcp/issues/176)).
+
+## Documents
+
+- [VISION.md](VISION.md): why Malefica exists and how we judge changes.
+- [Edicts](docs/decisions/): one record per design decision.
+- [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
+- [AGENTS.md](AGENTS.md): the rules for coding agents, and the short version for anyone.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
+
+## Origins
+
+Malefica continues [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp), which is archived at 2.0.1.
+TrueNorth was a general workflow runtime for coding agents.
+By late 2026, free tools covered planning and spec workflows well, and the one part no other tool offered was evidence the server observed itself.
+Malefica is built from scratch around that part ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
