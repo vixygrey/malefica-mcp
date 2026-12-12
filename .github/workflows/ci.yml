@@ -47,3 +47,25 @@ jobs:
       # runs fmt, clippy, the tests, cargo-deny, and the repository checks.
       - name: Every check
         run: cargo xtask ci
+
+  # Required by the protect-main ruleset. `cargo xtask ci` runs the same
+  # policy; this job reports it as its own check and needs only cargo-deny.
+  deny:
+    name: deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Restore the pinned tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/xtask-tools
+          key: xtask-tools-deny-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('xtask/tools.toml', 'rust-toolchain.toml') }}
+      - name: Install the pinned cargo-deny
+        run: cargo xtask install-tools cargo-deny
+      - name: Dependency policy
+        run: cargo xtask check deny

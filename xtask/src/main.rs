@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -76,6 +76,9 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["check", "workflows"] => workflows::check(&root).map(Outcome::Findings),
         ["check", "toolchain"] => toolchain::check(&root).map(Outcome::Findings),
+        ["check", "deny"] => {
+            ci::deny(&root).map(|()| Outcome::Done("the dependency policy passed"))
+        }
         ["install-tools", only @ ..] => {
             tools::install(&root, only).map(|()| Outcome::Done("tools installed"))
         }

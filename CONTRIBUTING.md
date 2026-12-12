@@ -62,8 +62,9 @@ cargo deny --locked check
 cargo xtask check
 ```
 
-Continuous integration runs `cargo xtask ci` on every pull request and on `main`, on Linux and macOS arm64, and both `check` jobs must pass before a pull request can merge.
-Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, or `coverage`, after `cargo xtask install-tools` has installed the tools.
+Continuous integration runs `cargo xtask ci` on every pull request and on `main`, on Linux and macOS arm64, and reports the dependency policy again as its own `deny` check.
+The `check (ubuntu-latest)`, `check (macos-latest)`, and `deny` checks must pass before a pull request can merge.
+Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.

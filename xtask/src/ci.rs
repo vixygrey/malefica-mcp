@@ -34,8 +34,6 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, XtaskError> {
     ]);
     let mut test = cargo();
     test.args(["test", "--workspace", "--locked"]);
-    let mut deny = tools::require(root, "cargo-deny")?;
-    deny.args(["--locked", "check"]);
     Ok([
         ("cargo fmt --all --check", format),
         (
@@ -43,14 +41,31 @@ pub fn steps(root: &Path) -> Result<Vec<Step>, XtaskError> {
             lint,
         ),
         ("cargo test --workspace --locked", test),
-        ("cargo deny --locked check", deny),
     ]
     .into_iter()
     .map(|(label, mut command)| {
         command.current_dir(root);
         Step { label, command }
     })
+    .chain([deny_step(root)?])
     .collect())
+}
+
+/// The dependency policy in `deny.toml`, run with the pinned `cargo-deny`.
+fn deny_step(root: &Path) -> Result<Step, XtaskError> {
+    let mut command = tools::require(root, "cargo-deny")?;
+    command.args(["--locked", "check"]).current_dir(root);
+    Ok(Step {
+        label: "cargo deny --locked check",
+        command,
+    })
+}
+
+/// Runs only the dependency policy. CI's `deny` job uses this, and
+/// `cargo xtask ci` runs the same step.
+pub fn deny(root: &Path) -> Result<(), XtaskError> {
+    let mut step = deny_step(root)?;
+    steps::run(step.label, &mut step.command)
 }
 
 /// Installs the pinned tools, then runs every step, stopping at the first
