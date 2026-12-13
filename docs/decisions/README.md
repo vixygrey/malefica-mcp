@@ -17,3 +17,4 @@ An edict changes only through a new one that supersedes it.
 | [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted |
 | [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
 | [0007](0007-gates-configuration.md) | `gates.toml` names the commands that produce evidence and the files they judge | Accepted |
+| [0008](0008-branch-protection.md) | Malefica reports whether branch protection still guards the base branch | Proposed |

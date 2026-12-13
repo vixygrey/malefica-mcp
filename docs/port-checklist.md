@@ -17,6 +17,7 @@ The tracking issue is #3. Each area has its own issue:
 | Many agents (ADR-0006) | #10 |
 | Evidence slices and the pull request check (ADR-0003) | #11 |
 | `init`, `check-config`, and the git hooks | #12 |
+| Branch protection check and token guidance (ADR-0008) | #29 |
 | The MCP tools and server instructions | #13 |
 | Host edit hooks, including Antigravity | #14 |
 | The skills | #15 |
