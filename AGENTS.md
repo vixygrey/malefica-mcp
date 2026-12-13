@@ -23,6 +23,7 @@ The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklis
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/) |
 | The evidence record, slices, or the pull request check | [ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0003](docs/decisions/0003-evidence-slices.md) |
 | Branch protection checks, the protection workflow, or token guidance | [ADR-0008](docs/decisions/0008-branch-protection.md) |
+| Signing, the pull request check's signed result, or `malefica/attestations` | [ADR-0009](docs/decisions/0009-in-toto-evidence.md) |
 | Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md) and the [Identity rules](#identity-rules) below |

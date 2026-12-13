@@ -2,7 +2,7 @@
 
 # ADR-0003: Evidence travels with each commit as a redacted slice, judged by the base branch's rules
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0009](0009-in-toto-evidence.md): the test job no longer signs its result, and pull requests from forks stay unsigned for a new reason.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [ADR-0002](0002-evidence-record.md), [ADR-0004](0004-project-trust.md), [ADR-0006](0006-many-agents.md)
 
 ## Context

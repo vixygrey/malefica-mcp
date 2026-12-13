@@ -54,8 +54,12 @@ Malefica evidence: pass
   4 implementation and test files changed; all 4 observed passing
     src/billing/invoice.rs     verify gate, entry 41 (test, lint)
     tests/invoice_discount.rs  TDD green, entry 38
-  Evidence is self-reported by the contributor's runtime. CI reran the verify commands: pass (attested).
+  Evidence is self-reported by the contributor's runtime. CI reran the verify commands: pass.
+  Result signed by the evidence workflow and stored on malefica/attestations.
 ```
+
+The evidence workflow signs that result as an in-toto statement that gates can check without knowing Malefica, and every property in it says how strong its evidence is ([ADR-0009](docs/decisions/0009-in-toto-evidence.md)).
+Until chain heads are signed in phase 2, the evidence behind it is self-reported, and the signed result says so.
 
 ## How it fits
 

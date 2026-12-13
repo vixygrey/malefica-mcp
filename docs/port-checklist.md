@@ -18,6 +18,8 @@ The tracking issue is #3. Each area has its own issue:
 | Evidence slices and the pull request check (ADR-0003) | #11 |
 | `init`, `check-config`, and the git hooks | #12 |
 | Branch protection check and token guidance (ADR-0008) | #29 |
+| Signing the pull request check's result (ADR-0009) | #44 |
+| Specification pages at `malefica-mcp.dev` (ADR-0009) | #46 |
 | The MCP tools and server instructions | #13 |
 | Host edit hooks, including Antigravity | #14 |
 | The skills | #15 |
@@ -168,11 +170,11 @@ These files change behavior, or depend on TrueNorth code that is not coming over
 | :--- | :--- |
 | The evidence record [the Dossier] | An append-only log that only the runtime writes. Every gate and TDD step lands here, and the commit check and traceability report read it. This is what makes the provenance claim true. |
 | `init` [`convene`] for existing projects | Sets up Malefica in a project that already has code, specs, and agent guidance. Writes only `.malefica/` and the enforcement files, and detects the verify command (from `vixygrey/truenorth-mcp#728`). It reads no spec files: traceability comes from requirement IDs on tasks (ADR-0001), which replaces the read-only input paths of `vixygrey/truenorth-mcp#651` and `#727`. |
-| TOML configuration and the `rules.toml` schema | Validates Malefica's settings: the evidence settings, `settings.signed_by`, and the opt-in issue reference check. Parsed with the `toml` crate into typed structs and validated against `schemars` schemas, as in Hexward ADR-0014. TrueNorth's `config/rules_schema.rs` described different rules, so write it new. |
+| TOML configuration and the `rules.toml` schema | Validates Malefica's settings: the evidence settings, `settings.signed_by`, `signing.mode` and `signing.key` (ADR-0009), and the opt-in issue reference check. Parsed with the `toml` crate into typed structs and validated against `schemars` schemas, as in Hexward ADR-0014. TrueNorth's `config/rules_schema.rs` described different rules, so write it new. |
 | `check-config` [`examine`] | Tells a person whether their setup is complete: the gate commands, the hooks, the adapters, and whether the pull request check is installed. Its errors stay plain (rule 7). |
 | Evidence slices (ADR-0003) | Let a reviewer see the evidence behind each commit. The `pre-commit` hook writes a redacted slice of the record and stages it. |
 | `ci install` (ADR-0001, ADR-0003) | Writes the two pull request workflows from templates in the binary, adds optional CODEOWNERS entries with `--codeowners`, and prints the branch protection steps. It never changes repository settings through the GitHub API. A command, not a skill, so these security-critical files never vary. Snapshot-test its output. |
-| `check-pr` (ADR-0003) | The evidence job of the pull request check. On an adoption pull request it produces the adoption report instead. Otherwise it judges the pull request's final code against the slices and trailers under the base branch's rules, and reports each commit for information. The separate test job reruns the base branch's verify commands and signs the result with GitHub's keyless attestations. |
+| `check-pr` (ADR-0003) | The evidence job of the pull request check. On an adoption pull request it produces the adoption report instead. Otherwise it judges the pull request's final code against the slices and trailers under the base branch's rules, and reports each commit for information. The separate test job reruns the base branch's verify commands and signs nothing. The evidence workflow signs `check-pr`'s result as an in-toto statement and stores it on `malefica/attestations` (ADR-0009, #44). |
 | `trust` (ADR-0004) | Records the developer's trust in the current gate commands, in the user state directory, shared by all worktrees of a repository. Interactive only, and never an MCP tool. `init` asks the same question and grants nothing without a terminal. |
 | The gate queue (ADR-0006) | Runs one gate or TDD step at a time per worktree, so agents' test suites cannot collide. Records each run's wait in its receipt. |
 | `record anchor` and `record verify` | Print the chain head, and check the record against every head it can find. |
