@@ -10,3 +10,6 @@ pub mod gate_diagnostics;
 pub mod regex_util;
 pub mod tdd;
 pub mod test_integrity;
+
+#[cfg(test)]
+mod test_git;

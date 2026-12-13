@@ -11,42 +11,7 @@ use std::process::Command;
 use tempfile::TempDir;
 
 use super::*;
-
-fn hermetic_git() -> Command {
-    let mut command = Command::new("git");
-    command
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_NOSYSTEM", "1");
-    command
-}
-
-fn git(root: &Path, args: &[&str]) {
-    let ok = hermetic_git()
-        .args(["-c", "user.email=t@e.st", "-c", "user.name=T"])
-        .args(args)
-        .current_dir(root)
-        .status()
-        .unwrap()
-        .success();
-    assert!(ok, "git {args:?}");
-}
-
-fn write(root: &Path, relative: &str, body: &str) {
-    let path = root.join(relative);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, body).unwrap();
-}
-
-fn committed_repo(files: &[(&str, &str)]) -> TempDir {
-    let repo = TempDir::new().unwrap();
-    for (path, body) in files {
-        write(repo.path(), path, body);
-    }
-    git(repo.path(), &["init", "-q", "-b", "main"]);
-    git(repo.path(), &["add", "-A"]);
-    git(repo.path(), &["commit", "-q", "-m", "chore: fixture"]);
-    repo
-}
+use crate::test_git::{committed_repo, git, hermetic_git, write};
 
 #[test]
 fn each_language_table_counts_its_skip_markers() {
