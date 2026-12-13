@@ -28,6 +28,17 @@ pub fn git(root: &Path, args: &[&str]) {
     assert!(ok, "git {args:?}");
 }
 
+/// Runs `git` in `root` and returns its trimmed standard output.
+pub fn git_output(root: &Path, args: &[&str]) -> String {
+    let output = hermetic_git()
+        .args(args)
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "git {args:?}");
+    String::from_utf8(output.stdout).unwrap().trim().to_string()
+}
+
 /// Writes `body` to `relative` under `root`, creating parent directories.
 pub fn write(root: &Path, relative: &str, body: &str) {
     let path = root.join(relative);
