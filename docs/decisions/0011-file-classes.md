@@ -2,7 +2,8 @@
 
 # ADR-0011: Every file is judged unless it is declared other, and build files must be observed passing
 
-**Status:** Accepted
+**Status:** Accepted.
+[ADR-0012](0012-settings-from-the-base.md) closes the local limit named in its consequences.
 **Refs:** [ADR-0002](0002-evidence-record.md), [ADR-0003](0003-evidence-slices.md), [ADR-0006](0006-many-agents.md), [ADR-0007](0007-gates-configuration.md)
 
 ## Context

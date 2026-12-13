@@ -25,7 +25,8 @@ The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklis
 | Branch protection checks, the protection workflow, or token guidance | [ADR-0008](docs/decisions/0008-branch-protection.md) |
 | Signing, the pull request check's signed result, or `malefica/attestations` | [ADR-0009](docs/decisions/0009-in-toto-evidence.md) |
 | File classes, or which files the edit, commit, and pull request checks judge | [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0011](docs/decisions/0011-file-classes.md) |
-| Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md) |
+| Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
+| Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md) and the [Identity rules](#identity-rules) below |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
@@ -77,7 +78,7 @@ These are design commitments, not preferences. Do not work around them.
 - **Only the runtime writes the record.** It is append-only and hash-chained, and no tool edits it ([ADR-0002](docs/decisions/0002-evidence-record.md)).
 - **The record never stores** source text, command output, command lines, environment variables, or anything from the agent's conversation ([ADR-0002](docs/decisions/0002-evidence-record.md)).
 - **Evidence binds to content.** A run counts only for the blob IDs it observed, and only if its content held still during the run ([ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0006](docs/decisions/0006-many-agents.md)).
-- **Settings and gate commands come only from the committed tree.** No environment variable or flag overrides them, and the pull request check uses the base branch's ([ADR-0003](docs/decisions/0003-evidence-slices.md)).
+- **Settings and gate commands come only from the base branch's committed tree**, locally and in the pull request check, so a settings change takes effect only after it merges. No environment variable or flag overrides them ([ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md)).
 - **No uncommitted file leaves the machine.** Slices disclose only what bears on the commit ([ADR-0003](docs/decisions/0003-evidence-slices.md)).
 - **No project command runs until the developer trusts it.** Trust is granted only through the interactive command line, never through an MCP tool ([ADR-0004](docs/decisions/0004-project-trust.md)).
 - **No tool grants trust, changes settings, or writes outside the record** ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).

@@ -2,7 +2,7 @@
 
 # ADR-0004: Malefica runs no project command until the developer trusts it
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0012](0012-settings-from-the-base.md): local runs trust the base's commands, so per-branch trust no longer applies to them, and the base choice is kept and granted like trust.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [ADR-0002](0002-evidence-record.md), [ADR-0003](0003-evidence-slices.md), [ADR-0006](0006-many-agents.md), [Hexward ADR-0022](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/0022-project-trust.md)
 
 ## Context
