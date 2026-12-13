@@ -63,6 +63,11 @@ pub enum XtaskError {
     )]
     Registry { tool: String, reason: String },
 
+    #[error(
+        "`{request}` failed: {reason}; check that `gh` is logged in or `GH_TOKEN` is set, then run the command again"
+    )]
+    GitHub { request: String, reason: String },
+
     #[error("invalid built-in pattern `{pattern}`: {source}; this is a bug in xtask")]
     Pattern {
         pattern: &'static str,

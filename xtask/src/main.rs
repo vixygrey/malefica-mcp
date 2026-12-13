@@ -7,6 +7,7 @@ mod ci;
 mod coverage;
 mod error;
 mod finding;
+mod land;
 mod links;
 mod markdown;
 mod outdated;
@@ -21,7 +22,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools";
+const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools | cargo xtask land-check <pull request>";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -30,6 +31,8 @@ enum Outcome {
     Findings(Vec<Finding>),
     /// A command that is not a check finished.
     Done(&'static str),
+    /// A value for another program to read, printed alone on stdout.
+    Value(String),
 }
 
 fn main() -> ExitCode {
@@ -37,6 +40,10 @@ fn main() -> ExitCode {
     match run(&args) {
         Ok(Outcome::Done(message)) => {
             println!("xtask: {message}");
+            ExitCode::SUCCESS
+        }
+        Ok(Outcome::Value(value)) => {
+            println!("{value}");
             ExitCode::SUCCESS
         }
         Ok(Outcome::Findings(findings)) if findings.is_empty() => {
@@ -73,6 +80,10 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check", "links"] => links::check(&root).map(Outcome::Findings),
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),
         ["check", "coverage"] => coverage::check(&root).map(Outcome::Findings),
+        ["land-check", number] => match land::check(number)? {
+            Ok(commit) => Ok(Outcome::Value(commit)),
+            Err(findings) => Ok(Outcome::Findings(findings)),
+        },
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["check", "workflows"] => workflows::check(&root).map(Outcome::Findings),
         ["check", "toolchain"] => toolchain::check(&root).map(Outcome::Findings),
