@@ -124,7 +124,10 @@ The correct solution is the only acceptable solution, however much work it takes
 - All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
-- Nothing is pushed directly to `main`. Every change lands through a pull request with passing CI.
+- Every change lands through a pull request.
+  Only the head commit of a pull request whose required checks passed reaches `main`, by fast-forward, as [Pull requests](#pull-requests) describes.
+- Every commit is signed with a key on its author's GitHub account.
+  The `protect-main` ruleset rejects unsigned and unverified commits.
 - Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done.
 
 ### Issue before code
@@ -168,7 +171,17 @@ Refs: #<issue>
 - **Title:** a Conventional Commit summary.
 - **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened.
 - **Size:** small enough to review in one sitting.
-- **Merge** with rebase-and-merge to keep atomic commits and a linear history, then delete the branch.
+- **Land** by fast-forward, so `main` gets the reviewed commits unchanged, with their authors' signatures:
+  1. Rebase the branch on the current `main`, so it is a fast-forward.
+  2. Wait until every required check (`check (ubuntu-latest)`, `check (macos-latest)`, and `deny`) passed on the head commit.
+  3. Push that exact commit with `git push origin <commit>:refs/heads/main`, never with `--force`.
+     GitHub marks the pull request merged and closes its issue.
+  4. Delete the branch.
+- **Why not GitHub's merge button.** The ruleset requires signed commits, and GitHub cannot sign the commits a rebase merge creates.
+  A squash merge would lose the atomic commits.
+- **The cost.** The push works because the ruleset lets the repository admin role bypass its rules, and that bypass skips every rule, required checks included.
+  The landing steps above are kept by the person landing the change, not by GitHub.
+  An agent running with the maintainer's token holds the same bypass ([ADR-0008](docs/decisions/0008-branch-protection.md)).
 
 ## When you're unsure
 

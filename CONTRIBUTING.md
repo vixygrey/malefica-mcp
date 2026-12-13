@@ -32,8 +32,12 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 1. Every change, including documentation, starts with a GitHub issue that states the problem, why it matters, the acceptance criteria, and the decisions it touches.
 2. Agree on the approach in the issue when the change involves a design choice.
 3. Branch from the latest `main` as `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record`.
-4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer.
-5. Open a pull request that closes the issue. It lands with rebase-and-merge once CI is green.
+4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer, and sign each one with a key on your GitHub account.
+   `main` accepts only verified commits.
+5. Open a pull request that closes the issue, and keep it rebased on `main`.
+6. Once every required check passes, the maintainer pushes your branch's head commit to `main` as a fast-forward.
+   Your commits land unchanged, with your signatures.
+   GitHub's merge button is not used, because it cannot sign the commits a rebase merge creates.
 
 [AGENTS.md](AGENTS.md) has the full rules for commits, pull requests, and product commitments, and they apply to people as much as to agents.
 
