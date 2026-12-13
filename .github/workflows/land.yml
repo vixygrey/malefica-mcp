@@ -24,9 +24,12 @@ on:
 permissions:
   contents: read
 
+# One landing at a time, in order. The default `queue: single` would let a
+# third waiting run cancel the second without warning, so up to 100 wait.
 concurrency:
   group: land
   cancel-in-progress: false
+  queue: max
 
 jobs:
   check:
