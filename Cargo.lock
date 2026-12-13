@@ -399,6 +399,7 @@ name = "malefica"
 version = "0.0.0"
 dependencies = [
  "proptest",
+ "regex",
  "sha2",
 ]
 

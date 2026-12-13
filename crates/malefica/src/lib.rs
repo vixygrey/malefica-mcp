@@ -5,3 +5,4 @@
 //! See `docs/decisions/` for the design.
 
 pub mod digest;
+pub mod regex_util;
