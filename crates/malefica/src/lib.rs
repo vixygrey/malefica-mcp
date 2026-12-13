@@ -4,6 +4,7 @@
 //! in a hash-chained evidence record, and presents that evidence to reviewers.
 //! See `docs/decisions/` for the design.
 
+pub mod config;
 pub mod digest;
 pub mod edit_payload;
 pub mod gate_diagnostics;
