@@ -1,10 +1,11 @@
-//! Property tests for [`super::sha256`]: every digest is 64 lowercase hexadecimal
-//! characters that decode to exactly the bytes `sha2` computes for the input.
+//! Property tests for [`super::sha256`] and [`super::hex`]: every digest is 64 lowercase
+//! hexadecimal characters that decode to exactly the bytes `sha2` computes for the
+//! input, and hex always decodes back to the bytes it encodes.
 
 use proptest::prelude::*;
 use sha2::{Digest, Sha256};
 
-use super::sha256;
+use super::{hex, sha256};
 
 /// Decodes lowercase hexadecimal, or returns `None` for any other character.
 fn decode_lowercase_hex(text: &str) -> Option<Vec<u8>> {
@@ -44,5 +45,12 @@ proptest! {
         let mut longer = bytes.clone();
         longer.push(extra);
         prop_assert_ne!(sha256(&bytes), sha256(&longer));
+    }
+
+    #[test]
+    fn hex_decodes_back_to_its_bytes(bytes in proptest::collection::vec(any::<u8>(), 0..256)) {
+        let text = hex(&bytes);
+        prop_assert_eq!(text.len(), bytes.len() * 2);
+        prop_assert_eq!(decode_lowercase_hex(&text), Some(bytes));
     }
 }

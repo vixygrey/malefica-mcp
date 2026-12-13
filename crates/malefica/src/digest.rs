@@ -1,4 +1,5 @@
-//! SHA-256 digests for receipts, the tamper checks, and the evidence record.
+//! SHA-256 digests and lowercase hexadecimal for receipts, the tamper checks, and the
+//! evidence record.
 
 use sha2::{Digest, Sha256};
 
@@ -7,9 +8,13 @@ const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 /// Returns the SHA-256 digest of `bytes` as 64 lowercase hexadecimal characters.
 pub fn sha256(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut output = String::with_capacity(digest.len() * 2);
-    for byte in digest {
+    hex(&Sha256::digest(bytes))
+}
+
+/// Returns `bytes` as lowercase hexadecimal, two characters per byte.
+pub fn hex(bytes: &[u8]) -> String {
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
         output.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
         output.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
     }
