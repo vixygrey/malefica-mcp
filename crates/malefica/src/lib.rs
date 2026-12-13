@@ -12,6 +12,7 @@ pub mod gate_diagnostics;
 pub mod regex_util;
 pub mod tdd;
 pub mod test_integrity;
+pub mod test_selector;
 
 #[cfg(test)]
 mod test_git;
