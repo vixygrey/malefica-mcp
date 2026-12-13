@@ -7,3 +7,4 @@
 pub mod digest;
 pub mod gate_diagnostics;
 pub mod regex_util;
+pub mod tdd;

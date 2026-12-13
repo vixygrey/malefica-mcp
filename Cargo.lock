@@ -401,6 +401,7 @@ dependencies = [
  "proptest",
  "regex",
  "sha2",
+ "thiserror",
 ]
 
 [[package]]
