@@ -8,6 +8,7 @@ pub mod committed_config;
 pub mod config;
 pub mod digest;
 pub mod edit_payload;
+pub mod fs_boundary;
 pub mod gate_diagnostics;
 pub mod regex_util;
 pub mod tdd;
