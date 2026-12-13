@@ -125,7 +125,7 @@ The correct solution is the only acceptable solution, however much work it takes
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request.
-  Only the head commit of a pull request whose required checks passed reaches `main`, by fast-forward, as [Pull requests](#pull-requests) describes.
+  Only the head commit of a pull request that `land-check` accepted reaches `main`, pushed by the `Land` workflow as a fast-forward, as [Pull requests](#pull-requests) describes.
 - Every commit is signed with a key on its author's GitHub account.
   The `protect-main` ruleset rejects unsigned and unverified commits.
 - Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done.
@@ -171,17 +171,18 @@ Refs: #<issue>
 - **Title:** a Conventional Commit summary.
 - **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened.
 - **Size:** small enough to review in one sitting.
-- **Land** by fast-forward, so `main` gets the reviewed commits unchanged, with their authors' signatures:
-  1. Rebase the branch on the current `main`, so it is a fast-forward.
-  2. Wait until every required check (`check (ubuntu-latest)`, `check (macos-latest)`, and `deny`) passed on the head commit.
-  3. Push that exact commit with `git push origin <commit>:refs/heads/main`, never with `--force`.
+- **Land** through the `Land` workflow, which pushes the pull request's head commit to `main` as a fast-forward, so the commits keep their hashes and their authors' signatures:
+  1. Rebase the branch on the current `main`, and wait for every required check to pass on its head commit.
+  2. Start `Land` from `main`, in the Actions tab or with `gh workflow run land.yml --ref main -f pull-request=<number>`.
+  3. Its `check` job runs `cargo xtask land-check <number>`, which refuses the pull request, saying what to do next, unless every rule on `main` holds for it.
+  4. The maintainer approves the `push` job, which pushes the checked commit with the deploy key.
      GitHub marks the pull request merged and closes its issue.
-  4. Delete the branch.
-- **Why not GitHub's merge button.** The ruleset requires signed commits, and GitHub cannot sign the commits a rebase merge creates.
-  A squash merge would lose the atomic commits.
-- **The cost.** The push works because the ruleset lets the repository admin role bypass its rules, and that bypass skips every rule, required checks included.
-  The landing steps above are kept by the person landing the change, not by GitHub.
-  An agent running with the maintainer's token holds the same bypass ([ADR-0008](docs/decisions/0008-branch-protection.md)).
+- **Why a workflow.** The ruleset requires signed commits, and GitHub cannot sign the commits a rebase merge creates, while a squash merge would lose the atomic commits.
+  A fast-forward push needs a bypass, and no person or role holds one, because a bypass held by an account goes with every credential that acts as it, SSH keys included ([ADR-0008](docs/decisions/0008-branch-protection.md)).
+  Only deploy keys can bypass `protect-main`, and the only one is a secret of the `land` environment, which accepts jobs only from `main` and waits for the maintainer's approval.
+- **The cost.** `land-check` stands in for every rule the deploy key bypasses, so it refuses any rule or setting it cannot verify, and a new rule on `main` blocks landing until `xtask/src/land.rs` verifies it.
+  Anyone who can approve the `push` job, or add a deploy key, can still put a commit on `main`.
+  Keep both with the maintainer.
 
 ## When you're unsure
 

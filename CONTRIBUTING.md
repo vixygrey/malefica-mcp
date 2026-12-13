@@ -35,7 +35,7 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer, and sign each one with a key on your GitHub account.
    `main` accepts only verified commits.
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
-6. Once every required check passes, the maintainer pushes your branch's head commit to `main` as a fast-forward.
+6. Once every required check passes, the maintainer lands it with the `Land` workflow, which checks every rule on `main` and pushes your branch's head commit as a fast-forward.
    Your commits land unchanged, with your signatures.
    GitHub's merge button is not used, because it cannot sign the commits a rebase merge creates.
 
