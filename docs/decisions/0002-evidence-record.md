@@ -2,7 +2,7 @@
 
 # ADR-0002: The evidence record is a local hash-chained log, anchored in commit trailers
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0011](0011-file-classes.md): the commit check also judges build files.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [ADR-0003](0003-evidence-slices.md), [ADR-0006](0006-many-agents.md), [Hexward ADR-0012](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/0012-hash-chained-logbook.md), [Hexward ADR-0027](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/0027-logbook-store-and-anchors.md)
 
 ## Context
