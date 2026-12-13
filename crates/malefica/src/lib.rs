@@ -5,6 +5,7 @@
 //! See `docs/decisions/` for the design.
 
 pub mod digest;
+pub mod edit_payload;
 pub mod gate_diagnostics;
 pub mod regex_util;
 pub mod tdd;
