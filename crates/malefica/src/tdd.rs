@@ -7,10 +7,12 @@
 //!
 //! The logic is pure, so it is tested without touching the disk.
 
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-/// A step of the TDD cycle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// A step of the TDD cycle, written in lowercase in the evidence record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum TddStep {
     /// Write a failing test.
     Red,

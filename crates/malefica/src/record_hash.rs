@@ -18,7 +18,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
 use thiserror::Error;
 
@@ -122,6 +122,17 @@ pub struct RandomError {
     detail: String,
 }
 
+/// Fills `bytes` from the operating system's random source.
+///
+/// # Errors
+///
+/// Returns [`RandomError`] when the random source fails.
+pub fn fill_random(bytes: &mut [u8]) -> Result<(), RandomError> {
+    getrandom::fill(bytes).map_err(|error| RandomError {
+        detail: error.to_string(),
+    })
+}
+
 /// 128 random bits that stop anyone confirming a guess about a hidden field.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Salt([u8; SALT_BYTES]);
@@ -134,9 +145,7 @@ impl Salt {
     /// Returns [`RandomError`] when the random source fails.
     pub fn random() -> Result<Self, RandomError> {
         let mut bytes = [0; SALT_BYTES];
-        getrandom::fill(&mut bytes).map_err(|error| RandomError {
-            detail: error.to_string(),
-        })?;
+        fill_random(&mut bytes)?;
         Ok(Self(bytes))
     }
 
@@ -210,6 +219,19 @@ impl fmt::Debug for Sha256Digest {
     }
 }
 
+impl Serialize for Sha256Digest {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&self.0)
+    }
+}
+
+impl<'de> Deserialize<'de> for Sha256Digest {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Self::parse(&text).map_err(serde::de::Error::custom)
+    }
+}
+
 impl fmt::Display for Sha256Digest {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.0)
@@ -225,8 +247,9 @@ pub enum Field {
     Hidden { digest: Sha256Digest },
 }
 
-/// The position of an entry in its chain: its `seq` and its `hash`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The position of an entry in its chain: its `seq` and its `hash`. Tool results
+/// carry it beside their receipt, so an agent can cite an entry it cannot alter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Link {
     pub seq: u64,
     pub hash: Sha256Digest,

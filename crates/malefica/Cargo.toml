@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 getrandom = { workspace = true }
+jiff = { workspace = true }
 regex = { workspace = true }
 rustix = { workspace = true }
 serde = { workspace = true }

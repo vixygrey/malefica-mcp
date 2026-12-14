@@ -23,7 +23,7 @@ use std::process::{Command, Output};
 use std::sync::OnceLock;
 
 use regex::Regex;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::regex_util::compile_static;
@@ -84,7 +84,8 @@ pub struct AddedMarkers {
 }
 
 /// What a TDD step observed about the test file red recorded.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TestFileEvidence {
     pub path: String,
     pub exists: bool,

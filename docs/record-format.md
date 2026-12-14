@@ -3,10 +3,9 @@
 # The evidence record format
 
 This page specifies, byte for byte, how evidence record entries are encoded and hashed, so that anyone can check a record or an evidence slice without Malefica.
-[ADR-0002](decisions/0002-evidence-record.md) decides what the record holds and why. This page adds the encoding that the decision leaves open, and does not change the decision.
+[ADR-0002](decisions/0002-evidence-record.md) decides what the record holds and why.
+This page adds the encoding that the decision leaves open, and does not change the decision.
 In reader-facing text the record is the Dossier.
-
-Later changes add the entry kinds and their fields here as they are built.
 
 ## Canonical JSON
 
@@ -50,6 +49,64 @@ Items are named by position, never by their content, because a hidden field stil
 A path used as a name would leak the path of a file that a slice hides.
 The number of items in a list stays visible when they are hidden, and so does the set of field names an entry has.
 
+## Fields and kinds
+
+Every entry has these fields:
+
+| Field | Value |
+| :--- | :--- |
+| `v` | The schema version, `1`. |
+| `kind` | One of the kinds below. |
+| `date` | The UTC date of the append, as `YYYY-MM-DD`. |
+| `time` | The UTC time of day of the append, to the second, as `HH:MM:SSZ`. It is for reading. Order is `seq`. |
+| `config` | The digest of the settings the entry ran under (below), or `null` when that commit has no settings. |
+| `commands` | The SHA-256 of the trusted command set in force ([ADR-0004](decisions/0004-project-trust.md)), or `null` when none is. |
+| `base` | The base commit the settings came from ([ADR-0012](decisions/0012-settings-from-the-base.md)), or `null` when no base was chosen. |
+| `session` | The writing server's random session ID, or a hook's host session ID ([ADR-0006](decisions/0006-many-agents.md)), or `null`. |
+| `client` | The client name the host reports, or `null`. |
+
+Each kind adds its own fields.
+A field marked as a list is stored one item per field, as described under "Field names".
+An empty list has no fields.
+
+| Kind | Fields |
+| :--- | :--- |
+| `opened` | `chain`: 32 lowercase hexadecimal characters, the record's random chain ID. `runtime`: the Malefica version. `root`: the repository's root commit, or `null` before the first commit. |
+| `tdd_step` | `step`: `red`, `green`, or `refactor`. `key`: the cycle's grouping key. `files` (list): the paths the cycle covers. `receipt`: a gate receipt. `test_file`: what the tamper check observed about red's test file, or `null`. `head`: `HEAD`, or `null` before the first commit. `tested_start` and `tested_end` (lists): the tested content when the command started and ended. `changed` (list): the paths whose content changed while the command ran. |
+| `verify_gate` | `receipts` (list): one gate receipt for each named verify command. `head`, `tested_start`, `tested_end`, and `changed`, as for `tdd_step`. |
+| `refused` | `check`: `edit`, `commit`, `tamper`, or `trust`. `paths` (list): the paths involved. `reason`: the reason code. |
+| `task` | `name`. `key`: the task's grouping key. `tracker`: the tracker reference, or `null`. `requirements` (list): the requirement IDs. |
+| `bug` | `bug`: the bug ID. `link`: the tracker link, or `null`. `red`: the `seq` of the regression test's red step. |
+| `trusted` | `granted`: the SHA-256 of the trusted command set. `source`: `init` or `trust`. |
+
+A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
+The command itself is never recorded.
+
+A **tested content** item is an object: `path`, relative to the repository root, and `blob`, the git blob ID that `git hash-object --path` gives, or `null` for a deleted file.
+
+The test file evidence is an object: `path`, `exists`, `changed`, `shrank`, `red_bytes`, and `current_bytes`.
+
+Commit and blob IDs are full git object IDs, in the repository's object format.
+
+### The settings digest
+
+`config` is the SHA-256 of the canonical JSON of an object from each file's path below `.malefica/config/` to the SHA-256 of that file's bytes, at the base commit, or at `HEAD` when no base was chosen.
+For example, settings with only `gates.toml` holding `version = 1` and a newline give the SHA-256 of `{"gates.toml":"<SHA-256 of those 12 bytes>"}`.
+
+### The root commit
+
+`root` is the commit reached by following first parents from `HEAD` back to a commit with no parents: `git rev-list --first-parent --max-parents=0 HEAD`.
+A repository can have several roots when other histories were merged in.
+The first-parent root stays the same as long as the main line of history does.
+
+### Reading entries
+
+Malefica reads an entry back strictly, so each entry has one meaning:
+
+- The local record discloses every field, so a hidden field in the local record is refused.
+- A list's positions run from 0 without gaps, and a list is never stored as one field holding an array.
+- A field that the kind does not have is refused, and so is a version other than `1`.
+
 ## Hashes
 
 A field's **digest** is the SHA-256 of the canonical JSON of the three-item array `[salt, name, value]`.
@@ -63,7 +120,8 @@ An entry's **hash** is the SHA-256 of the canonical JSON of this object:
 
 `digests` holds the digest of every field, disclosed or hidden.
 Canonical JSON sorts its keys, which gives ADR-0002's order by field name.
-For a hidden field, the verifier uses the digest the line gives. For a disclosed field, it computes the digest from the salt, name, and value.
+For a hidden field, the verifier uses the digest the line gives.
+For a disclosed field, it computes the digest from the salt, name, and value.
 Hiding a field therefore leaves the entry's hash unchanged.
 
 ## Chains
@@ -74,7 +132,8 @@ A record verifies when its entries form one chain:
 2. Each later entry's `seq` is one more than the one before it, and its `prev` is the hash of the one before it.
 3. Each entry's `hash` equals the hash computed from its fields, `prev`, and `seq`.
 
-Part of a record, such as an evidence slice, may start at any entry. Its first entry has `prev` `null` only when its `seq` is 0, and rules 2 and 3 hold from there.
+Part of a record, such as an evidence slice, may start at any entry.
+Its first entry has `prev` `null` only when its `seq` is 0, and rules 2 and 3 hold from there.
 
 A chain cannot show that entries were cut from its end.
 [ADR-0002](decisions/0002-evidence-record.md) covers that with chain heads recorded outside the repository and in commit trailers.

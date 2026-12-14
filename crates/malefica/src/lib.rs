@@ -10,6 +10,7 @@ pub mod digest;
 pub mod edit_payload;
 pub mod fs_boundary;
 pub mod gate_diagnostics;
+pub mod record_entry;
 pub mod record_hash;
 pub mod regex_util;
 pub mod state_dir;
