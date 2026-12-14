@@ -1,5 +1,6 @@
-# The pinned toolchain is also the minimum supported Rust version (MSRV);
-# keep it in step with `rust-version` in Cargo.toml.
+# The Rust release Malefica builds with. Dependabot moves it to each new stable
+# release. `rust-version` in Cargo.toml is the oldest Rust Malefica supports, raised
+# only when the code needs a newer release.
 [toolchain]
 channel = "1.100.1"
 components = ["clippy", "rustfmt", "llvm-tools-preview"]

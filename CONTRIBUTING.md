@@ -79,7 +79,8 @@ Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both 
 `cargo deny` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, and crates.io as the only source.
 It fetches the advisory database, so it is a step of `cargo xtask ci` rather than of `cargo xtask check`.
 Every action in a workflow is pinned to a commit hash, and `cargo xtask check` fails if a workflow sets a tool version itself.
-`cargo xtask check` also fails when `rust-version` in `Cargo.toml` differs from the toolchain pinned in `rust-toolchain.toml`, because the pinned toolchain is the minimum supported Rust version.
+`rust-toolchain.toml` pins the Rust release Malefica builds with, and `rust-version` in `Cargo.toml` is the oldest Rust it supports, raised only when the code needs a newer release.
+`cargo xtask check` fails when the pin is not an exact release, or when `rust-version` is newer than the pin, which could not build the code.
 `xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
 Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.

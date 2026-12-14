@@ -100,7 +100,8 @@ CI runs the same command, in `.github/workflows/ci.yml`, on every pull request a
 
 - Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`) are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
-- Rust 2024 edition; the toolchain, which is also the MSRV, is pinned in `rust-toolchain.toml` at the latest stable release.
+- Rust 2024 edition. `rust-toolchain.toml` pins the Rust release Malefica builds with, and Dependabot moves it to each new stable release.
+  `Cargo.toml`'s `rust-version` is the oldest Rust Malefica supports; raise it only when the code needs a newer release.
 - Property tests use `proptest` with at least 256 cases. Every tamper check and every hashing and disclosure rule has one.
 - Every error is typed and carries what happened, why, and what to do next.
 - No `unwrap()` or `expect()` outside tests, except for invariants documented in a comment.
