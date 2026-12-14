@@ -545,6 +545,41 @@ fn a_lock_waits_for_its_holder_to_release_it() {
 }
 
 #[test]
+fn racing_threads_all_create_and_take_one_lock_file() {
+    // On macOS, openat with O_CREAT fails racing creators with ENOENT, so this test
+    // fails if the lock file is created that way.
+    for round in 0..20 {
+        let (root, filesystem) = repository();
+        filesystem
+            .create_dir_all(Path::new(".malefica/runtime"))
+            .unwrap();
+        let barrier = std::sync::Arc::new(std::sync::Barrier::new(4));
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                let root = root.path().to_path_buf();
+                let barrier = std::sync::Arc::clone(&barrier);
+                thread::spawn(move || {
+                    let filesystem = RepositoryFs::open(&root).unwrap();
+                    barrier.wait();
+                    filesystem
+                        .lock(
+                            Path::new(".malefica/runtime/queue.lock"),
+                            Duration::from_secs(30),
+                        )
+                        .map(drop)
+                })
+            })
+            .collect();
+        for handle in threads {
+            handle
+                .join()
+                .unwrap()
+                .unwrap_or_else(|error| panic!("round {round}: {error}"));
+        }
+    }
+}
+
+#[test]
 fn locking_never_changes_the_lock_file() {
     let (root, filesystem) = repository();
     fs::create_dir_all(root.path().join(".malefica/runtime")).unwrap();

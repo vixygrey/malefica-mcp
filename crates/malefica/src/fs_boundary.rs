@@ -39,6 +39,9 @@ pub const WORKSPACE_DIR: &str = ".malefica";
 /// The name of the settings directory inside [`WORKSPACE_DIR`].
 const SETTINGS_NAME: &str = "config";
 
+/// How many times [`open_or_create`] tries before it gives up.
+const CREATE_ATTEMPTS: usize = 16;
+
 /// How long [`RepositoryFs::lock`] sleeps between attempts.
 const LOCK_POLL: Duration = Duration::from_millis(20);
 
@@ -278,10 +281,10 @@ impl RepositoryFs {
         require_writable(path)?;
         let (parent, name) = self.parent(path)?;
         regular_target(&parent, name, true, path)?;
-        let file = File::from(open_at(
+        let file = File::from(open_or_create(
             &parent,
             name,
-            OFlags::RDONLY | OFlags::CREATE | OFlags::NONBLOCK,
+            OFlags::RDONLY | OFlags::NONBLOCK,
             path,
         )?);
         // The name may have been swapped between the check and the open.
@@ -520,6 +523,44 @@ fn open_at(
         Mode::from_raw_mode(0o644),
     )
     .map_err(|errno| errno_error(errno, "open", path))
+}
+
+/// Opens `name` in `parent`, creating it when it is absent.
+///
+/// `openat` with `O_CREAT` cannot do this on macOS: when several threads or processes
+/// create one name at once, it fails all but the first with `ENOENT` (measured on
+/// Darwin 25.6: about three of four racing openers). Opening first, and creating with
+/// `O_EXCL` only when the name is absent, never fails that way: a creation that loses
+/// the race finds the name, and the next open finds the winner's file.
+fn open_or_create(
+    parent: &impl AsFd,
+    name: &OsStr,
+    flags: OFlags,
+    path: &Path,
+) -> Result<OwnedFd, FsError> {
+    for _ in 0..CREATE_ATTEMPTS {
+        match open_at(parent, name, flags, path) {
+            Err(FsError::NotFound { .. }) => {}
+            opened => return opened,
+        }
+        match rustix::fs::openat(
+            parent,
+            name,
+            flags | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::from_raw_mode(0o644),
+        ) {
+            Ok(fd) => return Ok(fd),
+            Err(Errno::EXIST) => {}
+            Err(errno) => return Err(errno_error(errno, "create", path)),
+        }
+    }
+    Err(FsError::Io {
+        operation: "create",
+        path: path.to_path_buf(),
+        source: io::Error::other(format!(
+            "another process removed it each time it was created, {CREATE_ATTEMPTS} times in a row"
+        )),
+    })
 }
 
 /// Maps an I/O error from `operation` on `path` to [`FsError::Io`].
