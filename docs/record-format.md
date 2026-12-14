@@ -171,6 +171,24 @@ Each append, under the lock:
 
 A crash between steps 4 and 5 leaves the head one entry behind, which still matches the record.
 
+## Heads and the trailer
+
+A head is written as its chain ID, `seq`, and hash, separated by single spaces, with no leading zeros in `seq`: `<chain> <seq> <hash>`.
+`malefica record anchor` prints the current head in this form, after checking the record against its stored head.
+When the commit check passes, the `commit-msg` hook adds it to the commit as a trailer:
+
+```text
+Malefica-Record: <chain> <seq> <hash>
+```
+
+Only the trailer block, the message's last paragraph, holds trailers, as git reads them.
+
+`malefica record verify` checks the record and then every head it finds: the head in the user state directory, each head given with `--head`, and each `Malefica-Record` trailer in commits reachable from `HEAD`.
+It reports the first entry that fails, and for each head whether the record holds that entry with that hash, holds another hash there, ends before it, or breaks before it.
+Each worktree, clone, and developer writes its own record, so a trailer that names another chain is counted and not checked.
+A head given with `--head` is one a person asked about, so one that names another chain fails, and so does a trailer that is not a head.
+It exits 0 when everything matches, 1 when it finds tampering, and 2 when it cannot check.
+
 ## Example
 
 This entry has three fields, with the salts `11…11`, `22…22`, and `33…33`:
