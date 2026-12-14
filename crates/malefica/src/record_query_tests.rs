@@ -255,6 +255,27 @@ fn an_older_matching_run_covers_when_a_newer_one_does_not() {
 }
 
 #[test]
+fn a_cached_head_tree_answers_every_run_on_that_head() {
+    // The newest run reads `HEAD` first and needs only `src/a.rs` from it. The older
+    // run needs `src/same.rs` from the same tree, which holds it, so its content has
+    // the file and does not match a commit that deletes it.
+    let entries = [
+        step(1, TddStep::Green, GateStatus::Pass, &[]),
+        step(
+            2,
+            TddStep::Green,
+            GateStatus::Pass,
+            &[("src/same.rs", Some('x'))],
+        ),
+    ];
+    let calls = Cell::new(0);
+    let files = committed(&[("src/a.rs", None), ("src/same.rs", None)]);
+    let found = covering_run(&entries, &files, head_tree(&calls)).unwrap();
+    assert!(matches!(found, Coverage::NotCovered { .. }), "{found:?}");
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
 fn a_run_before_the_first_commit_has_only_its_tested_content() {
     let mut run = step(
         1,

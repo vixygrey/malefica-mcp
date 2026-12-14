@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc aa980d26ea809aea8404ba2b9b4ee9a6a4c0cf2d4053651698e24e00cb2f139b # shrinks to runs = [Run { kind: 1, passed: true, held_still: true, head: Some(0), tested: {} }, Run { kind: 1, passed: true, held_still: true, head: Some(0), tested: {"b.rs": Some('a')} }], committed = {"a.rs": Some('a'), "b.rs": None}

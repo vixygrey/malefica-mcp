@@ -67,6 +67,7 @@ pub fn covering_run<E>(
     committed: &BTreeMap<String, Option<ObjectId>>,
     mut head_ids: impl FnMut(&ObjectId, &BTreeSet<String>) -> Result<BTreeMap<String, ObjectId>, E>,
 ) -> Result<Coverage, E> {
+    let all_paths: BTreeSet<String> = committed.keys().cloned().collect();
     let mut trees: HashMap<ObjectId, BTreeMap<String, ObjectId>> = HashMap::new();
     let mut latest = None;
     for (seq, head, tested) in passing_runs(entries) {
@@ -74,15 +75,16 @@ pub fn covering_run<E>(
             .iter()
             .map(|file| (file.path.as_str(), file.blob.as_ref()))
             .collect();
-        let from_head: BTreeSet<String> = committed
+        let needs_head = committed
             .keys()
-            .filter(|path| !tested.contains_key(path.as_str()))
-            .cloned()
-            .collect();
+            .any(|path| !tested.contains_key(path.as_str()));
         let tree = match head {
-            Some(head) if !from_head.is_empty() => {
+            Some(head) if needs_head => {
+                // A tree is read for every committed path, not only the ones this run
+                // needs, so a later run on the same `HEAD` that needs other paths finds
+                // them in the cache.
                 if !trees.contains_key(head) {
-                    let ids = head_ids(head, &from_head)?;
+                    let ids = head_ids(head, &all_paths)?;
                     trees.insert(head.clone(), ids);
                 }
                 trees.get(head)
