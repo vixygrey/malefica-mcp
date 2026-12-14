@@ -464,3 +464,97 @@ fn every_error_says_what_to_do() {
         assert!(error.contains("; "), "{error}");
     }
 }
+
+fn observation(exit: crate::gate_runner::Exit) -> crate::gate_runner::Observation {
+    crate::gate_runner::Observation {
+        exit,
+        duration_ms: 1234,
+        stderr: crate::gate_runner::Stderr {
+            tail: Vec::new(),
+            total_bytes: 0,
+            cut: false,
+            end: crate::gate_runner::StderrEnd::Complete,
+        },
+    }
+}
+
+#[test]
+fn an_observed_receipt_passes_only_on_the_exit_the_gate_requires() {
+    use crate::gate_runner::Exit;
+    let cases = [
+        (
+            GateExpectation::Zero,
+            Exit::Code(0),
+            GateStatus::Pass,
+            Some(0),
+        ),
+        (
+            GateExpectation::Zero,
+            Exit::Code(1),
+            GateStatus::Failure,
+            Some(1),
+        ),
+        (
+            GateExpectation::Nonzero,
+            Exit::Code(101),
+            GateStatus::Pass,
+            Some(101),
+        ),
+        (
+            GateExpectation::Nonzero,
+            Exit::Code(0),
+            GateStatus::Failure,
+            Some(0),
+        ),
+        // A crash or a kill is not a test that ran and failed.
+        (
+            GateExpectation::Zero,
+            Exit::Signal(9),
+            GateStatus::Failure,
+            None,
+        ),
+        (
+            GateExpectation::Nonzero,
+            Exit::Signal(6),
+            GateStatus::Failure,
+            None,
+        ),
+        (
+            GateExpectation::Zero,
+            Exit::TimedOut,
+            GateStatus::Timeout,
+            None,
+        ),
+        (
+            GateExpectation::Nonzero,
+            Exit::TimedOut,
+            GateStatus::Timeout,
+            None,
+        ),
+    ];
+    for (expectation, exit, status, exit_code) in cases {
+        let receipt =
+            GateReceipt::observed("test", expectation, "cargo test", &observation(exit), 77);
+        assert_eq!(receipt.status, status, "{expectation:?} {exit:?}");
+        assert_eq!(receipt.exit_code, exit_code, "{expectation:?} {exit:?}");
+        assert_eq!(receipt.expectation, expectation);
+    }
+}
+
+#[test]
+fn an_observed_receipt_keeps_the_command_digest_and_the_timings() {
+    let receipt = GateReceipt::observed(
+        "lint",
+        GateExpectation::Zero,
+        "cargo clippy -- -D warnings",
+        &observation(crate::gate_runner::Exit::Code(0)),
+        77,
+    );
+    assert_eq!(receipt.name, "lint");
+    assert_eq!(receipt.duration_ms, 1234);
+    assert_eq!(receipt.waited_ms, 77);
+    assert_eq!(
+        receipt.command.as_str(),
+        crate::digest::sha256(b"cargo clippy -- -D warnings")
+    );
+}

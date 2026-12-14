@@ -12,6 +12,8 @@ pub mod file_class;
 pub mod file_pattern;
 pub mod fs_boundary;
 pub mod gate_diagnostics;
+pub mod gate_environment;
+pub mod gate_runner;
 pub mod record_entry;
 pub mod record_hash;
 pub mod record_query;

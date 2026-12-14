@@ -208,7 +208,8 @@ impl Sha256Digest {
         &self.0
     }
 
-    fn of(bytes: &[u8]) -> Self {
+    /// The SHA-256 of `bytes`.
+    pub(crate) fn of(bytes: &[u8]) -> Self {
         Self(sha256(bytes))
     }
 }

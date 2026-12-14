@@ -21,6 +21,7 @@ use thiserror::Error;
 
 use crate::committed_config::{CommittedConfig, is_full_object_id};
 use crate::digest::{hex, sha256};
+use crate::gate_runner::{Exit, Observation};
 use crate::record_hash::{Entry, Field, RandomError, Sha256Digest, fill_random};
 use crate::tdd::TddStep;
 use crate::test_integrity::TestFileEvidence;
@@ -233,6 +234,49 @@ pub struct GateReceipt {
     pub waited_ms: u64,
     /// The SHA-256 of the exact command that ran.
     pub command: Sha256Digest,
+}
+
+impl GateReceipt {
+    /// The receipt for a run the gate runner observed.
+    ///
+    /// The run passes only on an exit code the gate requires: 0 for `zero`, and any
+    /// other code for `nonzero`. A command a signal ended passes neither, so red needs
+    /// a test that ran and failed, not one that crashed or was killed. A timeout is its
+    /// own status whatever the gate required. `command` is the exact command that ran;
+    /// only its SHA-256 is kept.
+    pub fn observed(
+        name: &str,
+        expectation: GateExpectation,
+        command: &str,
+        observation: &Observation,
+        waited_ms: u64,
+    ) -> Self {
+        let (status, exit_code) = match observation.exit {
+            Exit::TimedOut => (GateStatus::Timeout, None),
+            Exit::Signal(_) => (GateStatus::Failure, None),
+            Exit::Code(code) => {
+                let passed = match expectation {
+                    GateExpectation::Zero => code == 0,
+                    GateExpectation::Nonzero => code != 0,
+                };
+                let status = if passed {
+                    GateStatus::Pass
+                } else {
+                    GateStatus::Failure
+                };
+                (status, Some(code))
+            }
+        };
+        Self {
+            name: name.to_string(),
+            status,
+            expectation,
+            exit_code,
+            duration_ms: observation.duration_ms,
+            waited_ms,
+            command: Sha256Digest::of(command.as_bytes()),
+        }
+    }
 }
 
 /// One file that differed from `HEAD` when a command started or ended.
