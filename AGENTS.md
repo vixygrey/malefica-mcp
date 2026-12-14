@@ -3,7 +3,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents working in this repository.
-Humans should start with [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md); this file is the short version for agents.
+Humans should start with the decision records in [docs/decisions/](docs/decisions/); this file is the short version for agents.
 
 ## What this project is
 
@@ -29,7 +29,7 @@ The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklis
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
 | Git hooks, jj repositories, or the push check | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md) |
-| Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md) and the [Identity rules](#identity-rules) below |
+| Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
 
 ## Document hierarchy
@@ -55,6 +55,7 @@ When you change a source document, update every derived document **in the same c
 
 ## Identity rules
 
+Where the theme may and may not appear is set for every room in the [Theme rules](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide; Malefica's stricter rules below, from [ADR-0005](docs/decisions/0005-identity.md), add to them.
 Malefica shares these rules with Hexward ([ADR-0005](docs/decisions/0005-identity.md), Hexward ADR-0031).
 Hexward's `AGENTS.md` carries the same rule text.
 Change them in both repositories together.
@@ -95,7 +96,7 @@ cargo xtask ci
 ```
 
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
-CI runs the same command.
+CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
 
 - Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`) are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
@@ -187,12 +188,13 @@ This repository has no `.pre-commit-config.yaml` until #68 adds one; until then,
 
 Every change, including documentation, starts with a GitHub issue.
 
-1. **Open or find the issue first.** It states the problem, why it matters, the acceptance criteria, and the ADRs it touches. A new feature cites the scope test.
+1. **Open or find the issue first.** File it with the form that fits: Grievance (bug report), Petition (feature request), or Writ (planned work). It states the problem, why it matters, the acceptance criteria, and the ADRs it touches. A new feature cites the scope test.
 2. **Agree on the approach** in the issue when the change involves a design choice, before writing code.
 3. **Branch from `main`** using the issue number in the branch name.
 4. **Link everything back:** commits reference the issue in a `Refs: #N` footer, and the pull request closes it with `Closes #N`.
 
 If you cannot create or find an issue, stop and ask a human to create one. Do not start the work without it.
+The one exception is Dependabot's update pull requests, which describe themselves.
 
 ### Atomic commits
 
@@ -222,7 +224,7 @@ Refs: #<issue>
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
-- **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened.
+- **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
 - **Land** through the `Land` workflow, which pushes the pull request's head commit to `main` as a fast-forward, so the commits keep their hashes and their authors' signatures:
   1. Rebase the branch on the current `main`, and wait for every required check to pass on its head commit.
