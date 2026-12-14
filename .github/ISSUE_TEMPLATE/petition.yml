@@ -25,7 +25,7 @@ body:
     id: why
     attributes:
       label: Why it matters
-      description: Who it helps, and which axis from VISION.md it improves (proven, hard to fake, private, out of the way, clear).
+      description: Who it helps, and which axis from docs/vision.md it improves (proven, hard to fake, private, out of the way, clear).
     validations:
       required: true
   - type: textarea

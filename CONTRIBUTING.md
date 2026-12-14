@@ -14,7 +14,7 @@ Every feature request cites the scope test, and it is the first thing a review c
 
 ## How the documents fit together
 
-1. [VISION.md](VISION.md) says why. It changes rarely.
+1. [docs/vision.md](docs/vision.md) says why. It changes rarely.
 2. [docs/decisions/](docs/decisions/) records each design decision. An accepted decision changes only through a new record that supersedes it.
 3. Everything else, including the README, the docs, the port checklist, and the code, follows from those two.
 

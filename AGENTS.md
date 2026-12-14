@@ -19,7 +19,7 @@ The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklis
 
 | If you are changing... | Read first |
 | :--- | :--- |
-| Anything | [VISION.md](VISION.md), [ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md) |
+| Anything | [docs/vision.md](docs/vision.md), [ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/) |
 | The evidence record, slices, or the pull request check | [ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0003](docs/decisions/0003-evidence-slices.md), [docs/record-format.md](docs/record-format.md) |
 | Branch protection checks, the protection workflow, or token guidance | [ADR-0008](docs/decisions/0008-branch-protection.md) |
@@ -36,7 +36,7 @@ The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklis
 
 Documents are layered; derived documents must never contradict their sources.
 
-1. `VISION.md`: why. Changes rarely.
+1. `docs/vision.md`: why. Changes rarely.
 2. `docs/decisions/NNNN-*.md`: design decisions. **Never edit an accepted decision's substance.** Write a new record that supersedes it, and mark the old one `Superseded by ADR-NNNN`.
 3. Everything else: the README, the docs, the port checklist, and the code.
 

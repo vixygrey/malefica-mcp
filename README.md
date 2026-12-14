@@ -138,7 +138,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 
 ## Documents
 
-- [VISION.md](VISION.md): why Malefica exists and how we judge changes.
+- [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
 - [docs/record-format.md](docs/record-format.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
