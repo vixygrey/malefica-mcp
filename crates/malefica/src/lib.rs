@@ -34,6 +34,7 @@ pub mod test_selector;
 pub mod tested_content;
 pub mod trust;
 pub mod trust_command;
+pub mod verify_gate;
 
 #[cfg(test)]
 mod test_git;

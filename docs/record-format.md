@@ -81,6 +81,7 @@ An empty list has no fields.
 
 A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
 The command itself is never recorded.
+In a `verify_gate` entry, the first receipt's `waited_ms` is how long the run waited for the gate queue, and every later receipt's is `0`, because the run waits once, before its first command.
 
 A **tested content** item is an object: `path`, relative to the repository root, and `blob`, the ID git would commit for the path, or `null` for a deleted file.
 The tested content lists every file that differs from `HEAD`, or from the empty tree before the first commit: tracked changes, staged or not, and untracked files that are not ignored.

@@ -70,7 +70,7 @@ max_wait = "15m"
   Longer steps belong in a script in the repository.
 - **Durations** are a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours: `"90s"`, `"10m"`, `"1h"`.
   The schema cannot check the 24-hour limit.
-- **The verify gate** runs every `verify.command` in order and passes only when all of them exit 0.
+- **The verify gate** runs every `verify.command` in order, each of them even after one fails, and passes only when all of them exit 0 and no file's content changed while they ran ([ADR-0006](decisions/0006-many-agents.md)).
 - **The test template** runs one TDD step.
   Malefica replaces `{file}` with the selected test file and `{name}` with the test name, each single-quoted, so the agent's selector reaches the command as one literal word.
   Each placeholder must therefore stand in plain shell text: not inside single quotes, double quotes, or backquotes, not right after `\` or `$`, and not in a comment.
