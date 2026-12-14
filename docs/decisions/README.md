@@ -11,13 +11,14 @@ An edict changes only through a new one that supersedes it.
 | ADR | Decision | Status |
 | :--- | :--- | :--- |
 | [0001](0001-verification-and-provenance-layer.md) | Malefica is a verification and provenance layer, not a workflow framework | Accepted |
-| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011: the commit check also judges build files. Partly superseded by ADR-0012: `config` describes the base's settings, and entries gain `base` |
-| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009: the test job no longer signs, and forks stay unsigned for a new reason. Partly superseded by ADR-0011: the pull request check also judges build files. Partly superseded by ADR-0012: rule 1 reads settings from the base branch |
+| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011: the commit check also judges build files. Partly superseded by ADR-0012: `config` describes the base's settings, and entries gain `base`. Partly superseded by ADR-0013: a commit without a trailer no longer fails on its own |
+| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009: the test job no longer signs, and forks stay unsigned for a new reason. Partly superseded by ADR-0011: the pull request check also judges build files. Partly superseded by ADR-0012: rule 1 reads settings from the base branch. Partly superseded by ADR-0013: `hook pre-push` and `evidence commit` |
 | [0004](0004-project-trust.md) | Malefica runs no project command until the developer trusts it | Accepted, partly superseded by ADR-0012: local runs trust the base's commands, and the base is chosen like trust |
-| [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted |
+| [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted, partly superseded by ADR-0013: two new commands |
 | [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
 | [0007](0007-gates-configuration.md) | `gates.toml` names the commands that produce evidence and the files they judge | Accepted |
 | [0008](0008-branch-protection.md) | Malefica reports whether branch protection still guards the base branch | Proposed |
 | [0009](0009-in-toto-evidence.md) | The pull request check's result is a signed in-toto statement, and phase 2 signs a chain head at every slice | Accepted |
 | [0011](0011-file-classes.md) | Every file is judged unless it is declared other, and build files must be observed passing | Accepted. ADR-0012 closes the local limit in its consequences |
 | [0012](0012-settings-from-the-base.md) | Local checks read settings from the base branch, not HEAD | Accepted |
+| [0013](0013-jujutsu-repositories.md) | Colocated Jujutsu repositories are supported, with the commit check also at push time | Accepted |

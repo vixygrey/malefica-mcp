@@ -5,6 +5,7 @@
 **Status:** Accepted, partly superseded by [ADR-0009](0009-in-toto-evidence.md): the test job no longer signs its result, and pull requests from forks stay unsigned for a new reason.
 It is also partly superseded by [ADR-0011](0011-file-classes.md): the pull request check also judges build files.
 [ADR-0012](0012-settings-from-the-base.md) partly supersedes it too: rule 1 reads settings from the base branch, not `HEAD`, and adoption waits for the merge.
+So does [ADR-0013](0013-jujutsu-repositories.md): the hooks gain `hook pre-push`, `evidence commit` adds slices under jj, and slice paths under `.jj/` are rejected.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [ADR-0002](0002-evidence-record.md), [ADR-0004](0004-project-trust.md), [ADR-0006](0006-many-agents.md)
 
 ## Context

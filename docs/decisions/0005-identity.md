@@ -2,7 +2,7 @@
 
 # ADR-0005: Malefica has a tribunal identity, plain wherever a model reads or a person must act
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0013](0013-jujutsu-repositories.md): `hook pre-push` joins the commands other programs call, and `evidence commit` joins the commands people run, with no themed alias.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [TrueNorth ADR-0024](https://github.com/vixygrey/truenorth-mcp/blob/24e28f74e06cd3ca7f8536f1f5155ae77469c52e/specs/adr/0024-malefica-identity.md), [Hexward ADR-0030](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/0030-full-occult-identity.md), [Hexward ADR-0031](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/0031-plain-where-it-matters.md)
 
 ## Context

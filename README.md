@@ -68,7 +68,8 @@ flowchart LR
     DEV[Developer] --> HOST[Agent host]
     HOST -- MCP tools --> MCP[malefica mcp]
     HOST -- edit hooks --> EDIT[malefica check-edit]
-    GIT[git commit] -- hooks --> HOOK[malefica hook]
+    GIT[git commit or push] -- hooks --> HOOK[malefica hook]
+    JJ[jj push] -- pre-push --> HOOK
     MCP --> RECORD[(evidence record)]
     EDIT --> RECORD
     HOOK --> RECORD
