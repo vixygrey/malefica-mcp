@@ -24,3 +24,5 @@ pub mod tested_content;
 
 #[cfg(test)]
 mod test_git;
+#[cfg(test)]
+mod test_tamper;
