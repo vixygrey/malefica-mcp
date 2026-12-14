@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a grievance. Please describe the problem plainly. If it lets an edit, commit, or pull request pass a check it should fail, report it privately as SECURITY.md describes, not here.
+        A grievance is a bug report. Please describe the problem plainly. If it lets an edit, commit, or pull request pass a check it should fail, report it privately as SECURITY.md describes, not here.
   - type: textarea
     id: what-happened
     attributes:
@@ -42,5 +42,5 @@ body:
   - type: textarea
     id: decisions
     attributes:
-      label: Decisions
-      description: Any ADR this touches, if you know.
+      label: Decision records
+      description: Any record in docs/decisions/ this touches, if you know.

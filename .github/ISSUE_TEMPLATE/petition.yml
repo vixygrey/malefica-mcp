@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Malefica only takes on work that produces, stores, checks, or presents evidence the server observed. Features that help an agent plan, design, review, or organize work belong in other tools. A petition that states the problem and how it passes that test is the best start.
+        A petition is a feature request. Malefica only takes on work that produces, stores, checks, or presents evidence the server observed. Features that help an agent plan, design, review, or organize work belong in other tools. A petition that states the problem and how it passes that test is the best start.
   - type: textarea
     id: problem
     attributes:
@@ -36,5 +36,5 @@ body:
   - type: textarea
     id: decisions
     attributes:
-      label: Decisions
-      description: Any ADR this would touch, if you know.
+      label: Decision records
+      description: Any record in docs/decisions/ this would touch, if you know.

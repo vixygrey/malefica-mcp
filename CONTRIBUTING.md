@@ -24,7 +24,7 @@ When a change touches a decision, update the source document and every derived d
 
 Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project's code of conduct.
 
-- Report bugs with the **Grievance** issue template and request features with the **Petition** template. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, never in a public issue.
+- Report bugs with the **Grievance** issue template, request features with the **Petition** template, and file work the maintainers have decided to do, such as docs, chores, refactors, and follow-ups, with the **Writ** template. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, never in a public issue.
 - Labels are plain, so anyone can filter on them ([ADR-0005](docs/decisions/0005-identity.md)): `bug`, `enhancement`, `documentation`, `build`, `ci`, `adr`, `evals`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, and `help wanted`.
 
 ## Workflow

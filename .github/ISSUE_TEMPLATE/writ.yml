@@ -1,0 +1,35 @@
+name: Writ (planned work)
+description: Work the maintainers have decided to do in Malefica, such as docs, chores, refactors, and follow-ups.
+title: "writ: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A writ is planned work: a change the maintainers have decided to make that is neither a bug report nor a feature request. Every change starts with an issue, so docs, chores, refactors, and follow-ups each get one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What needs doing, and what is wrong or missing today.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How to tell the work is done.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decision records
+      description: Any record in docs/decisions/ this touches.
