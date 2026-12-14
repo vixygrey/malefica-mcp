@@ -119,6 +119,17 @@ proptest! {
         prop_assert_eq!(parse_duration(&written).unwrap(), duration);
     }
 
+}
+
+proptest! {
+    // Most random templates are rejected, correctly, so this test needs more room for
+    // rejections than the default to reach its 256 accepted cases.
+    #![proptest_config(ProptestConfig {
+        cases: 256,
+        max_global_rejects: 20_000,
+        ..ProptestConfig::default()
+    })]
+
     #[test]
     fn no_accepted_template_lets_the_selector_run_as_code(
         pieces in proptest::collection::vec(template_piece(), 1..10),
