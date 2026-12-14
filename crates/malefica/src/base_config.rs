@@ -18,6 +18,7 @@ use thiserror::Error;
 
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, head_commit, read_at};
 use crate::gates_config::{GATES_FILE, GatesConfig, GatesError, parse};
+use crate::record_entry::ObjectId;
 
 /// Where the settings come from, as the developer chose (ADR-0012, sections 2 and 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +56,7 @@ pub enum Pending {
 pub struct Settings {
     /// The base commit, or `None` when the developer chose no base. The record's
     /// `base` field holds it (ADR-0012, section 7).
-    pub base: Option<String>,
+    pub base: Option<ObjectId>,
     /// `.malefica/config/` at the commit the settings came from, for the record's
     /// `config` digest.
     pub config: CommittedConfig,
@@ -166,8 +167,18 @@ pub fn load(
     } else {
         pending(repo_root, &config, &git)?
     };
+    let base = if no_base {
+        None
+    } else {
+        Some(ObjectId::parse(&config.commit).ok_or_else(|| {
+            ConfigReadError::UnexpectedGitOutput {
+                args: "rev-parse".to_string(),
+                detail: format!("{:?} is not a commit ID", config.commit),
+            }
+        })?)
+    };
     Ok(Settings {
-        base: (!no_base).then(|| config.commit.clone()),
+        base,
         config,
         gates,
         pending,

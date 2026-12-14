@@ -1,13 +1,16 @@
 //! The `malefica` executable.
+use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-use clap::{Parser, Subcommand};
+use clap::{ArgGroup, Parser, Subcommand};
 use malefica::config::repo_root;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::record_store::{Head, RECORD_PATH, Record};
 use malefica::record_verify::{anchor, verify};
+use malefica::repository_state::RepositoryStore;
 use malefica::state_dir::StateDir;
+use malefica::trust_command::{self, Action, Terminal};
 
 /// The exit code when verification found tampering.
 const TAMPERED: u8 = 1;
@@ -29,6 +32,20 @@ enum Commands {
     Record {
         #[command(subcommand)]
         command: RecordCommand,
+    },
+    /// Choose the base branch Malefica reads its settings from, and trust the commands
+    /// it may run. Choosing and trusting need an interactive terminal.
+    #[command(group(ArgGroup::new("action").args(["list", "revoke", "base"])))]
+    Trust {
+        /// Show the base and every trusted command set.
+        #[arg(long)]
+        list: bool,
+        /// Stop trusting the base's current commands.
+        #[arg(long)]
+        revoke: bool,
+        /// Choose the base branch again, then trust its commands.
+        #[arg(long)]
+        base: bool,
     },
 }
 
@@ -87,6 +104,18 @@ fn main() -> ExitCode {
             RecordCommand::Anchor => run_anchor(&worktree),
             RecordCommand::Verify { heads } => run_verify(&worktree, &heads),
         }),
+        Commands::Trust { list, revoke, base } => {
+            let action = if list {
+                Action::List
+            } else if revoke {
+                Action::Revoke
+            } else if base {
+                Action::ChooseBase
+            } else {
+                Action::Trust
+            };
+            Worktree::find().and_then(|worktree| run_trust(&worktree, action))
+        }
     };
     match result {
         Ok(code) => ExitCode::from(code),
@@ -113,6 +142,49 @@ fn run_anchor(worktree: &Worktree) -> Result<u8, String> {
         Err(error) => Err(format!(
             "{error}\nRun `malefica record verify` to see everything that is wrong with the record."
         )),
+    }
+}
+
+fn run_trust(worktree: &Worktree, action: Action) -> Result<u8, String> {
+    let store = RepositoryStore::open(&worktree.root, &worktree.state, git)
+        .map_err(|error| error.to_string())?;
+    let record = worktree.record();
+    let target = trust_command::Worktree {
+        root: &worktree.root,
+        store: &store,
+        record: &record,
+        git,
+    };
+    trust_command::run(
+        action,
+        &target,
+        &mut StandardTerminal,
+        jiff::Timestamp::now(),
+    )?;
+    Ok(0)
+}
+
+/// The process's own terminal: questions and answers on standard output and input.
+struct StandardTerminal;
+
+impl Terminal for StandardTerminal {
+    fn is_interactive(&self) -> bool {
+        io::stdin().is_terminal() && io::stdout().is_terminal()
+    }
+
+    fn say(&mut self, text: &str) -> io::Result<()> {
+        writeln!(io::stdout(), "{text}")
+    }
+
+    fn ask(&mut self, question: &str) -> io::Result<Option<String>> {
+        let mut stdout = io::stdout();
+        write!(stdout, "{question}")?;
+        stdout.flush()?;
+        let mut answer = String::new();
+        if io::stdin().lock().read_line(&mut answer)? == 0 {
+            return Ok(None);
+        }
+        Ok(Some(answer.trim_end_matches(['\n', '\r']).to_string()))
     }
 }
 

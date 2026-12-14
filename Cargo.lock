@@ -643,6 +643,7 @@ name = "malefica-cli"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "jiff",
  "malefica",
  "tempfile",
 ]

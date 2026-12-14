@@ -32,8 +32,12 @@ pub mod tdd;
 pub mod test_integrity;
 pub mod test_selector;
 pub mod tested_content;
+pub mod trust;
+pub mod trust_command;
 
 #[cfg(test)]
 mod test_git;
+#[cfg(test)]
+mod test_project;
 #[cfg(test)]
 mod test_tamper;

@@ -409,7 +409,7 @@ mod stored_base {
 
 #[cfg(test)]
 #[path = "repository_state_tests.rs"]
-mod tests;
+pub(crate) mod tests;
 
 #[cfg(test)]
 #[path = "repository_state_prop_tests.rs"]

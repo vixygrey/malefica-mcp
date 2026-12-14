@@ -32,7 +32,10 @@ fn settings_come_from_the_base_and_name_it() {
     let root = repo.path();
     let commit = head(root);
     let settings = load(root, base(&commit), hermetic_git).unwrap();
-    assert_eq!(settings.base.as_deref(), Some(commit.as_str()));
+    assert_eq!(
+        settings.base.as_ref().map(ObjectId::as_str),
+        Some(commit.as_str())
+    );
     assert_eq!(settings.config.commit, commit);
     assert_eq!(settings.gates.verify()[0].run(), "cargo test");
     assert_eq!(settings.pending, Pending::None);

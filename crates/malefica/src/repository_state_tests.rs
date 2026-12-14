@@ -11,7 +11,7 @@ use crate::gates_config::parse;
 use crate::test_git::{committed_repo, git, git_output, hermetic_git};
 
 /// A command set that differs for each `n`.
-pub(super) fn set(n: usize) -> CommandSet {
+pub(crate) fn set(n: usize) -> CommandSet {
     let text = format!(
         "version = 1\n[[verify.command]]\nname = \"test\"\nrun = \"run {n}\"\n[test]\ntemplate = \"t {{name}}\"\n"
     );

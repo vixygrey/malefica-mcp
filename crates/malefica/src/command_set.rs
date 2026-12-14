@@ -135,6 +135,22 @@ impl CommandSet {
         &self.environment
     }
 
+    /// Every command in the set, in full, one indented line each, as the trust prompt
+    /// and the refusal for untrusted commands show them.
+    pub fn describe(&self) -> Vec<String> {
+        let mut lines: Vec<String> = self
+            .verify
+            .iter()
+            .map(|command| format!("  verify {}: {}", command.name, command.run))
+            .collect();
+        lines.push(format!("  test template: {}", self.test));
+        lines.push(format!(
+            "  inherited environment: {}",
+            self.environment.join(", ")
+        ));
+        lines
+    }
+
     /// The set's canonical JSON, which its digest is taken over.
     ///
     /// # Errors
