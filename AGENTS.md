@@ -120,18 +120,67 @@ The correct solution is the only acceptable solution, however much work it takes
 - **If the right fix is bigger than the task, say so.** Stop, explain what the correct solution requires, and get agreement to widen the scope. Do not ship a smaller workaround in its place.
 - Effort, time, and the size of a diff are never reasons to choose a lesser solution. When in doubt, ask rather than compromise.
 
-## Git workflow
+## Version control
+
+Use [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`) by default, and fall back to `git` only for what jj can't do.
+The repository is colocated: `.jj/` and `.git/` sit side by side, so GitHub and every git tool see an ordinary git repository, and jj picks up anything done with `git` on its next command.
+To make an existing clone colocated, run `jj git init --colocate` in it; this changes nothing on GitHub.
+The rules below hold whichever tool makes the commit.
+
+### Commands
+
+| Step | jj (default) | git (fallback) |
+| :--- | :--- | :--- |
+| Start work from the latest `main` | `jj git fetch`, then `jj new main@origin` | `git fetch`, then `git switch -c <branch> origin/main` |
+| Write the commit message | `jj describe -m "<message>"` | `git commit -m "<message>"` |
+| Start the next commit | `jj new` | Stage and commit again |
+| Name the branch | `jj bookmark create <branch> -r <commit>` | Named when created, above |
+| Stay current with `main` | `jj git fetch`, then `jj rebase -o main@origin` | `git fetch`, then `git rebase origin/main` |
+| Fold a fix into an earlier commit | `jj absorb`, or `jj squash --into <commit>` | `git commit --fixup <commit>`, then `git rebase --autosquash origin/main` |
+| Push the branch | `jj push --bookmark <branch>` | `git push -u origin <branch>` |
+| Find the commit that broke something | `jj bisect run --range <good>..<bad> -- <test command>` | `git bisect run <test command>` |
+
+jj doesn't read git's configuration, so it needs your identity and signing key in its own (`jj config edit --user`):
+
+```toml
+[user]
+name = "Your Name"
+email = "you@example.com"  # the email GitHub verifies your signatures against
+
+[signing]
+behavior = "drop"  # don't sign while working: jj rewrites commits on almost every command
+backend = "ssh"    # or "gpg"
+key = "/path/to/your-signing-key.pub"
+
+[revsets]
+git-sign-on-push = "~signed() & mine()"
+
+[working-copy]
+eol-conversion = "input"  # store text with LF line endings, as .gitattributes asks git to
+```
+
+With this, `jj git push` signs every unsigned commit of yours before it leaves the machine, so every commit that reaches GitHub is signed.
+Signing matters most in this repository: the `protect-main` ruleset rejects unsigned and unverified commits, and `land-check` refuses a pull request that has one, so a jj commit pushed without this configuration cannot land.
+Commits made with git are signed by git's own settings, as before.
+To check signatures locally, set `signing.backends.ssh.allowed-signers` to the same allowed-signers file as git's `gpg.ssh.allowedSignersFile`.
+Push with `jj push`, never plain `jj git push`.
+`jj push` is the estate's alias: it runs this repository's pre-push hooks from `.pre-commit-config.yaml`, which scan the commits being pushed for secrets with gitleaks, and then runs `jj git push` with the same arguments.
+Hallow's jj configuration provides it; on a machine Hallow doesn't manage, copy it from Hallow's `dotfiles/.config/jj/conf.d/estate.toml`.
+With git, install the hooks once, so they scan staged changes before each commit and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
+This repository has no `.pre-commit-config.yaml` until #68 adds one; until then, `jj push` scans the outgoing commits with `gitleaks git` directly, and git has no hooks to install.
+`eol-conversion` applies only to files jj reads after it is set, so set it before creating or cloning a repository.
 
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: it builds, every test, property test, and eval passes, and the docs are consistent.
-- All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
+- All work happens on short-lived branches (bookmarks, in jj) cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request.
   Only the head commit of a pull request that `land-check` accepted reaches `main`, pushed by the `Land` workflow as a fast-forward, as [Pull requests](#pull-requests) describes.
-- Every commit is signed with a key on its author's GitHub account.
+- Every commit is signed with a key on its author's GitHub account, whichever tool makes it.
   The `protect-main` ruleset rejects unsigned and unverified commits.
+  jj signs only when configured to, as [Commands](#commands) shows.
 - Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done.
 
 ### Issue before code
@@ -147,7 +196,7 @@ If you cannot create or find an issue, stop and ask a human to create one. Do no
 
 ### Atomic commits
 
-- One logical change per commit. Every commit builds, passes lint, and passes all tests on its own, so `git bisect` always works.
+- One logical change per commit. Every commit builds, passes lint, and passes all tests on its own, so bisecting always works.
 - Documents and the code that implements them go in the same commit when they change together.
 - Separate refactors from behavior changes: the refactor commit first, then the change.
 - Fold fixes into the commit they belong to before opening a pull request, so no `wip` or `address review` commits reach `main`.
@@ -187,6 +236,13 @@ Refs: #<issue>
 - **The cost.** `land-check` stands in for every rule the deploy key bypasses, so it refuses any rule or setting it cannot verify, and a new rule on `main` blocks landing until `xtask/src/land.rs` verifies it.
   Anyone who can approve the `push` job, or add a deploy key, can still put a commit on `main`.
   Keep both with the maintainer.
+
+### GitHub CLI
+
+Every `gh` command needs the user's approval, each time, before it runs.
+That covers reads as well as writes: issues, pull requests, comments, labels, releases, workflow runs, and `gh api`.
+Say what the command will do and wait for a yes; approval for one command never covers the next.
+Commands that call `gh` themselves, such as `cargo xtask land-check`, count as `gh` commands.
 
 ## When you're unsure
 
