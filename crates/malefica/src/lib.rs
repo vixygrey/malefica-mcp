@@ -5,6 +5,7 @@
 //! See `docs/decisions/` for the design.
 
 pub mod base_config;
+pub mod command_set;
 pub mod committed_config;
 pub mod config;
 pub mod digest;

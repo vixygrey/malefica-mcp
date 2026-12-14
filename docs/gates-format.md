@@ -83,7 +83,8 @@ max_wait = "15m"
 - **The queue limit** is how long a run waits for another gate in the same worktree to finish before it gives up ([ADR-0006](decisions/0006-many-agents.md)).
   The wait does not count against any timeout.
 
-Trust covers every `verify.command.run`, `test.template`, and `environment.allow` ([ADR-0004](decisions/0004-project-trust.md), [ADR-0007](decisions/0007-gates-configuration.md)).
+Trust covers each verify command's `name` and `run`, in order, the `test.template`, and every name a gate inherits ([ADR-0004](decisions/0004-project-trust.md), [ADR-0007](decisions/0007-gates-configuration.md)); changing any of them asks for trust again, and changing anything else does not.
+[The command set digest](record-format.md#the-command-set-digest) specifies exactly what is hashed.
 
 ## Problems
 

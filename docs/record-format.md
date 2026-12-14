@@ -100,6 +100,49 @@ Commit and blob IDs are full git object IDs, in the repository's object format.
 `config` is the SHA-256 of the canonical JSON of an object from each file's path below `.malefica/config/` to the SHA-256 of that file's bytes, at the base commit, or at `HEAD` when no base was chosen.
 For example, settings with only `gates.toml` holding `version = 1` and a newline give the SHA-256 of `{"gates.toml":"<SHA-256 of those 12 bytes>"}`.
 
+### The command set digest
+
+`commands`, and a `trusted` entry's `granted`, are the SHA-256 of the canonical JSON of the trusted command set ([ADR-0004](decisions/0004-project-trust.md)): everything in `gates.toml` that decides what runs.
+It is an object with five keys:
+
+| Key | Value |
+| :--- | :--- |
+| `environment` | Every environment variable name a gate inherits: the built-in names and `environment.allow`, sorted by byte value, without duplicates. |
+| `kind` | `"malefica.commands"`. |
+| `test` | `test.template`. |
+| `verify` | One object per `verify.command`, in file order, each with `name` and `run`. |
+| `version` | `1`. |
+
+Timeouts, the queue limit, and file classes run nothing, so they are left out, and changing them changes no digest.
+Renaming, reordering, or changing a command, or the test template, or the names a gate inherits, does.
+A Malefica release that changes the built-in names therefore asks for trust again, and says so in its notes.
+The digest is not salted, because the commands are public in the committed `gates.toml`.
+
+For example, this `gates.toml`:
+
+```toml
+version = 1
+
+[[verify.command]]
+name = "test"
+run = "cargo test --locked"
+
+[[verify.command]]
+name = "lint"
+run = "cargo clippy --locked -- -D warnings"
+
+[test]
+template = "cargo test --locked {name}"
+```
+
+gives this command set, with the built-in names `PATH`, `HOME`, `TMPDIR`, `TMP`, and `TEMP`:
+
+```json
+{"environment":["HOME","PATH","TEMP","TMP","TMPDIR"],"kind":"malefica.commands","test":"cargo test --locked {name}","verify":[{"name":"test","run":"cargo test --locked"},{"name":"lint","run":"cargo clippy --locked -- -D warnings"}],"version":1}
+```
+
+whose SHA-256, the `commands` digest, is `01fb6e01335391bf8068f8f5dcc355478dc632f6e4da2a93ce481f3afbdd0375`.
+
 ### The root commit
 
 `root` is the commit reached by following first parents from `HEAD` back to a commit with no parents: `git rev-list --first-parent --max-parents=0 HEAD`.
