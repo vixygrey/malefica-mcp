@@ -14,6 +14,7 @@ pub mod record_entry;
 pub mod record_hash;
 pub mod record_query;
 pub mod record_store;
+pub mod record_trailer;
 pub mod regex_util;
 pub mod state_dir;
 pub mod tdd;
