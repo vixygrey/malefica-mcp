@@ -252,9 +252,7 @@ fn a_rejected_pattern_names_the_key_the_entry_and_the_reason() {
     );
     let message = error.to_string();
     assert!(
-        message.starts_with(
-            "`files.other` entry 2 in .malefica/config/gates.toml, `!docs/**`, contains `!`"
-        ),
+        message.starts_with("`files.other` entry 2, `!docs/**`, contains `!`"),
         "{message}"
     );
     assert!(

@@ -4,6 +4,7 @@
 //! in a hash-chained evidence record, and presents that evidence to reviewers.
 //! See `docs/decisions/` for the design.
 
+pub mod base_config;
 pub mod committed_config;
 pub mod config;
 pub mod digest;
@@ -14,6 +15,7 @@ pub mod fs_boundary;
 pub mod gate_diagnostics;
 pub mod gate_environment;
 pub mod gate_runner;
+pub mod gates_config;
 pub mod record_entry;
 pub mod record_hash;
 pub mod record_query;

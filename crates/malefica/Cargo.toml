@@ -18,12 +18,15 @@ serde_json = { workspace = true }
 serde_json_canonicalizer = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+toml = { workspace = true }
 
 [dev-dependencies]
 # Only for the differential test of the file pattern matcher. Malefica owns its
 # matching rules (docs/gates-format.md), so globset is a cross-check, never the
 # authority.
 globset = { workspace = true }
+# Only to check that docs/gates.schema.json accepts every gates.toml Malefica accepts.
+jsonschema = { workspace = true }
 proptest = { workspace = true }
 tempfile = { workspace = true }
 

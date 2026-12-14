@@ -187,12 +187,12 @@ impl ClassKey {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ClassesError {
     #[error(
-        "`{}` in .malefica/config/gates.toml lists {count} patterns, more than {MAX_PATTERNS}; combine patterns with `*` or `**`",
+        "`{}` lists {count} patterns, more than {MAX_PATTERNS}; combine patterns with `*` or `**`",
         key.key()
     )]
     TooMany { key: ClassKey, count: usize },
     #[error(
-        "`{}` entry {} in .malefica/config/gates.toml, `{pattern}`, {reason}",
+        "`{}` entry {}, `{pattern}`, {reason}",
         key.key(),
         index + 1
     )]

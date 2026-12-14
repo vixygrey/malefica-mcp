@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Malefica gates.toml, version 1",
+  "description": "The commands that produce evidence and the files they judge. docs/gates-format.md specifies the file; Malefica also checks the rules this schema cannot express, and accepts nothing this schema rejects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "verify", "test"],
+  "properties": {
+    "version": {
+      "description": "The schema version.",
+      "const": 1
+    },
+    "verify": {
+      "description": "The verify gate: every command runs in order, and the gate passes only when all of them pass.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command"],
+      "properties": {
+        "timeout": {
+          "description": "How long each command may run, unless it sets its own. Default 10m.",
+          "$ref": "#/$defs/duration"
+        },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "run"],
+            "properties": {
+              "name": {
+                "description": "The command's name, which receipts record. Unique within the file.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+              },
+              "run": {
+                "description": "The exact command, run through /bin/sh -c in the worktree root.",
+                "$ref": "#/$defs/command"
+              },
+              "timeout": {
+                "description": "This command's own timeout.",
+                "$ref": "#/$defs/duration"
+              }
+            }
+          }
+        }
+      }
+    },
+    "test": {
+      "description": "The command a TDD step runs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template"],
+      "properties": {
+        "template": {
+          "description": "The command, with {file} or {name} unquoted in plain shell text where the selected test goes.",
+          "allOf": [
+            { "$ref": "#/$defs/command" },
+            { "pattern": "\\{(file|name)\\}" }
+          ]
+        },
+        "timeout": {
+          "description": "How long a TDD step may run. Default 5m.",
+          "$ref": "#/$defs/duration"
+        }
+      }
+    },
+    "files": {
+      "description": "File classes. A list that is present replaces Malefica's defaults for that class.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "test": { "$ref": "#/$defs/patterns" },
+        "build": { "$ref": "#/$defs/patterns" },
+        "other": { "$ref": "#/$defs/patterns" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "description": "Variable names a gate inherits, on top of PATH, HOME, TMPDIR, TMP, and TEMP. Credential-like names and the MALEFICA_ prefix are refused.",
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+          }
+        }
+      }
+    },
+    "queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_wait": {
+          "description": "How long a run waits for the gate queue before giving up. Default 15m.",
+          "$ref": "#/$defs/duration"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "duration": {
+      "description": "A whole number from 1 followed by s, m, or h, at most 24 hours.",
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,5}[smh]$"
+    },
+    "command": {
+      "description": "One line of plain text, at most 4096 bytes.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*$"
+    },
+    "patterns": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "description": "A file pattern, version 1 syntax: see docs/gates-format.md.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "pattern": "^(?!/)(?!.*/$)(?!.*//)(?!(?:.*/)?\\.{1,2}(?:/|$))(?!.*(?:[^/]\\*\\*|\\*\\*[^/]))[^!\\[\\]{}\\\\\\u0000-\\u001f\\u007f-\\u009f]+$"
+      }
+    }
+  }
+}

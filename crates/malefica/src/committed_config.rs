@@ -212,6 +212,35 @@ pub fn read_at(
     }))
 }
 
+/// The full ID of the commit `HEAD` names, or `None` when the repository has no
+/// commits yet.
+///
+/// # Errors
+///
+/// Returns [`ConfigReadError`] when git cannot run or fails, or prints something that
+/// is not a commit ID.
+pub fn head_commit(
+    repo_root: &Path,
+    git: impl Fn() -> Command,
+) -> Result<Option<String>, ConfigReadError> {
+    let args = ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"];
+    let output = run(repo_root, &git, &args)?;
+    // `--quiet` makes a missing HEAD exit 1 with no output. Anything else is an error.
+    if output.status.code() == Some(1) && output.stderr.is_empty() {
+        return Ok(None);
+    }
+    let stdout = succeeded(repo_root, &args, output)?;
+    let head = String::from_utf8_lossy(&stdout).trim().to_string();
+    if is_full_object_id(&head) {
+        Ok(Some(head))
+    } else {
+        Err(ConfigReadError::UnexpectedGitOutput {
+            args: args.join(" "),
+            detail: format!("{head:?} is not a commit ID"),
+        })
+    }
+}
+
 /// Whether `text` is a full SHA-1 or SHA-256 object ID in lowercase hexadecimal.
 /// Requiring one keeps a reference name, or anything git could read as an option, out
 /// of every git command this module runs.

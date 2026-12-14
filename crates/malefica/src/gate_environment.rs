@@ -38,11 +38,11 @@ pub struct GateEnvironment {
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum EnvironmentError {
     #[error(
-        "`environment.allow` in .malefica/config/gates.toml lists {count} names, more than {MAX_NAMES}; list only the variables the gate commands need"
+        "`environment.allow` lists {count} names, more than {MAX_NAMES}; list only the variables the gate commands need"
     )]
     TooMany { count: usize },
     #[error(
-        "`environment.allow` in .malefica/config/gates.toml {}; list only portable names (ASCII letters, digits, and `_`, not starting with a digit, at most {MAX_NAME_BYTES} bytes) that hold no credential",
+        "`environment.allow` {}; list only portable names (ASCII letters, digits, and `_`, not starting with a digit, at most {MAX_NAME_BYTES} bytes) that hold no credential",
         describe(invalid, refused)
     )]
     Names {

@@ -110,7 +110,7 @@ fn every_bad_name_is_reported_in_one_message_that_says_what_to_do() {
         GateEnvironment::new(&strings(&["PROJECT_TOKEN", "bad-name", "DATABASE_URL"])).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "`environment.allow` in .malefica/config/gates.toml has invalid names: `bad-name`, and has credential-like or reserved names: `DATABASE_URL`, `PROJECT_TOKEN`; list only portable names (ASCII letters, digits, and `_`, not starting with a digit, at most 128 bytes) that hold no credential"
+        "`environment.allow` has invalid names: `bad-name`, and has credential-like or reserved names: `DATABASE_URL`, `PROJECT_TOKEN`; list only portable names (ASCII letters, digits, and `_`, not starting with a digit, at most 128 bytes) that hold no credential"
     );
 }
 

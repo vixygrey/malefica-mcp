@@ -6,8 +6,90 @@ This page specifies `.malefica/config/gates.toml`, so editors, CI, and tools wit
 [ADR-0007](decisions/0007-gates-configuration.md) decides what the file holds and why, and [ADR-0011](decisions/0011-file-classes.md) decides the file classes.
 This page adds the details those decisions leave open, and does not change them.
 
-So far it specifies the `files` table.
-The other tables, `verify`, `test`, `environment`, and `queue`, are specified here as their parts of [#8](https://github.com/vixygrey/malefica-mcp/issues/8) land; until then, ADR-0007 describes them.
+[gates.schema.json](gates.schema.json) publishes the file as a JSON Schema, for editors and CI.
+The schema checks the file's shape; Malefica also checks the rules the schema cannot express, noted below, and property tests check that the schema never rejects a file Malefica accepts.
+
+## Where the file is read from
+
+Malefica reads `gates.toml` only from a commit, never from the working tree ([ADR-0003](decisions/0003-evidence-slices.md)).
+Locally, that commit is the base: the tip of the remote-tracking ref the developer chose, as last fetched ([ADR-0012](decisions/0012-settings-from-the-base.md)).
+A repository whose developer chose no base reads it from `HEAD`, and its settings take effect on commit.
+
+When `.malefica/config/` at `HEAD` differs from the base, the difference is pending: Malefica reports it and never applies it until it is merged and fetched.
+A `.malefica/config/` at `HEAD` that could not be read as settings at all, such as one holding a symbolic link, is reported as pending with the reason.
+
+Without a `gates.toml` on the base, Malefica is not configured there, and nothing runs.
+
+## The file
+
+```toml
+version = 1
+
+[verify]
+timeout = "10m"
+
+[[verify.command]]
+name = "test"
+run = "cargo test --locked"
+
+[[verify.command]]
+name = "lint"
+run = "cargo clippy --locked -- -D warnings"
+timeout = "20m"
+
+[test]
+template = "cargo test --locked {name}"
+timeout = "5m"
+
+[files]
+test = ["**/tests/**"]
+
+[environment]
+allow = ["DATABASE_HOST"]
+
+[queue]
+max_wait = "15m"
+```
+
+| Key | Required | Value | Default |
+| :--- | :--- | :--- | :--- |
+| `version` | Yes | The integer `1` | |
+| `verify.timeout` | No | A duration | `"10m"` |
+| `verify.command` | Yes | 1 to 20 tables, run in order | |
+| `verify.command.name` | Yes | 1 to 32 lowercase ASCII letters, digits, `_`, or `-`, starting with a letter, unique in the file | |
+| `verify.command.run` | Yes | A command | |
+| `verify.command.timeout` | No | A duration | `verify.timeout` |
+| `test.template` | Yes | A command with `{file}` or `{name}`, as below | |
+| `test.timeout` | No | A duration | `"5m"` |
+| `files.test`, `files.build`, `files.other` | No | Up to 200 patterns each, as below | The defaults below |
+| `environment.allow` | No | Up to 100 variable names, as below | None beyond the built-in names |
+| `queue.max_wait` | No | A duration | `"15m"` |
+
+- **Commands** run through `/bin/sh -c` in the worktree root, with standard input closed.
+  A command is one line of plain text, at most 4096 bytes, with no control characters, so the trust prompt shows exactly what will run.
+  Longer steps belong in a script in the repository.
+- **Durations** are a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours: `"90s"`, `"10m"`, `"1h"`.
+  The schema cannot check the 24-hour limit.
+- **The verify gate** runs every `verify.command` in order and passes only when all of them exit 0.
+- **The test template** runs one TDD step.
+  Malefica replaces `{file}` with the selected test file and `{name}` with the test name, each single-quoted, so the agent's selector reaches the command as one literal word.
+  Each placeholder must therefore stand in plain shell text: not inside single quotes, double quotes, or backquotes, not right after `\` or `$`, and not in a comment.
+  `pytest {file}::{name}` is accepted, and `pytest -k "{name}"` is rejected, because the quotes Malefica adds would end inside the ones already there.
+  The schema checks only that a placeholder is present.
+- **Environment names** are ASCII letters, digits, and `_`, not starting with a digit, at most 128 bytes.
+  Every gate inherits `PATH`, `HOME`, `TMPDIR`, `TMP`, and `TEMP` when they are set, and nothing else unless it is listed.
+  Names that look like credentials, such as any with a `TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `CREDENTIALS`, `JWT`, or `AUTH` segment, or containing `API_KEY`, `ACCESS_KEY`, or `PRIVATE_KEY`, and names starting with `MALEFICA_`, in any case, are refused.
+  The schema cannot check those.
+- **The queue limit** is how long a run waits for another gate in the same worktree to finish before it gives up ([ADR-0006](decisions/0006-many-agents.md)).
+  The wait does not count against any timeout.
+
+Trust covers every `verify.command.run`, `test.template`, and `environment.allow` ([ADR-0004](decisions/0004-project-trust.md), [ADR-0007](decisions/0007-gates-configuration.md)).
+
+## Problems
+
+Malefica reads the whole file before using any of it.
+Unknown keys, values of the wrong type, and values that break a rule above are each reported with the key, the entry for an array, and what to write instead, all at once, and none of the file is applied.
+A file whose `version` is not `1` is reported for that alone, because the rest may follow another version's rules.
 
 ## File classes
 
