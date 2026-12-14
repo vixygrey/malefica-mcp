@@ -1,0 +1,20 @@
+# Scans for secrets with gitleaks: staged changes before each git commit, and the
+# commits being pushed before each push, which is the scan jj users get through the
+# estate's `jj push` alias. Install both hooks for git once:
+#   pre-commit install --hook-type pre-commit --hook-type pre-push
+# The revision is pinned by full commit SHA; Dependabot keeps it current, reading the
+# `# frozen:` comment to know which release it is.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        stages: [pre-commit]
+      # gitleaks' own hook scans only staged changes, which jj never makes, so the
+      # push-time scan runs it over the range of commits pre-commit is given.
+      - id: gitleaks
+        alias: gitleaks-push
+        name: gitleaks (commits being pushed)
+        stages: [pre-push]
+        entry: bash -c 'gitleaks git --redact --verbose --log-opts="$PRE_COMMIT_FROM_REF..$PRE_COMMIT_TO_REF"'

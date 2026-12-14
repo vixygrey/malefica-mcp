@@ -168,7 +168,6 @@ Push with `jj push`, never plain `jj git push`.
 `jj push` is the estate's alias: it runs this repository's pre-push hooks from `.pre-commit-config.yaml`, which scan the commits being pushed for secrets with gitleaks, and then runs `jj git push` with the same arguments.
 Hallow's jj configuration provides it; on a machine Hallow doesn't manage, copy it from Hallow's `dotfiles/.config/jj/conf.d/estate.toml`.
 With git, install the hooks once, so they scan staged changes before each commit and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
-This repository has no `.pre-commit-config.yaml` until #68 adds one; until then, `jj push` scans the outgoing commits with `gitleaks git` directly, and git has no hooks to install.
 `eol-conversion` applies only to files jj reads after it is set, so set it before creating or cloning a repository.
 
 ### Trunk-based development
@@ -217,7 +216,7 @@ Follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.
 Refs: #<issue>
 ```
 
-- **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`.
+- **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`, and `sec` for a change made for security, such as a fix for a vulnerability or a hardening.
 - **Scopes:** a crate (`malefica`, `cli`), a component (`record`, `slices`, `trust`, `gates`, `hooks`, `adapters`), or a document area (`adr`, `evals`, `skills`).
 - **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer describing the migration.
 

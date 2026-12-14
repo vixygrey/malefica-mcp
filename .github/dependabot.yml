@@ -1,5 +1,6 @@
-# Dependabot keeps pinned dependencies current. It cannot read the tool pins in
-# xtask/tools.toml; the weekly `cargo xtask outdated-tools` job covers those.
+# Dependabot keeps pinned dependencies current, including the gitleaks revision in
+# .pre-commit-config.yaml. It cannot read the tool pins in xtask/tools.toml; the
+# weekly `cargo xtask outdated-tools` job covers those.
 #
 # The npm launcher's packages are added here when they exist.
 #
@@ -25,6 +26,14 @@ updates:
     commit-message:
       prefix: "ci(deps)"
   - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "build(deps)"
+  - package-ecosystem: pre-commit
     directory: /
     schedule:
       interval: weekly

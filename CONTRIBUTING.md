@@ -36,6 +36,7 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer, and sign each one with a key on your GitHub account.
    `main` accepts only verified commits.
    jj doesn't sign unless configured to: set it to sign on push, as [AGENTS.md](AGENTS.md#commands) shows, or a commit you push cannot land.
+   `.pre-commit-config.yaml` scans for secrets with gitleaks: with jj, push with the estate's `jj push`; with git, install the hooks once with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
 6. Once every required check passes, the maintainer lands it with the `Land` workflow, which checks every rule on `main` and pushes your branch's head commit as a fast-forward.
    Your commits land unchanged, with your signatures.
