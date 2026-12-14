@@ -88,7 +88,7 @@ Versions below are as of December 2026, so recheck them at port time.
 | `docs/decisions/README.md` [Edicts] (drafted) | The index of decisions, in Hexward's format. Hexward titles its index "Pacts", so Malefica's is "Edicts". |
 | `VISION.md` (drafted) | The why, for people deciding whether to use or contribute. Includes "What Malefica is not", mirroring ADR-0001. |
 | `AGENTS.md` (drafted) | Instructions for coding agents working on this repository: working rules, writing style, and the shared identity rules (ADR-0005). There is no `CONVENTIONS.md`, as in Hexward. |
-| `README.md` (drafted) | The front page: what Malefica does, examples of what developers, agents, and reviewers see, install, the tribunal lexicon, the roadmap, and Hexward. The masthead is the estate artwork in [docs/assets/](assets/BRAND.md), shared with Briarcrypt and Hexward. |
+| `README.md` (drafted) | The front page: what Malefica does, examples of what developers, agents, and reviewers see, install, the tribunal lexicon, the roadmap, and Hexward. The masthead is the estate artwork in [.assets/](../.assets/BRAND.md), shared with Briarcrypt and Hexward. |
 | `CONTRIBUTING.md` (drafted) | How to contribute. Governance folds in from the start, so there is no separate `GOVERNANCE.md`. |
 | `SECURITY.md` (drafted) | How to report a vulnerability privately. Strict register, no themed words. |
 | `CODE_OF_CONDUCT.md` [The Covenant] (drafted) | Community standards, based on the Contributor Covenant with attribution. |

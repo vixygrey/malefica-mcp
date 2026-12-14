@@ -15,13 +15,13 @@ All of them share one palette, one type system, and one voice.
 | **Glyph** | ⚖️ |
 | **Hook** | Proof, not testimony. Agents testify. Malefica observes. |
 
-**Motif.** A set of scales in front of the moon, weighing a blossom petal against a crimson gem, which is the ⚖️ mark from [ADR-0005](../decisions/0005-identity.md).
+**Motif.** A set of scales in front of the moon, weighing a blossom petal against a crimson gem, which is the ⚖️ mark from [ADR-0005](../docs/decisions/0005-identity.md).
 
 **Why.** The tribunal is the room where evidence is weighed, as Malefica weighs what it observed rather than what an agent claims.
 
 ## Assets
 
-The artwork lives in `docs/assets/`.
+The artwork lives in `.assets/`.
 
 | File | Size | Use |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ The artwork lives in `docs/assets/`.
 | `malefica-social-preview.png` | 1280×640 (2:1) | Repository settings, social preview |
 | `malefica-masthead.svg`, `malefica-social-preview.svg` | Sources | Editable artwork |
 
-Render the sources with `rsvg-convert -w 2400 -h 600 docs/assets/malefica-masthead.svg -o docs/assets/malefica-masthead.png` and `rsvg-convert -w 1280 -h 640 docs/assets/malefica-social-preview.svg -o docs/assets/malefica-social-preview.png`, with Liberation Serif and Liberation Sans installed.
+Render the sources with `rsvg-convert -w 2400 -h 600 .assets/malefica-masthead.svg -o .assets/malefica-masthead.png` and `rsvg-convert -w 1280 -h 640 .assets/malefica-social-preview.svg -o .assets/malefica-social-preview.png`, with Liberation Serif and Liberation Sans installed.
 Use the PNGs, not the SVGs, in READMEs, because SVG text depends on the viewer's installed fonts.
 
 ## Voice
@@ -37,7 +37,7 @@ Use the PNGs, not the SVGs, in READMEs, because SVG text depends on the viewer's
 - The GitHub description starts with the glyph, then the hook, then a plain sentence saying what the project is.
 - Keep it dry and witty rather than edgy: "unholy by night," not horror.
 - The theme never hides technical facts. Commands, APIs, errors, and machine-readable output stay plain.
-- Malefica's lexicon, taglines, and two registers live in [ADR-0005](../decisions/0005-identity.md), and the [identity rules](../../AGENTS.md#identity-rules) decide where the theme may appear.
+- Malefica's lexicon, taglines, and two registers live in [ADR-0005](../docs/decisions/0005-identity.md), and the [identity rules](../AGENTS.md#identity-rules) decide where the theme may appear.
 - Errors, refusals, prompts, safety notices, and everything a model reads stay plain.
 - The theme never makes light of real people who were persecuted, tortured, or executed.
 
