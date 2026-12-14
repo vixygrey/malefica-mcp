@@ -1,0 +1,26 @@
+# Store text files with LF line endings, whatever each person's git settings are.
+# git decides which files are text; it never changes binary files.
+# jj doesn't read this file: jj users set `working-copy.eol-conversion = "input"`
+# in their jj configuration, before creating or cloning a repository.
+* text=auto eol=lf
+
+# Label each change in `git diff` with the Markdown heading it falls under.
+*.md diff=markdown
+
+# Never text: no line-ending conversion and no text diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary
+
+# Rust
+# Label each change in `git diff` with its function, impl, or struct.
+*.rs diff=rust
+# GitHub collapses the lockfile in pull request diffs and leaves it out of the
+# language statistics.
+Cargo.lock linguist-generated=true
