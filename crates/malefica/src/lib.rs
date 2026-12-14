@@ -12,6 +12,7 @@ pub mod fs_boundary;
 pub mod gate_diagnostics;
 pub mod record_entry;
 pub mod record_hash;
+pub mod record_store;
 pub mod regex_util;
 pub mod state_dir;
 pub mod tdd;

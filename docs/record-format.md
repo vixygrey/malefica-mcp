@@ -139,6 +139,31 @@ A chain cannot show that entries were cut from its end.
 [ADR-0002](decisions/0002-evidence-record.md) covers that with chain heads recorded outside the repository and in commit trailers.
 Until heads are signed, the record is tamper-evident, not tamper-proof: someone with local access can rewrite every entry written after the last head that left the machine.
 
+## Files
+
+| File | What it holds |
+| :--- | :--- |
+| `.malefica/runtime/evidence.jsonl` | The record of one worktree. Git ignores `.malefica/runtime/`. |
+| `.malefica/runtime/evidence.lock` | The lock every append takes, so appends from any number of processes stay whole. It is never written. |
+| `.malefica/runtime/evidence.partial` | Partial last lines that a crash left, each followed by a newline. |
+| `<state dir>/heads/<chain>.json` | The chain head: `{"chain": <chain ID>, "hash": <hash>, "seq": <seq>}` in canonical JSON, then a newline. |
+
+The user state directory is `~/Library/Application Support/malefica` on macOS.
+Elsewhere it is `$XDG_STATE_HOME/malefica`, or `~/.local/state/malefica` when `XDG_STATE_HOME` is unset or not an absolute path.
+Its directories are readable only by the user, and so are its files.
+
+Each append, under the lock:
+
+1. Moves a partial last line, if there is one, to `evidence.partial`, and cuts the record back to its last complete line.
+   Only bytes that never formed an entry are cut.
+2. Writes the `opened` entry first when the record is empty, so only an append ever writes one.
+3. Checks that the record still holds the entry its stored head names, with that hash.
+   If it does not, the record was cut short or rewritten, and the append refuses rather than overwrite the head that shows it.
+4. Writes the new entry as one line and syncs the file.
+5. Writes the new head.
+
+A crash between steps 4 and 5 leaves the head one entry behind, which still matches the record.
+
 ## Example
 
 This entry has three fields, with the salts `11…11`, `22…22`, and `33…33`:
