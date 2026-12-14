@@ -1,4 +1,4 @@
-# EditorConfig — https://editorconfig.org
+# EditorConfig: https://editorconfig.org
 root = true
 
 # Defaults for all files
@@ -20,8 +20,8 @@ max_line_length = 100
 trim_trailing_whitespace = false
 indent_size = 2
 
-# Data / config formats
-[*.{json,jsonc,yaml,yml,toml}]
+# Data and config formats
+[*.{json,jsonc,yaml,yml,toml,kdl}]
 indent_size = 2
 
 # Shell scripts
