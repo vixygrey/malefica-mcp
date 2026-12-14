@@ -13,6 +13,8 @@
 //! is compared without ASCII case, because macOS file systems usually ignore case.
 //! Writes are atomic: new content goes to a temporary file in the same directory, is
 //! synced, and is renamed or linked into place, and then the directory is synced.
+//! Appends, for the evidence record, refuse a file with other hard links, so they
+//! never change a file outside `.malefica/` through a second name.
 //!
 //! The calls go through `rustix`, which wraps the same system calls as raw `libc`
 //! without `unsafe` code.
@@ -22,6 +24,7 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -81,6 +84,12 @@ pub enum FsError {
         path.display()
     )]
     NotRegular { path: PathBuf },
+    /// The target has more than one hard link, so writing it would change another file.
+    #[error(
+        "refused `{}`: it has other hard links, so writing it would change another file too; remove it and let Malefica create it again",
+        path.display()
+    )]
+    HardLinked { path: PathBuf },
     /// A create-only write found the target already there.
     #[error(
         "`{}` already exists, and Malefica does not overwrite it; choose another name",
@@ -264,6 +273,42 @@ impl RepositoryFs {
         // unlinkat removes the entry itself, so a link swapped in cannot redirect it.
         rustix::fs::unlinkat(&parent, name, AtFlags::empty())
             .map_err(|errno| errno_error(errno, "remove", path))
+    }
+
+    /// Opens a regular file under `.malefica/` for reading and appending, creating it
+    /// empty when it is not there. Every write through the handle goes to the end of
+    /// the file, and the handle can also shorten the file.
+    ///
+    /// A file with other hard links is refused, because appending to it would change
+    /// the other file too.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FsError`] when the path is refused, a link or non-regular file is in
+    /// the way, or the file cannot be opened.
+    pub fn open_append(&self, path: &Path) -> Result<File, FsError> {
+        require_writable(path)?;
+        let (parent, name) = self.parent(path)?;
+        regular_target(&parent, name, true, path)?;
+        let file = File::from(open_or_create(
+            &parent,
+            name,
+            OFlags::RDWR | OFlags::APPEND | OFlags::NONBLOCK,
+            path,
+        )?);
+        // The name may have been swapped between the check and the open.
+        let metadata = file.metadata().map_err(io_error("inspect", path))?;
+        if !metadata.is_file() {
+            return Err(FsError::NotRegular {
+                path: path.to_path_buf(),
+            });
+        }
+        if metadata.nlink() != 1 {
+            return Err(FsError::HardLinked {
+                path: path.to_path_buf(),
+            });
+        }
+        Ok(file)
     }
 
     /// Takes an exclusive lock on a file under `.malefica/`, creating the file if it is

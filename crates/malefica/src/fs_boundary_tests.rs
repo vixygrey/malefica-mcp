@@ -1,6 +1,6 @@
 //! Tests for the file boundary: link refusal, the write scope, atomic writes, and locks.
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::os::unix::fs::symlink;
 use std::process::Command;
 use std::sync::mpsc;
@@ -545,9 +545,9 @@ fn a_lock_waits_for_its_holder_to_release_it() {
 }
 
 #[test]
-fn racing_threads_all_create_and_take_one_lock_file() {
+fn racing_threads_all_create_one_lock_file_and_one_appended_file() {
     // On macOS, openat with O_CREAT fails racing creators with ENOENT, so this test
-    // fails if the lock file is created that way.
+    // fails if either file is created that way.
     for round in 0..20 {
         let (root, filesystem) = repository();
         filesystem
@@ -566,7 +566,11 @@ fn racing_threads_all_create_and_take_one_lock_file() {
                             Path::new(".malefica/runtime/queue.lock"),
                             Duration::from_secs(30),
                         )
+                        .map(drop)?;
+                    filesystem
+                        .open_append(Path::new(".malefica/runtime/record.jsonl"))
                         .map(drop)
+                        .map_err(LockError::from)
                 })
             })
             .collect();
@@ -602,6 +606,67 @@ fn locking_needs_an_existing_directory() {
 }
 
 #[test]
+fn appends_go_to_the_end_and_create_the_file() {
+    let (root, filesystem) = repository();
+    fs::create_dir_all(root.path().join(".malefica/runtime")).unwrap();
+    let path = Path::new(".malefica/runtime/record.jsonl");
+    let mut file = filesystem.open_append(path).unwrap();
+    file.write_all(b"one\n").unwrap();
+    drop(file);
+    let mut file = filesystem.open_append(path).unwrap();
+    file.write_all(b"two\n").unwrap();
+    let mut read_back = String::new();
+    file.read_to_string(&mut read_back).unwrap();
+    assert_eq!(read_back, "");
+    file.set_len(4).unwrap();
+    file.write_all(b"three\n").unwrap();
+    assert_eq!(fs::read(root.path().join(path)).unwrap(), b"one\nthree\n");
+}
+
+#[test]
+fn appends_refuse_links_hard_links_and_the_settings() {
+    let (root, filesystem) = repository();
+    let outside = tempdir().unwrap();
+    let runtime = root.path().join(".malefica/runtime");
+    fs::create_dir_all(&runtime).unwrap();
+    fs::create_dir_all(root.path().join(".malefica/config")).unwrap();
+    fs::write(root.path().join("src.rs"), "fn main() {}\n").unwrap();
+    fs::hard_link(root.path().join("src.rs"), runtime.join("linked.jsonl")).unwrap();
+    fs::write(outside.path().join("canary"), "private").unwrap();
+    symlink(
+        outside.path().join("canary"),
+        runtime.join("symlinked.jsonl"),
+    )
+    .unwrap();
+    assert!(matches!(
+        filesystem.open_append(Path::new(".malefica/runtime/linked.jsonl")),
+        Err(FsError::HardLinked { .. })
+    ));
+    assert!(matches!(
+        filesystem.open_append(Path::new(".malefica/runtime/symlinked.jsonl")),
+        Err(FsError::NotRegular { .. })
+    ));
+    assert!(matches!(
+        filesystem.open_append(Path::new(".malefica/config/gates.toml")),
+        Err(FsError::Settings { .. })
+    ));
+    assert!(matches!(
+        filesystem.open_append(Path::new("src.rs")),
+        Err(FsError::OutsideWorkspace { .. })
+    ));
+    assert!(matches!(
+        filesystem.open_append(Path::new(".malefica/runtime")),
+        Err(FsError::NotRegular { .. })
+    ));
+    assert_eq!(
+        fs::read(root.path().join("src.rs")).unwrap(),
+        b"fn main() {}\n"
+    );
+    assert_eq!(fs::read(outside.path().join("canary")).unwrap(), b"private");
+    assert!(!root.path().join(".malefica/config/gates.toml").exists());
+}
+
+#[test]
 fn every_refusal_says_what_to_do_next() {
     let path = PathBuf::from("p");
     let refusals = [
@@ -614,6 +679,7 @@ fn every_refusal_says_what_to_do_next() {
         FsError::OutsideWorkspace { path: path.clone() },
         FsError::Link { path: path.clone() },
         FsError::NotRegular { path: path.clone() },
+        FsError::HardLinked { path: path.clone() },
         FsError::AlreadyExists { path: path.clone() },
         FsError::NotFound { path: path.clone() },
         FsError::Io {
