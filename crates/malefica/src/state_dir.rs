@@ -1,8 +1,8 @@
 //! The user state directory: Malefica's files that live outside every repository.
 //!
-//! The evidence record's chain heads live here (ADR-0002), and so will trust (ADR-0004)
-//! and the chosen base (ADR-0012), because a file inside the repository is one an agent
-//! can rewrite alongside the record. The directory is:
+//! The evidence record's chain heads live here (ADR-0002), and so do trust (ADR-0004)
+//! and the chosen base (ADR-0012), in [`crate::repository_state`], because a file
+//! inside the repository is one an agent can rewrite alongside the record. The directory is:
 //!
 //! - on macOS, `~/Library/Application Support/malefica`;
 //! - elsewhere, `$XDG_STATE_HOME/malefica` when `XDG_STATE_HOME` is an absolute path,
@@ -18,7 +18,10 @@ use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
+use rustix::fs::FlockOperation;
+use rustix::io::Errno;
 use thiserror::Error;
 
 /// The directory's name inside the platform's state directory.
@@ -38,6 +41,13 @@ pub enum StateDirError {
         path.display()
     )]
     InvalidPath { path: PathBuf },
+    /// Another Malefica command held a lock for the whole wait.
+    #[error(
+        "another Malefica command is still changing `{}` after {}s; wait for it to finish, then try again",
+        path.display(),
+        waited.as_secs()
+    )]
+    Busy { path: PathBuf, waited: Duration },
     /// The operating system refused the operation.
     #[error(
         "cannot {operation} `{}`: {source}; check the permissions of the user state directory",
@@ -189,6 +199,50 @@ impl StateDir {
             .map_err(|source| io_error("sync", parent, source))
     }
 
+    /// Takes an exclusive lock on a file in the state directory, creating it and its
+    /// parent directories when they are not there, and waits up to `max_wait` for
+    /// another process to release it. The lock is released when the returned
+    /// [`StateLock`] is dropped, or when the process exits.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StateDirError::Busy`] when the lock stayed held for the whole wait, and
+    /// another [`StateDirError`] when the file cannot be created or locked.
+    pub fn lock(&self, relative: &Path, max_wait: Duration) -> Result<StateLock, StateDirError> {
+        let path = self.resolve(relative)?;
+        let parent = path.parent().ok_or_else(|| StateDirError::InvalidPath {
+            path: relative.to_path_buf(),
+        })?;
+        DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(parent)
+            .map_err(|source| io_error("create", parent, source))?;
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .mode(0o600)
+            .open(&path)
+            .map_err(|source| io_error("open", &path, source))?;
+        let started = Instant::now();
+        loop {
+            match rustix::fs::flock(&file, FlockOperation::NonBlockingLockExclusive) {
+                Ok(()) => return Ok(StateLock { _file: file }),
+                Err(Errno::WOULDBLOCK) => {
+                    let waited = started.elapsed();
+                    if waited >= max_wait {
+                        return Err(StateDirError::Busy { path, waited });
+                    }
+                    std::thread::sleep((max_wait - waited).min(LOCK_POLL));
+                }
+                Err(Errno::INTR) => {}
+                Err(errno) => return Err(io_error("lock", &path, errno.into())),
+            }
+        }
+    }
+
     fn resolve(&self, relative: &Path) -> Result<PathBuf, StateDirError> {
         let plain = !relative.as_os_str().is_empty()
             && relative
@@ -202,6 +256,15 @@ impl StateDir {
             })
         }
     }
+}
+
+/// How often a waiting lock is tried again.
+const LOCK_POLL: Duration = Duration::from_millis(25);
+
+/// An exclusive lock on a file in the state directory, released when dropped.
+#[derive(Debug)]
+pub struct StateLock {
+    _file: fs::File,
 }
 
 fn io_error(operation: &'static str, path: &Path, source: io::Error) -> StateDirError {

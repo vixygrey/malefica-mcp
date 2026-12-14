@@ -25,6 +25,7 @@ pub mod record_store;
 pub mod record_trailer;
 pub mod record_verify;
 pub mod regex_util;
+pub mod repository_state;
 pub mod state_dir;
 pub mod tdd;
 pub mod test_integrity;
