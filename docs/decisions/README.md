@@ -7,6 +7,7 @@
 Each edict records one design decision: the context, the decision, and its consequences.
 Documents cite edicts by their plain id (for example "ADR-0002"), and file names stay as they are.
 An edict changes only through a new one that supersedes it.
+To add one, copy [0000-template.md](0000-template.md) to the next number and add a row below.
 
 | ADR | Decision | Status |
 | :--- | :--- | :--- |
@@ -22,3 +23,4 @@ An edict changes only through a new one that supersedes it.
 | [0011](0011-file-classes.md) | Every file is judged unless it is declared other, and build files must be observed passing | Accepted. ADR-0012 closes the local limit in its consequences |
 | [0012](0012-settings-from-the-base.md) | Local checks read settings from the base branch, not HEAD | Accepted |
 | [0013](0013-jujutsu-repositories.md) | Colocated Jujutsu repositories are supported, with the commit check also at push time | Accepted |
+| [0014](0014-record-decisions.md) | Malefica records its design decisions as numbered ADRs | Accepted |
