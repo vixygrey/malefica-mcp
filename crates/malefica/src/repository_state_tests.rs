@@ -350,7 +350,9 @@ fn a_held_state_lock_makes_others_wait_and_then_give_up() {
         "{error}"
     );
     drop(held);
-    f.state.lock(lock, Duration::ZERO).unwrap();
+    // A child process another test forks can hold the file for a moment until it
+    // execs, so the released lock gets a short wait rather than none.
+    f.state.lock(lock, Duration::from_secs(5)).unwrap();
     assert!(f.state.lock(Path::new("../x"), Duration::ZERO).is_err());
 }
 
