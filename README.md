@@ -141,6 +141,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
 - [docs/record-format.md](docs/record-format.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
+- [docs/gates-format.md](docs/gates-format.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
 - [AGENTS.md](AGENTS.md): the rules for coding agents, and the short version for anyone.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.

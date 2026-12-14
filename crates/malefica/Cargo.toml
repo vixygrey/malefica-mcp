@@ -20,6 +20,10 @@ sha2 = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+# Only for the differential test of the file pattern matcher. Malefica owns its
+# matching rules (docs/gates-format.md), so globset is a cross-check, never the
+# authority.
+globset = { workspace = true }
 proptest = { workspace = true }
 tempfile = { workspace = true }
 
