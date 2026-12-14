@@ -3,7 +3,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents working in this repository.
-Humans should start with the decision records in [docs/decisions/](docs/decisions/); this file is the short version for agents.
+People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and the decision records in [docs/decisions/](docs/decisions/); this file is the short version for agents.
 
 ## What this project is
 
@@ -241,10 +241,15 @@ Refs: #<issue>
 
 ### GitHub CLI
 
-Every `gh` command needs the user's approval, each time, before it runs.
-That covers reads as well as writes: issues, pull requests, comments, labels, releases, workflow runs, and `gh api`.
+These `gh` commands run without asking first:
+
+- every `gh issue` command except `gh issue delete` and `gh issue transfer`;
+- `gh pr create`, `gh pr checkout`, `gh pr status`, `gh pr checks`, `gh pr view`, and `gh pr list`;
+- `gh run list`, `gh run watch`, and `gh run view`.
+
+Every other `gh` command needs the user's approval, each time, before it runs: for example `gh pr merge`, `gh pr edit`, `gh pr comment`, `gh issue delete`, `gh repo`, `gh release`, and `gh api`.
 Say what the command will do and wait for a yes; approval for one command never covers the next.
-Commands that call `gh` themselves, such as `cargo xtask land-check`, count as `gh` commands.
+In this repository that includes `gh workflow run land.yml`, which starts the `Land` workflow, and `cargo xtask land-check`, which calls `gh api` itself.
 
 ## When you're unsure
 
