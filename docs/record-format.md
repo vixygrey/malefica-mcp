@@ -82,7 +82,14 @@ An empty list has no fields.
 A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
 The command itself is never recorded.
 
-A **tested content** item is an object: `path`, relative to the repository root, and `blob`, the git blob ID that `git hash-object --path` gives, or `null` for a deleted file.
+A **tested content** item is an object: `path`, relative to the repository root, and `blob`, the ID git would commit for the path, or `null` for a deleted file.
+The tested content lists every file that differs from `HEAD`, or from the empty tree before the first commit: tracked changes, staged or not, and untracked files that are not ignored.
+Files under `.malefica/` are left out, and a rename is a deletion and an addition.
+The ID comes from git:
+
+- For a regular file, it is what `git hash-object` gives, through the project's filters, as `git add` stores it.
+- For a symbolic link, it is the blob ID of the link's target text, which is what git commits.
+- For a submodule or nested repository, it is the commit it has checked out. One with no commit is left out, because git cannot commit it.
 
 The test file evidence is an object: `path`, `exists`, `changed`, `shrank`, `red_bytes`, and `current_bytes`.
 

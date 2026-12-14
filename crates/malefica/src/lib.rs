@@ -18,6 +18,7 @@ pub mod state_dir;
 pub mod tdd;
 pub mod test_integrity;
 pub mod test_selector;
+pub mod tested_content;
 
 #[cfg(test)]
 mod test_git;
