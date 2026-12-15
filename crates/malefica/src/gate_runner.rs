@@ -42,6 +42,8 @@ use rustix::io::Errno;
 use rustix::process::{Pid, Signal, WaitId, WaitIdOptions, kill_process_group, waitid};
 use thiserror::Error;
 
+use crate::cancel::Cancel;
+
 /// The most standard error kept from one run, from its end.
 pub const MAX_STDERR_TAIL_BYTES: usize = 64 * 1024;
 
@@ -63,6 +65,8 @@ pub struct GateCommand<'a> {
     pub timeout: Duration,
     /// The whole environment it gets, from [`crate::gate_environment::GateEnvironment::select`].
     pub environment: &'a [(String, OsString)],
+    /// Raised to stop the run: its group is killed, and the run is an error.
+    pub cancel: &'a Cancel,
 }
 
 /// How a gate command ended.
@@ -136,6 +140,10 @@ pub enum RunError {
         source: io::Error,
     },
     #[error(
+        "the run was cancelled, so its command was stopped and nothing was recorded; run it again when you want a result"
+    )]
+    Cancelled,
+    #[error(
         "the gate command's wait status {raw:#x} is neither an exit nor a signal; this is a bug in Malefica, so report it with your platform and run the gate again"
     )]
     UnknownStatus { raw: i32 },
@@ -170,6 +178,9 @@ fn cleanup_advice(pid: i32, cleanup: Option<&io::Error>) -> String {
 /// for it, signal its group, or reap it. Whenever the command did start, it is stopped
 /// and reaped before this returns, unless the error says that failed too.
 pub fn run(gate: &GateCommand<'_>) -> Result<Observation, RunError> {
+    if gate.cancel.is_cancelled() {
+        return Err(RunError::Cancelled);
+    }
     let spawn_error = |source| RunError::Spawn {
         working_dir: gate.working_dir.to_path_buf(),
         source,
@@ -219,10 +230,26 @@ pub fn run(gate: &GateCommand<'_>) -> Result<Observation, RunError> {
         return Err(failed(&mut child, "start the exit waiter", source));
     }
 
-    let timed_out = match waiter_answer(exited_rx.recv_timeout(gate.timeout)) {
-        Ok(timed_out) => timed_out,
-        Err(source) => return Err(failed(&mut child, "wait for the command", source)),
+    // Wait for the exit, the timeout, or a cancel, looking at the signal between
+    // short waits.
+    let deadline = started + gate.timeout;
+    let ending = loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            break Ending::TimedOut;
+        }
+        match exited_rx.recv_timeout(left.min(CANCEL_POLL)) {
+            Err(RecvTimeoutError::Timeout) if gate.cancel.is_cancelled() => {
+                break Ending::Cancelled;
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            answer => match waiter_answer(answer) {
+                Ok(_) => break Ending::Exited,
+                Err(source) => return Err(failed(&mut child, "wait for the command", source)),
+            },
+        }
     };
+    let timed_out = ending != Ending::Exited;
     let duration_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
 
     // Kill whatever is left in the group: everything, on a timeout, or any process the
@@ -250,6 +277,9 @@ pub fn run(gate: &GateCommand<'_>) -> Result<Observation, RunError> {
 
     // The leader is reaped now, so its group ID may name another group: nothing below
     // signals it.
+    if ending == Ending::Cancelled {
+        return Err(RunError::Cancelled);
+    }
     let exit = if timed_out {
         Exit::TimedOut
     } else {
@@ -266,6 +296,17 @@ pub fn run(gate: &GateCommand<'_>) -> Result<Observation, RunError> {
         stderr: reader.finish(&values),
     })
 }
+
+/// How waiting for a command ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ending {
+    Exited,
+    TimedOut,
+    Cancelled,
+}
+
+/// How often a running command's cancel signal is looked at.
+const CANCEL_POLL: Duration = Duration::from_millis(25);
 
 /// The error for a failed step while the command runs, after stopping the command.
 fn failed(child: &mut Child, step: &'static str, source: io::Error) -> RunError {

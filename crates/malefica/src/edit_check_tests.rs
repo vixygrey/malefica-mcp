@@ -69,6 +69,7 @@ fn open(project: &Project, key: &str, files: &[&str]) {
         git: hermetic_git,
         session: None,
         client: None,
+        cancel: &crate::cancel::Cancel::new(),
     };
     let files: Vec<String> = files.iter().map(ToString::to_string).collect();
     let request = Request {

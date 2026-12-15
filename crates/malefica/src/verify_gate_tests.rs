@@ -53,6 +53,7 @@ fn run_with(project: &Project, settings: &Settings) -> Result<Verified, VerifyEr
         git: hermetic_git,
         session: Some("a".repeat(32)),
         client: Some("test-host".to_string()),
+        cancel: &crate::cancel::Cancel::new(),
     };
     verify(&worktree, settings, lookup)
 }
@@ -234,7 +235,12 @@ fn a_checkout_during_the_run_is_a_change_even_with_a_clean_tree() {
 #[test]
 fn only_the_first_receipt_carries_the_queue_wait() {
     let project = trusted(&[("a", "true"), ("b", "true")]);
-    let held = wait_turn(&project.fs, Duration::from_secs(5)).unwrap();
+    let held = wait_turn(
+        &project.fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+    )
+    .unwrap();
     let queue = project.root().join(crate::gate_queue::QUEUE_DIR);
     let releaser = std::thread::spawn(move || {
         // Release only once the gate holds its own ticket, so it waits the full
@@ -283,7 +289,12 @@ fn a_run_that_waits_past_the_queue_limit_gives_up_and_records_nothing() {
     )
     .unwrap();
     let entries = project.record().read().unwrap().len();
-    let _held = wait_turn(&project.fs, Duration::from_secs(5)).unwrap();
+    let _held = wait_turn(
+        &project.fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+    )
+    .unwrap();
     let error = run(&project).unwrap_err();
     assert!(
         matches!(error, VerifyError::Queue(QueueError::Busy { .. })),
@@ -342,6 +353,7 @@ fn proof_of_trust_for_other_commands_is_refused() {
         git: hermetic_git,
         session: None,
         client: None,
+        cancel: &crate::cancel::Cancel::new(),
     };
     let error = run_trusted(&worktree, &project.settings(), &proof, lookup).unwrap_err();
     assert!(matches!(error, VerifyError::Mismatch), "{error:?}");
@@ -356,4 +368,41 @@ fn long_error_output_says_it_was_cut() {
     )]);
     let verified = run(&project).unwrap();
     assert!(verified.failures[0].truncated);
+}
+
+#[test]
+fn a_cancelled_run_records_nothing() {
+    let project = trusted(&[("slow", "sleep 30")]);
+    let before = project.record().read().unwrap().len();
+    let store = project.store();
+    let record = project.record();
+    let cancel = crate::cancel::Cancel::new();
+    let signal = cancel.clone();
+    let canceller = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        signal.cancel();
+    });
+    let worktree = Worktree {
+        root: project.root(),
+        fs: &project.fs,
+        store: &store,
+        record: &record,
+        git: hermetic_git,
+        session: None,
+        client: None,
+        cancel: &cancel,
+    };
+    let error = verify(&worktree, &project.settings(), lookup).unwrap_err();
+    canceller.join().unwrap();
+    assert!(
+        matches!(
+            &error,
+            VerifyError::Run {
+                source: RunError::Cancelled,
+                ..
+            }
+        ),
+        "{error:?}"
+    );
+    assert_eq!(project.record().read().unwrap().len(), before);
 }

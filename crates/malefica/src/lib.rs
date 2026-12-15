@@ -6,6 +6,7 @@
 
 pub mod base_config;
 pub mod base_ref;
+pub mod cancel;
 pub mod command_set;
 pub mod commit_check;
 pub mod committed_config;

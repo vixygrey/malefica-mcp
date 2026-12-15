@@ -77,6 +77,7 @@ fn run(project: &Project, request: &Request<'_>) -> Result<Stepped, StepError> {
         git: hermetic_git,
         session: Some("s".repeat(32)),
         client: Some("test-host".to_string()),
+        cancel: &crate::cancel::Cancel::new(),
     };
     tdd_step(&worktree, &project.settings(), request, lookup)
 }
@@ -430,6 +431,7 @@ fn two_servers_run_cycles_for_different_keys_in_one_worktree() {
                 git: hermetic_git,
                 session: Some(format!("{key:0>32}")),
                 client: None,
+                cancel: &crate::cancel::Cancel::new(),
             };
             let files = vec![code.to_string()];
             let red = Request {

@@ -17,6 +17,7 @@ fn run_in(dir: &Path, command: &str, timeout: Duration) -> Observation {
         working_dir: dir,
         timeout,
         environment: &path_only(),
+        cancel: &crate::cancel::Cancel::new(),
     })
     .unwrap()
 }
@@ -97,6 +98,7 @@ fn the_environment_holds_only_what_was_selected_with_values_redacted() {
         working_dir: dir.path(),
         timeout: Duration::from_secs(30),
         environment: &environment,
+        cancel: &crate::cancel::Cancel::new(),
     })
     .unwrap();
     let text = stderr_text(&observation);
@@ -201,6 +203,7 @@ fn a_process_outside_the_group_holding_the_pipe_is_reported_not_waited_for() {
         working_dir: dir.path(),
         timeout: Duration::from_secs(30),
         environment: &environment,
+        cancel: &crate::cancel::Cancel::new(),
     })
     .unwrap();
     assert_eq!(observation.exit, Exit::Code(0));
@@ -240,6 +243,7 @@ fn a_missing_working_directory_is_an_error_naming_it() {
         working_dir: &missing,
         timeout: Duration::from_secs(30),
         environment: &path_only(),
+        cancel: &crate::cancel::Cancel::new(),
     })
     .unwrap_err();
     assert!(matches!(error, RunError::Spawn { .. }), "{error:?}");
@@ -410,4 +414,53 @@ fn a_failed_step_stops_and_reaps_the_command() {
     assert!(cleanup.is_none(), "{cleanup:?}");
     // Reaped: the standard library already holds its status.
     assert!(child.try_wait().unwrap().is_some());
+}
+
+#[test]
+fn a_cancelled_run_kills_its_group_and_is_an_error() {
+    let dir = TempDir::new().unwrap();
+    let cancel = crate::cancel::Cancel::new();
+    let signal = cancel.clone();
+    let canceller = thread::spawn(move || {
+        thread::sleep(Duration::from_millis(200));
+        signal.cancel();
+    });
+    let started = Instant::now();
+    let error = run(&GateCommand {
+        command: "sleep 30 & echo $! > child.pid; wait",
+        working_dir: dir.path(),
+        timeout: Duration::from_secs(30),
+        environment: &path_only(),
+        cancel: &cancel,
+    })
+    .unwrap_err();
+    canceller.join().unwrap();
+    assert!(matches!(error, RunError::Cancelled), "{error:?}");
+    assert!(started.elapsed() < Duration::from_secs(5));
+    let pid = fs::read_to_string(dir.path().join("child.pid")).unwrap();
+    assert!(
+        !alive_after_a_moment(pid.trim()),
+        "background process {pid} survived"
+    );
+    assert!(
+        error.to_string().contains("nothing was recorded"),
+        "{error}"
+    );
+}
+
+#[test]
+fn a_run_cancelled_before_it_starts_runs_nothing() {
+    let dir = TempDir::new().unwrap();
+    let cancel = crate::cancel::Cancel::new();
+    cancel.cancel();
+    let error = run(&GateCommand {
+        command: "touch ran",
+        working_dir: dir.path(),
+        timeout: Duration::from_secs(30),
+        environment: &path_only(),
+        cancel: &cancel,
+    })
+    .unwrap_err();
+    assert!(matches!(error, RunError::Cancelled), "{error:?}");
+    assert!(!dir.path().join("ran").exists());
 }

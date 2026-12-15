@@ -201,6 +201,7 @@ fn exercise(case: &Case) {
         git,
         session: None,
         client: None,
+        cancel: &malefica::cancel::Cancel::new(),
     };
     let lookup = |name: &str| std::env::var_os(name);
 

@@ -11,6 +11,7 @@ use std::process::Command;
 
 use thiserror::Error;
 
+use crate::cancel::Cancel;
 use crate::committed_config::{ConfigReadError, head_commit};
 use crate::fs_boundary::RepositoryFs;
 use crate::record_entry::{ObjectId, TestedFile};
@@ -34,6 +35,8 @@ pub struct Worktree<'a, G: Fn() -> Command> {
     pub session: Option<String>,
     /// The client name the host reports, when there is one.
     pub client: Option<String>,
+    /// Raised to stop the run while it waits for its turn or its command runs.
+    pub cancel: &'a Cancel,
 }
 
 /// The content a run saw.

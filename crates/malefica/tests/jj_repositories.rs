@@ -143,6 +143,7 @@ impl Repo {
             git,
             session: None,
             client: None,
+            cancel: &malefica::cancel::Cancel::new(),
         };
         assert!(
             verify(&worktree, &Self::settings(root), lookup)
@@ -217,8 +218,18 @@ fn each_jj_workspace_is_a_worktree_sharing_trust_and_the_base() {
     // And its own gate queue: a run held in one does not wait in the other.
     let main_fs = RepositoryFs::open(&repo.main).unwrap();
     let second_fs = RepositoryFs::open(&second).unwrap();
-    let _held = wait_turn(&main_fs, Duration::from_secs(5)).unwrap();
-    let turn = wait_turn(&second_fs, Duration::from_millis(200)).unwrap();
+    let _held = wait_turn(
+        &main_fs,
+        Duration::from_secs(5),
+        &malefica::cancel::Cancel::new(),
+    )
+    .unwrap();
+    let turn = wait_turn(
+        &second_fs,
+        Duration::from_millis(200),
+        &malefica::cancel::Cancel::new(),
+    )
+    .unwrap();
     assert!(turn.waited_ms() < 200);
 }
 

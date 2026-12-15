@@ -314,7 +314,7 @@ pub fn tdd_step<G: Fn() -> Command + Copy>(
     };
     let selector = TestSelector::validate(worktree.root, request.test_file, request.test_name)?;
     let command = selector.render(settings.gates.test().template())?;
-    let turn = wait_turn(worktree.fs, settings.gates.max_wait())?;
+    let turn = wait_turn(worktree.fs, settings.gates.max_wait(), worktree.cancel)?;
     let context = trust::context(
         settings,
         Some(trusted.digest()),
@@ -365,6 +365,7 @@ pub fn tdd_step<G: Fn() -> Command + Copy>(
             working_dir: worktree.root,
             timeout: settings.gates.test().timeout(),
             environment: &environment,
+            cancel: worktree.cancel,
         })
         .map_err(StepError::from)
     })?;

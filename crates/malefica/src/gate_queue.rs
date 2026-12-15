@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 
 use thiserror::Error;
 
+use crate::cancel::Cancel;
 use crate::fs_boundary::{FileLock, FsError, LockError, RepositoryFs};
 
 /// The queue's directory.
@@ -69,6 +70,10 @@ pub enum QueueError {
         "the gate queue holds a ticket numbered {number}, the largest possible, so no later ticket can be given out; stop the run holding {QUEUE_DIR}/{number:020}{TICKET_SUFFIX}, then try again"
     )]
     Exhausted { number: u64 },
+    #[error(
+        "the run was cancelled while it waited for the gate queue, so nothing ran and nothing was recorded"
+    )]
+    Cancelled,
     #[error("{0}")]
     Fs(#[from] FsError),
 }
@@ -89,7 +94,11 @@ impl From<LockError> for QueueError {
 /// Returns [`QueueError::Busy`] when the turn did not come within `max_wait`, and
 /// [`QueueError::Fs`] when the queue's files cannot be read, created, or locked. A run
 /// that gives up leaves the queue as it found it.
-pub fn wait_turn(fs: &RepositoryFs, max_wait: Duration) -> Result<GateTurn, QueueError> {
+pub fn wait_turn(
+    fs: &RepositoryFs,
+    max_wait: Duration,
+    cancel: &Cancel,
+) -> Result<GateTurn, QueueError> {
     let started = Instant::now();
     fs.create_dir_all(Path::new(QUEUE_DIR))?;
     let (number, ticket) = {
@@ -113,6 +122,11 @@ pub fn wait_turn(fs: &RepositoryFs, max_wait: Duration) -> Result<GateTurn, Queu
             });
         }
         let waited = started.elapsed();
+        if cancel.is_cancelled() {
+            drop(ticket);
+            remove_ticket(fs, &ticket_path(number))?;
+            return Err(QueueError::Cancelled);
+        }
         if waited >= max_wait {
             drop(ticket);
             remove_ticket(fs, &ticket_path(number))?;

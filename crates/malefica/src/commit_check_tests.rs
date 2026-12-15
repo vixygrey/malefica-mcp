@@ -44,6 +44,7 @@ fn verify(project: &Project) -> u64 {
         git: hermetic_git,
         session: None,
         client: None,
+        cancel: &crate::cancel::Cancel::new(),
     };
     let lookup = |name: &str| (name == "PATH").then(|| OsString::from("/usr/bin:/bin"));
     let verified = crate::verify_gate::verify(&worktree, &project.settings(), lookup).unwrap();
@@ -318,6 +319,7 @@ fn a_run_whose_content_changed_never_satisfies_the_commit_check() {
         git: hermetic_git,
         session: None,
         client: None,
+        cancel: &crate::cancel::Cancel::new(),
     };
     let lookup = |name: &str| (name == "PATH").then(|| OsString::from("/usr/bin:/bin"));
     let verified = crate::verify_gate::verify(&worktree, &project.settings(), lookup).unwrap();

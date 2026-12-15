@@ -195,7 +195,7 @@ fn run_trusted<G: Fn() -> Command + Copy>(
     }
     let gates = &settings.gates;
     let environment = gates.environment().select(lookup);
-    let turn = wait_turn(worktree.fs, gates.max_wait())?;
+    let turn = wait_turn(worktree.fs, gates.max_wait(), worktree.cancel)?;
 
     let ((receipts, failures), watched) = watch(worktree.root, worktree.git, || {
         let mut receipts = Vec::new();
@@ -206,6 +206,7 @@ fn run_trusted<G: Fn() -> Command + Copy>(
                 working_dir: worktree.root,
                 timeout: command.timeout(),
                 environment: &environment,
+                cancel: worktree.cancel,
             })
             .map_err(|source| VerifyError::Run {
                 name: command.name().to_string(),
