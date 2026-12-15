@@ -7,6 +7,7 @@
 pub mod base_config;
 pub mod base_ref;
 pub mod command_set;
+pub mod commit_check;
 pub mod committed_config;
 pub mod config;
 pub mod cycle;
