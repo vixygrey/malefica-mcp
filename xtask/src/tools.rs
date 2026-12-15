@@ -15,6 +15,75 @@ pub struct Tool {
     pub version: String,
 }
 
+/// The language toolchains `[toolchains]` may pin.
+pub const TOOLCHAINS: &[&str] = &["go"];
+
+/// One language toolchain pinned to an exact version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Toolchain {
+    pub name: String,
+    pub version: String,
+}
+
+/// Reads the `[toolchains]` pins from `xtask/tools.toml`.
+pub fn toolchains(root: &Path) -> Result<Vec<Toolchain>, XtaskError> {
+    let path = pins_path(root);
+    parse_toolchains(&read(&path)?, &path)
+}
+
+/// Parses the `[toolchains]` table of `tools.toml`, which may be absent. Names
+/// must be ones Malefica knows how to check, and versions must be exact.
+pub fn parse_toolchains(text: &str, path: &Path) -> Result<Vec<Toolchain>, XtaskError> {
+    let invalid = |reason: String| XtaskError::ToolPins {
+        path: path.to_path_buf(),
+        reason,
+    };
+    let table: toml::Table = text
+        .parse()
+        .map_err(|error: toml::de::Error| invalid(error.to_string()))?;
+    let Some(value) = table.get("toolchains") else {
+        return Ok(Vec::new());
+    };
+    let toolchains = value
+        .as_table()
+        .ok_or_else(|| invalid("[toolchains] is not a table".to_string()))?;
+    let version_pattern = pattern(r"^\d+\.\d+\.\d+$")?;
+    let mut pins = Vec::new();
+    for (name, value) in toolchains {
+        if !TOOLCHAINS.contains(&name.as_str()) {
+            return Err(invalid(format!(
+                "`{name}` is not a toolchain xtask can check; the known ones are {}",
+                TOOLCHAINS.join(", ")
+            )));
+        }
+        let version = value
+            .as_str()
+            .ok_or_else(|| invalid(format!("the version of `{name}` is not a string")))?;
+        if !version_pattern.is_match(version) {
+            return Err(invalid(format!(
+                "`{name}` is pinned to `{version}`, which is not an exact version like 1.2.3"
+            )));
+        }
+        pins.push(Toolchain {
+            name: name.clone(),
+            version: version.to_string(),
+        });
+    }
+    Ok(pins)
+}
+
+/// The pinned version of the toolchain `name`, for CI to install.
+pub fn toolchain_version(root: &Path, name: &str) -> Result<String, XtaskError> {
+    toolchains(root)?
+        .into_iter()
+        .find(|toolchain| toolchain.name == name)
+        .map(|toolchain| toolchain.version)
+        .ok_or_else(|| XtaskError::ToolPins {
+            path: pins_path(root),
+            reason: format!("[toolchains] does not pin `{name}`"),
+        })
+}
+
 /// Where the pins live, relative to the repository root.
 pub fn pins_path(root: &Path) -> PathBuf {
     root.join("xtask").join("tools.toml")
@@ -278,5 +347,40 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let names: Vec<String> = pins(root).unwrap().into_iter().map(|t| t.name).collect();
         assert!(names.contains(&"rumdl".to_string()), "{names:?}");
+    }
+
+    #[test]
+    fn toolchain_pins_are_read_and_checked() {
+        let path = Path::new("tools.toml");
+        let pins = parse_toolchains("[tools]\n[toolchains]\ngo = \"1.27.5\"\n", path).unwrap();
+        assert_eq!(
+            pins,
+            [Toolchain {
+                name: "go".to_string(),
+                version: "1.27.5".to_string()
+            }]
+        );
+        assert!(parse_toolchains("[tools]\n", path).unwrap().is_empty());
+        for (text, reason) in [
+            (
+                "[toolchains]\nnode = \"22.0.0\"\n",
+                "not a toolchain xtask can check",
+            ),
+            ("[toolchains]\ngo = \"1.27\"\n", "not an exact version"),
+            ("[toolchains]\ngo = 1\n", "is not a string"),
+            ("toolchains = 1\n", "is not a table"),
+            ("[toolchains\n", "invalid tool pins"),
+        ] {
+            let error = parse_toolchains(text, path).unwrap_err().to_string();
+            assert!(error.contains(reason), "{text}: {error}");
+        }
+    }
+
+    #[test]
+    fn the_repository_pins_go() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let version = toolchain_version(root, "go").unwrap();
+        assert!(pattern(r"^\d+\.\d+\.\d+$").unwrap().is_match(&version));
+        assert!(toolchain_version(root, "node").is_err());
     }
 }

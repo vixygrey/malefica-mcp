@@ -1,5 +1,6 @@
-# Every week, fails when a pin in xtask/tools.toml is behind a release that has
-# cleared the dependency cooldown. Dependabot cannot update that file.
+# Every week, fails when a pin in xtask/tools.toml, a tool on crates.io or the
+# Go toolchain, is behind a release that has cleared the dependency cooldown.
+# Dependabot cannot update that file.
 name: Outdated tools
 
 on:
@@ -21,5 +22,5 @@ jobs:
           persist-credentials: false
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
-      - name: Compare the pins with crates.io
+      - name: Compare the pins with their releases
         run: cargo xtask outdated-tools

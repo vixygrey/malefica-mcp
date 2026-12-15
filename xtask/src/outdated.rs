@@ -1,4 +1,5 @@
-//! Reports pinned tools that have fallen behind crates.io.
+//! Reports pinned tools that have fallen behind crates.io, and pinned language
+//! toolchains that have fallen behind their release channel.
 //!
 //! Dependabot cannot update `xtask/tools.toml`, so a weekly CI job runs this
 //! instead. Like Cargo's dependency cooldown, it ignores a release until it
@@ -25,6 +26,12 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     for tool in tools::pins(root)? {
         let record = fetch(&tool.name)?;
         findings.extend(compare(&tool, &record, now, cooldown)?);
+    }
+    for toolchain in tools::toolchains(root)? {
+        // `[toolchains]` accepts only names xtask can check, which is only Go.
+        if toolchain.name == "go" {
+            findings.extend(compare_go(&toolchain.version, now, cooldown, &curl)?);
+        }
     }
     Ok(findings)
 }
@@ -60,17 +67,7 @@ fn fetch(name: &str) -> Result<String, XtaskError> {
         tool: name.to_string(),
         reason,
     };
-    let output = Command::new("curl")
-        .args(["--fail", "--silent", "--show-error", "--location"])
-        .args(["--user-agent", USER_AGENT, &url])
-        .output()
-        .map_err(|error| registry(format!("cannot run curl: {error}")))?;
-    if !output.status.success() {
-        return Err(registry(
-            String::from_utf8_lossy(&output.stderr).trim().to_string(),
-        ));
-    }
-    String::from_utf8(output.stdout).map_err(|error| registry(error.to_string()))
+    curl(&url).map_err(registry)
 }
 
 /// One published version.
@@ -133,21 +130,58 @@ fn compare(
     cooldown: SignedDuration,
 ) -> Result<Vec<Finding>, XtaskError> {
     let releases = releases(&tool.name, record)?;
+    Ok(judge(
+        &Pin {
+            name: &tool.name,
+            version: &tool.version,
+            key: &tool.name,
+            source: "crates.io",
+            then: "run `cargo xtask install-tools`, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    ))
+}
+
+/// A pin as `judge` reports on it.
+struct Pin<'a> {
+    name: &'a str,
+    version: &'a str,
+    /// The key in `xtask/tools.toml`.
+    key: &'a str,
+    /// Where releases are published, for messages.
+    source: &'a str,
+    /// What to do after changing the pin.
+    then: &'a str,
+}
+
+/// Findings for one pin against its releases: it is missing or yanked, or a newer
+/// release has cleared the cooldown.
+fn judge(
+    pin: &Pin<'_>,
+    releases: &[Release],
+    now: Timestamp,
+    cooldown: SignedDuration,
+) -> Vec<Finding> {
     let location = "xtask/tools.toml".to_string();
     let mut findings = Vec::new();
-    let pinned = releases.iter().find(|release| release.text == tool.version);
+    let pinned = releases.iter().find(|release| release.text == pin.version);
     match pinned {
         None => findings.push(Finding::new(
             Check::Tools,
             &location,
-            format!("{} {} is not on crates.io", tool.name, tool.version),
-            "pin a version that exists, then run `cargo xtask install-tools`",
+            format!("{} {} is not on {}", pin.name, pin.version, pin.source),
+            format!("pin a version that exists, then {}", pin.then),
         )),
         Some(release) if release.yanked => findings.push(Finding::new(
             Check::Tools,
             &location,
-            format!("{} {} was yanked from crates.io", tool.name, tool.version),
-            "pin a newer version, then run `cargo xtask install-tools`",
+            format!(
+                "{} {} was yanked from {}",
+                pin.name, pin.version, pin.source
+            ),
+            format!("pin a newer version, then {}", pin.then),
         )),
         Some(_) => {}
     }
@@ -164,18 +198,105 @@ fn compare(
             &location,
             format!(
                 "{} is pinned to {}, but {} has been out for at least {} days",
-                tool.name,
-                tool.version,
+                pin.name,
+                pin.version,
                 newest.text,
                 cooldown.as_hours() / HOURS_PER_DAY
             ),
             format!(
-                "set `{}` to \"{}\" in xtask/tools.toml, run `cargo xtask install-tools`, and run the checks",
-                tool.name, newest.text
+                "set `{}` to \"{}\" in xtask/tools.toml, {}",
+                pin.key, newest.text, pin.then
             ),
         ));
     }
-    Ok(findings)
+    findings
+}
+
+/// The Go module proxy publishes every Go release as a version of the
+/// `golang.org/toolchain` module, with the time it was published.
+const GO_PROXY: &str = "https://proxy.golang.org/golang.org/toolchain/@v";
+
+/// The platform whose toolchain builds stand for each Go release; the list
+/// pattern in `compare_go` names it too.
+const GO_PLATFORM: &str = "linux-amd64";
+
+/// Findings for the Go pin, against the releases on the Go module proxy.
+fn compare_go(
+    pinned: &str,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let proxy = |reason: String| XtaskError::Registry {
+        tool: "go".to_string(),
+        reason,
+    };
+    let list = get(&format!("{GO_PROXY}/list")).map_err(proxy)?;
+    let plain = pattern(r"^v0\.0\.1-go(\d+)\.(\d+)\.(\d+)\.linux-amd64$")?;
+    let mut candidates: Vec<((u64, u64, u64), String)> = Vec::new();
+    for line in list.lines() {
+        let Some(caps) = plain.captures(line.trim()) else {
+            continue;
+        };
+        let part = |index: usize| caps[index].parse::<u64>().map_err(|e| proxy(e.to_string()));
+        let version = (part(1)?, part(2)?, part(3)?);
+        candidates.push((
+            version,
+            format!("{}.{}.{}", version.0, version.1, version.2),
+        ));
+    }
+    let pinned_version = candidates
+        .iter()
+        .find(|(_, text)| text == pinned)
+        .map(|(version, _)| *version);
+    // Only the pin and the releases after it can change the result, so only their
+    // publish times are fetched.
+    let mut releases = Vec::new();
+    for (version, text) in candidates {
+        if pinned_version.is_some_and(|pin| version < pin) {
+            continue;
+        }
+        let info = get(&format!("{GO_PROXY}/v0.0.1-go{text}.{GO_PLATFORM}.info")).map_err(proxy)?;
+        let json: serde_json::Value =
+            serde_json::from_str(&info).map_err(|error| proxy(format!("{text}: {error}")))?;
+        let published = json
+            .get("Time")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| proxy(format!("{text} has no `Time`")))?
+            .parse::<Timestamp>()
+            .map_err(|error| proxy(format!("{text}: {error}")))?;
+        releases.push(Release {
+            version,
+            text,
+            yanked: false,
+            published,
+        });
+    }
+    Ok(judge(
+        &Pin {
+            name: "go",
+            version: pinned,
+            key: "go",
+            source: "the Go module proxy",
+            then: "push, so CI installs it, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    ))
+}
+
+/// Fetches `url` with curl.
+fn curl(url: &str) -> Result<String, String> {
+    let output = Command::new("curl")
+        .args(["--fail", "--silent", "--show-error", "--location"])
+        .args(["--user-agent", USER_AGENT, url])
+        .output()
+        .map_err(|error| format!("cannot run curl: {error}"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+    }
+    String::from_utf8(output.stdout).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -333,5 +454,98 @@ mod tests {
     fn the_repository_cooldown_is_seven_days() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         assert_eq!(cooldown(root).unwrap(), WEEK);
+    }
+
+    /// A Go module proxy with `versions` published at the given times.
+    fn proxy(
+        versions: &'static [(&'static str, &'static str)],
+    ) -> impl Fn(&str) -> Result<String, String> {
+        move |url: &str| {
+            if url.ends_with("/list") {
+                let mut list: Vec<String> = versions
+                    .iter()
+                    .flat_map(|(v, _)| {
+                        [
+                            format!("v0.0.1-go{v}.linux-amd64"),
+                            format!("v0.0.1-go{v}.darwin-arm64"),
+                        ]
+                    })
+                    .collect();
+                list.push("v0.0.1-go1.28rc1.linux-amd64".to_string());
+                return Ok(list.join("\n"));
+            }
+            versions
+                .iter()
+                .find(|(v, _)| url.ends_with(&format!("go{v}.linux-amd64.info")))
+                .map(|(v, time)| {
+                    format!("{{\"Version\":\"v0.0.1-go{v}.linux-amd64\",\"Time\":\"{time}\"}}")
+                })
+                .ok_or_else(|| format!("404 for {url}"))
+        }
+    }
+
+    #[test]
+    fn a_go_pin_at_the_newest_cleared_release_passes() {
+        let get = proxy(&[
+            ("1.27.4", "2026-11-02T00:00:00Z"),
+            ("1.27.5", "2026-12-01T00:00:00Z"),
+            ("1.28.0", "2026-12-10T00:00:00Z"),
+        ]);
+        assert!(compare_go("1.27.5", now(), WEEK, &get).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_go_release_that_cleared_the_cooldown_is_reported() {
+        let get = proxy(&[
+            ("1.27.4", "2026-11-02T00:00:00Z"),
+            ("1.27.5", "2026-12-01T00:00:00Z"),
+        ]);
+        let findings = compare_go("1.27.4", now(), WEEK, &get).unwrap();
+        assert_eq!(findings.len(), 1);
+        let text = findings[0].to_string();
+        assert!(
+            text.contains("go is pinned to 1.27.4, but 1.27.5 has been out"),
+            "{text}"
+        );
+        assert!(text.contains("set `go` to \"1.27.5\""), "{text}");
+    }
+
+    #[test]
+    fn a_go_pin_the_proxy_does_not_have_is_reported() {
+        let get = proxy(&[("1.27.5", "2026-12-01T00:00:00Z")]);
+        let findings = compare_go("1.99.0", now(), WEEK, &get).unwrap();
+        assert!(
+            findings[0]
+                .to_string()
+                .contains("go 1.99.0 is not on the Go module proxy")
+        );
+    }
+
+    #[test]
+    fn an_unreadable_proxy_answer_is_an_error() {
+        let failing = |_: &str| Err("connection refused".to_string());
+        let error = compare_go("1.27.5", now(), WEEK, &failing).unwrap_err();
+        assert!(error.to_string().contains("connection refused"), "{error}");
+        let no_time = |url: &str| {
+            Ok(if url.ends_with("/list") {
+                "v0.0.1-go1.27.5.linux-amd64".to_string()
+            } else {
+                "{}".to_string()
+            })
+        };
+        assert!(
+            compare_go("1.27.5", now(), WEEK, &no_time)
+                .unwrap_err()
+                .to_string()
+                .contains("no `Time`")
+        );
+        let bad_json = |url: &str| {
+            Ok(if url.ends_with("/list") {
+                "v0.0.1-go1.27.5.linux-amd64".to_string()
+            } else {
+                "nope".to_string()
+            })
+        };
+        assert!(compare_go("1.27.5", now(), WEEK, &bad_json).is_err());
     }
 }

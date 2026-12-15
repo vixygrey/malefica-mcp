@@ -59,7 +59,7 @@ pub enum XtaskError {
     Cooldown { path: PathBuf, reason: String },
 
     #[error(
-        "cannot read the crates.io record of `{tool}`: {reason}; check the network and run the command again"
+        "cannot read the published releases of `{tool}`: {reason}; check the network and run the command again"
     )]
     Registry { tool: String, reason: String },
 

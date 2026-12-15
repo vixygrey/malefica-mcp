@@ -22,7 +22,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools | cargo xtask land-check <pull request>";
+const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools | cargo xtask toolchain-version <toolchain> | cargo xtask land-check <pull request>";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -85,6 +85,7 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
             Err(findings) => Ok(Outcome::Findings(findings)),
         },
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
+        ["toolchain-version", name] => tools::toolchain_version(&root, name).map(Outcome::Value),
         ["check", "workflows"] => workflows::check(&root).map(Outcome::Findings),
         ["check", "toolchain"] => toolchain::check(&root).map(Outcome::Findings),
         ["check", "deny"] => {

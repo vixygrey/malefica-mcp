@@ -1,6 +1,6 @@
 # Dependabot keeps pinned dependencies current, including the gitleaks revision in
-# .pre-commit-config.yaml. It cannot read the tool pins in xtask/tools.toml; the
-# weekly `cargo xtask outdated-tools` job covers those.
+# .pre-commit-config.yaml. It cannot read the tool and Go toolchain pins in
+# xtask/tools.toml; the weekly `cargo xtask outdated-tools` job covers those.
 #
 # The npm launcher's packages are added here when they exist.
 #

@@ -2,8 +2,8 @@
 # when every other job passed, is the one the protect-main ruleset requires.
 # Each runs `cargo xtask ci`, the one command that runs every check locally too.
 #
-# No tool or toolchain version is written here. The toolchain comes from
-# rust-toolchain.toml and the tools from xtask/tools.toml, which Dependabot and
+# No tool or toolchain version is written here. The Rust toolchain comes from
+# rust-toolchain.toml, and the tools and the Go toolchain from xtask/tools.toml, which Dependabot and
 # `cargo xtask outdated-tools` keep current. `cargo xtask check workflows`
 # fails if a version appears in this file.
 name: CI
@@ -39,6 +39,15 @@ jobs:
           persist-credentials: false
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
+      # The verify gate's cross-language tests run Go, which macOS runners do
+      # not put on PATH. Its version comes from xtask/tools.toml.
+      - name: Read the pinned Go version
+        run: cargo xtask toolchain-version go > "$RUNNER_TEMP/.go-version"
+      - name: Install the pinned Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ runner.temp }}/.go-version
+          cache: false
       - name: Restore the pinned tools
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
