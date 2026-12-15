@@ -10,7 +10,7 @@
 # newest version that has been on crates.io for the cooldown period.
 [tools]
 cargo-deny = "0.22.3"
-cargo-llvm-cov = "0.9.3"
+cargo-llvm-cov = "0.9.4"
 rumdl = "0.3.11"
 
 # Language toolchains the tests run project commands with, besides Rust, which
