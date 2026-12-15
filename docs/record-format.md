@@ -79,7 +79,7 @@ An empty list has no fields.
 | `bug` | `bug`: the bug ID. `link`: the tracker link, or `null`. `red`: the `seq` of the regression test's red step. |
 | `trusted` | `granted`: the SHA-256 of the trusted command set. `source`: `init` or `trust`. |
 
-A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
+A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`, where `nonzero` passes on any exit code except 0, 126, and 127, the codes the shell gives a command it could not run; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
 The command itself is never recorded.
 In a `verify_gate` entry, the first receipt's `waited_ms` is how long the run waited for the gate queue, and every later receipt's is `0`, because the run waits once, before its first command.
 

@@ -535,6 +535,19 @@ fn an_observed_receipt_passes_only_on_the_exit_the_gate_requires() {
             GateStatus::Failure,
             Some(0),
         ),
+        // A command that could not run saw no test fail.
+        (
+            GateExpectation::Nonzero,
+            Exit::Code(126),
+            GateStatus::Failure,
+            Some(126),
+        ),
+        (
+            GateExpectation::Nonzero,
+            Exit::Code(127),
+            GateStatus::Failure,
+            Some(127),
+        ),
         // A crash or a kill is not a test that ran and failed.
         (
             GateExpectation::Zero,

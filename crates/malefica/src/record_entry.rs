@@ -240,7 +240,8 @@ impl GateReceipt {
     /// The receipt for a run the gate runner observed.
     ///
     /// The run passes only on an exit code the gate requires: 0 for `zero`, and any
-    /// other code for `nonzero`. A command a signal ended passes neither, so red needs
+    /// other code but 126 and 127, which the shell gives a command that could not run,
+    /// for `nonzero`. A command a signal ended passes neither, so red needs
     /// a test that ran and failed, not one that crashed or was killed. A timeout is its
     /// own status whatever the gate required. `command` is the exact command that ran;
     /// only its SHA-256 is kept.
@@ -257,7 +258,9 @@ impl GateReceipt {
             Exit::Code(code) => {
                 let passed = match expectation {
                     GateExpectation::Zero => code == 0,
-                    GateExpectation::Nonzero => code != 0,
+                    // The shell exits 126 and 127 when the command could not run at
+                    // all, so no test was seen failing.
+                    GateExpectation::Nonzero => !matches!(code, 0 | 126 | 127),
                 };
                 let status = if passed {
                     GateStatus::Pass
