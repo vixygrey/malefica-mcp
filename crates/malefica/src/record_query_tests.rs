@@ -64,6 +64,8 @@ fn step(
             files: vec!["src/a.rs".to_string()],
             receipt: receipt(status),
             test_file: None,
+            selector: None,
+            markers: Vec::new(),
             head: Some(id('h')),
             tested_start: tested(files),
             tested_end: tested(files),

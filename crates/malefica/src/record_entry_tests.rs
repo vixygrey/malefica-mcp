@@ -68,14 +68,16 @@ fn bodies() -> Vec<Body> {
             key: "record".to_string(),
             files: vec!["src/a.rs".to_string(), "src/b.rs".to_string()],
             receipt: receipt("test"),
-            test_file: Some(TestFileEvidence {
+            test_file: Some(Box::new(TestFileEvidence {
                 path: "tests/a.rs".to_string(),
                 exists: true,
                 changed: false,
                 shrank: false,
                 red_bytes: Some(10),
                 current_bytes: Some(10),
-            }),
+            })),
+            selector: None,
+            markers: Vec::new(),
             head: Some(object(COMMIT)),
             tested_start: vec![tested("src/a.rs", Some(BLOB)), tested("old.rs", None)],
             tested_end: vec![tested("src/a.rs", Some(BLOB))],
@@ -107,6 +109,33 @@ fn bodies() -> Vec<Body> {
         Body::Trusted {
             granted: digest('d'),
             source: TrustSource::Init,
+        },
+        Body::TddStep {
+            step: TddStep::Red,
+            key: "record".to_string(),
+            files: vec!["src/a.rs".to_string()],
+            receipt: receipt("test"),
+            test_file: None,
+            selector: Some(Box::new(RedSelector::of(
+                "tests/a.rs",
+                Some("adds_numbers"),
+                object(BLOB),
+                120,
+            ))),
+            markers: vec![
+                MarkerCount {
+                    path: "src/a.rs".to_string(),
+                    count: 0,
+                },
+                MarkerCount {
+                    path: "tests/a.rs".to_string(),
+                    count: 1,
+                },
+            ],
+            head: Some(object(COMMIT)),
+            tested_start: Vec::new(),
+            tested_end: Vec::new(),
+            changed: Vec::new(),
         },
     ]
 }
@@ -557,4 +586,23 @@ fn an_observed_receipt_keeps_the_command_digest_and_the_timings() {
         receipt.command.as_str(),
         crate::digest::sha256(b"cargo clippy -- -D warnings")
     );
+}
+
+#[test]
+fn a_red_selector_keeps_the_name_only_as_a_digest_and_matches_exactly() {
+    let selector = RedSelector::of("tests/a.rs", Some("adds_numbers"), object(BLOB), 120);
+    assert_eq!(selector.file, "tests/a.rs");
+    assert_eq!(
+        selector.name.as_ref().unwrap().as_str(),
+        crate::digest::sha256(b"adds_numbers")
+    );
+    assert!(selector.matches("tests/a.rs", Some("adds_numbers")));
+    assert!(!selector.matches("tests/a.rs", Some("adds_number")));
+    assert!(!selector.matches("tests/a.rs", None));
+    assert!(!selector.matches("tests/b.rs", Some("adds_numbers")));
+    let unnamed = RedSelector::of("tests/a.rs", None, object(BLOB), 0);
+    assert_eq!(unnamed.name, None);
+    assert!(unnamed.matches("tests/a.rs", None));
+    let json = serde_json::to_string(&selector).unwrap();
+    assert!(!json.contains("adds_numbers"), "{json}");
 }

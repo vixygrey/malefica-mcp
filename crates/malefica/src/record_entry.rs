@@ -279,6 +279,47 @@ impl GateReceipt {
     }
 }
 
+/// The test a red step selected (ADR-0016). The name is kept only as a digest, so the
+/// record holds nothing the agent wrote but paths.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RedSelector {
+    /// The test file, relative to the repository root.
+    pub file: String,
+    /// The SHA-256 of the test name in UTF-8, or `None` when red was given no name.
+    pub name: Option<Sha256Digest>,
+    /// The test file's blob ID when red ran.
+    pub blob: ObjectId,
+    /// The test file's size in bytes when red ran.
+    pub bytes: u64,
+}
+
+impl RedSelector {
+    /// The selector red records for `file` and `name`, whose content had `blob` and
+    /// `bytes`.
+    pub fn of(file: &str, name: Option<&str>, blob: ObjectId, bytes: u64) -> Self {
+        Self {
+            file: file.to_string(),
+            name: name.map(|name| Sha256Digest::of(name.as_bytes())),
+            blob,
+            bytes,
+        }
+    }
+
+    /// Whether `file` and `name` are the test red selected.
+    pub fn matches(&self, file: &str, name: Option<&str>) -> bool {
+        self.file == file && self.name == name.map(|name| Sha256Digest::of(name.as_bytes()))
+    }
+}
+
+/// How many skip markers a file held when red scanned it (ADR-0016).
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarkerCount {
+    pub path: String,
+    pub count: u64,
+}
+
 /// One file that differed from `HEAD` when a command started or ended.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -337,8 +378,16 @@ pub enum Body {
         #[serde(default)]
         files: Vec<String>,
         receipt: GateReceipt,
-        /// What the tamper check observed about red's test file.
-        test_file: Option<TestFileEvidence>,
+        /// What the tamper check observed about red's test file. Boxed, like
+        /// `selector`, because only green and refactor carry it.
+        test_file: Option<Box<TestFileEvidence>>,
+        /// On red, the test it selected; `None` on green and refactor (ADR-0016).
+        /// Boxed, with `test_file`, so this kind stays close in size to the others.
+        selector: Option<Box<RedSelector>>,
+        /// On red, the skip-marker count of each file it scanned, sorted by path;
+        /// empty on green and refactor (ADR-0016).
+        #[serde(default)]
+        markers: Vec<MarkerCount>,
         /// `HEAD` when the step ran, or `None` before the first commit.
         head: Option<ObjectId>,
         /// The tested content when the command started.
