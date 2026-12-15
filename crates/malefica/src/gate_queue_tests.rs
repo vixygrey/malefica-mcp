@@ -175,6 +175,35 @@ fn numbers_follow_the_highest_ticket_still_held() {
 }
 
 #[test]
+fn held_counts_only_tickets_a_run_still_holds_and_changes_nothing() {
+    let (dir, fs) = worktree();
+    assert_eq!(held(&fs).unwrap(), 0);
+    fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();
+    let _first = fs.lock(&ticket_path(3), Duration::ZERO).unwrap();
+    let _second = fs.lock(&ticket_path(5), Duration::ZERO).unwrap();
+    std::fs::write(dir.path().join(ticket_path(4)), b"").unwrap();
+    std::fs::write(dir.path().join(QUEUE_DIR).join("notes.txt"), b"").unwrap();
+    assert_eq!(held(&fs).unwrap(), 2);
+    assert_eq!(
+        tickets(dir.path()),
+        [
+            "00000000000000000003.ticket",
+            "00000000000000000004.ticket",
+            "00000000000000000005.ticket"
+        ]
+    );
+}
+
+#[test]
+fn held_refuses_a_ticket_that_is_a_link() {
+    let (dir, fs) = worktree();
+    fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();
+    std::os::unix::fs::symlink("/etc/hosts", dir.path().join(ticket_path(3))).unwrap();
+    let error = held(&fs).unwrap_err();
+    assert!(matches!(error, QueueError::Fs(_)), "{error:?}");
+}
+
+#[test]
 fn other_files_in_the_queue_are_left_alone() {
     let (dir, fs) = worktree();
     fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();

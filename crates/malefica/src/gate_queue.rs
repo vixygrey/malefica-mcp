@@ -136,6 +136,34 @@ pub fn wait_turn(
     }
 }
 
+/// How many runs hold a ticket in the worktree's gate queue: the one whose turn it is,
+/// if any, and those waiting. Reading only: an abandoned ticket is counted out, not
+/// removed.
+///
+/// # Errors
+///
+/// Returns [`QueueError::Fs`] when the queue's files cannot be read or locked.
+pub fn held(fs: &RepositoryFs) -> Result<usize, QueueError> {
+    let names = match fs.read_dir_names(Path::new(QUEUE_DIR)) {
+        Ok(names) => names,
+        Err(FsError::NotFound { .. }) => return Ok(0),
+        Err(error) => return Err(error.into()),
+    };
+    let mut count = 0;
+    for name in names {
+        let Some(number) = ticket_number(&name) else {
+            continue;
+        };
+        match fs.lock(&ticket_path(number), Duration::ZERO) {
+            Ok(_abandoned) => {}
+            Err(LockError::Busy { .. }) => count += 1,
+            Err(LockError::Fs(FsError::NotFound { .. })) => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(count)
+}
+
 fn ticket_path(number: u64) -> PathBuf {
     Path::new(QUEUE_DIR).join(format!("{number:020}{TICKET_SUFFIX}"))
 }
