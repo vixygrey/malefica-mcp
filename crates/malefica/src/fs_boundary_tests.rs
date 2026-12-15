@@ -515,7 +515,9 @@ fn a_lock_is_exclusive_until_dropped() {
         other => panic!("expected a busy lock, got {other:?}"),
     }
     drop(held);
-    filesystem.lock(path, Duration::ZERO).unwrap();
+    // A child process another test forks shares the lock until it execs, so the
+    // released lock gets a short wait rather than none.
+    filesystem.lock(path, Duration::from_secs(5)).unwrap();
 }
 
 #[test]
