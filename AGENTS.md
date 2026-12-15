@@ -25,7 +25,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | The evidence record, slices, or the pull request check | [ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0003](docs/decisions/0003-evidence-slices.md), [docs/record-format.md](docs/record-format.md) |
 | Branch protection checks, the protection workflow, or token guidance | [ADR-0008](docs/decisions/0008-branch-protection.md) |
 | Signing, the pull request check's signed result, or `malefica/attestations` | [ADR-0009](docs/decisions/0009-in-toto-evidence.md) |
-| File classes, or which files the edit, commit, and pull request checks judge | [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0011](docs/decisions/0011-file-classes.md), [docs/gates-format.md](docs/gates-format.md) |
+| File classes, or which files the edit, commit, and pull request checks judge | [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0011](docs/decisions/0011-file-classes.md), [ADR-0015](docs/decisions/0015-malefica-directory-protected.md), [docs/gates-format.md](docs/gates-format.md) |
 | Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |

@@ -13,7 +13,7 @@ To add one, copy [0000-template.md](0000-template.md) to the next number and add
 | :--- | :--- | :--- |
 | [0001](0001-verification-and-provenance-layer.md) | Malefica is a verification and provenance layer, not a workflow framework | Accepted |
 | [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011: the commit check also judges build files. Partly superseded by ADR-0012: `config` describes the base's settings, and entries gain `base`. Partly superseded by ADR-0013: a commit without a trailer no longer fails on its own |
-| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009: the test job no longer signs, and forks stay unsigned for a new reason. Partly superseded by ADR-0011: the pull request check also judges build files. Partly superseded by ADR-0012: rule 1 reads settings from the base branch. Partly superseded by ADR-0013: `hook pre-push` and `evidence commit` |
+| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009: the test job no longer signs, and forks stay unsigned for a new reason. Partly superseded by ADR-0011: the pull request check also judges build files. Partly superseded by ADR-0012: rule 1 reads settings from the base branch. Partly superseded by ADR-0013: `hook pre-push` and `evidence commit`. Partly superseded by ADR-0015: rule 4 protects all of `.malefica/` |
 | [0004](0004-project-trust.md) | Malefica runs no project command until the developer trusts it | Accepted, partly superseded by ADR-0012: local runs trust the base's commands, and the base is chosen like trust |
 | [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted, partly superseded by ADR-0013: two new commands |
 | [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
@@ -24,3 +24,4 @@ To add one, copy [0000-template.md](0000-template.md) to the next number and add
 | [0012](0012-settings-from-the-base.md) | Local checks read settings from the base branch, not HEAD | Accepted |
 | [0013](0013-jujutsu-repositories.md) | Colocated Jujutsu repositories are supported, with the commit check also at push time | Accepted |
 | [0014](0014-record-decisions.md) | Malefica records its design decisions as numbered ADRs | Accepted |
+| [0015](0015-malefica-directory-protected.md) | The edit check protects all of `.malefica/`, not only its settings and evidence | Accepted |
