@@ -33,7 +33,7 @@ The tracking issue is #3. Each area has its own issue:
 | Updating Hexward (section 6) | vixygrey/hexward-mcp#176 |
 Every item says what it is for, so you can judge it without opening the file.
 Paths are TrueNorth paths unless noted.
-Work top to bottom. The TrueNorth archive comes last, after Malefica's first green build.
+Work top to bottom. TrueNorth was archived before the port finished, because nothing left to port needs it writable: an archived repository can still be read and cloned (section 7).
 
 Themed names appear in brackets after the plain name, for example "the verify gate [the Ordeal]".
 They are for reader-facing text only: the README, the docs, the site, CLI help, and titles.
@@ -283,14 +283,16 @@ Hexward describes its relationship with TrueNorth in several places, and three o
 - [ ] Change Hexward's `AGENTS.md` line that says Malefica keeps the shared rules in `CONVENTIONS.md` to say `AGENTS.md`, and update its identity rule that names TrueNorth MCP.
 - [ ] Recheck ADR-0005's lexicon against Hexward's `docs/experience.md` whenever either lexicon changes (rule 10). As of this draft, the only clash was Judgement, now avoided.
 
-## 7. Archive TrueNorth (last)
+## 7. Archive TrueNorth
 
-- [ ] Malefica's first build is green, and the repository is public, so the sunset notice links somewhere real.
-- [ ] On a `sunset` branch: `git tag pivot-wip main`, then `git restore --source=v2.0.1 --staged --worktree :/`, then add the sunset notice to the README and commit. Merge through a pull request.
-- [ ] Push the `pivot-wip` tag, so the pivot work stays findable by name.
-- [ ] Close the open issues, each with a one-line pointer to Malefica, and close the six Dependabot PRs.
-- [ ] Deprecate `truenorth-mcp` on npm, pointing to `malefica-mcp`, so installs show where the project went.
-- [ ] Set the description to "🌸 Archived. Continued as malefica-mcp." and archive the repository.
+Done on 2026-12-15 with `hedgewitch press`, which presses a repository whose default branch matches a release (#21).
+
+- [x] Malefica's first build is green, and the repository is public, so the note links somewhere real.
+- [x] Tag `pivot-wip` at `24e28f74`, the last commit of the pivot work, signed; push it, so the pivot work stays findable by name.
+- [x] Restore the v2.0.1 tree through a pull request (vixygrey/truenorth-mcp#760). The pivot work stays in `main`'s history.
+- [x] Close the open issues, each with a one-line pointer to Malefica, and the six Dependabot pull requests.
+- [x] Press at 2.0.1: the Pressed note on the README, through vixygrey/truenorth-mcp#762, then archive. The description already read "🧭 Pressed at 2.0.1. …", so press left it alone.
+- [ ] Deprecate `truenorth-mcp` on npm, pointing to `malefica-mcp`, once Malefica has a release to install (#101).
 
 ## 8. Themed names
 
