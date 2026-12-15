@@ -41,12 +41,24 @@ pub struct Mismatch {
 /// A grouping key's current TDD step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CycleState {
-    /// The step of the latest passing `tdd_step` entry for the key.
+    /// The grouping key.
+    pub key: String,
+    /// The step of the key's latest step that passed with its content held still.
     pub step: TddStep,
     /// That entry's `seq`.
     pub seq: u64,
-    /// The files that step's cycle covers.
+    /// The files the cycle covers, as red declared them.
     pub files: Vec<String>,
+    /// The `seq` of the red step that opened the current cycle, when the record holds
+    /// it.
+    pub red: Option<u64>,
+}
+
+impl CycleState {
+    /// Whether the cycle is open: at red or green, so its files may be edited.
+    pub fn is_open(&self) -> bool {
+        matches!(self.step, TddStep::Red | TddStep::Green)
+    }
 }
 
 /// Finds the latest passing run whose content gives every path in `committed` the ID
@@ -110,22 +122,59 @@ pub fn covering_run<E>(
     Ok(Coverage::NotCovered { latest })
 }
 
-/// The current TDD step of `key`: its latest `tdd_step` entry whose receipt passed.
+/// The current TDD step of `key`: its latest `tdd_step` entry whose receipt passed and
+/// whose content held still while it ran (ADR-0006). A step that failed, or saw its
+/// content change, leaves the cycle where it was.
 pub fn cycle_state(entries: &[RecordEntry], key: &str) -> Option<CycleState> {
-    entries.iter().rev().find_map(|entry| match &entry.body {
+    let counts = |entry: &RecordEntry| match &entry.body {
         Body::TddStep {
-            step,
             key: entry_key,
-            files,
             receipt,
+            changed,
             ..
-        } if entry_key == key && receipt.status == GateStatus::Pass => Some(CycleState {
-            step: *step,
-            seq: entry.seq,
-            files: files.clone(),
-        }),
-        _ => None,
+        } => entry_key == key && receipt.status == GateStatus::Pass && changed.is_empty(),
+        _ => false,
+    };
+    let latest = entries.iter().rposition(counts)?;
+    let Body::TddStep { step, files, .. } = &entries[latest].body else {
+        return None;
+    };
+    let red = entries[..=latest]
+        .iter()
+        .rev()
+        .filter(|entry| counts(entry))
+        .find(|entry| {
+            matches!(
+                &entry.body,
+                Body::TddStep {
+                    step: TddStep::Red,
+                    ..
+                }
+            )
+        })
+        .map(|entry| entry.seq);
+    Some(CycleState {
+        key: key.to_string(),
+        step: *step,
+        seq: entries[latest].seq,
+        files: files.clone(),
+        red,
     })
+}
+
+/// Every open cycle in the record, whatever its key, ordered by key.
+pub fn open_cycles(entries: &[RecordEntry]) -> Vec<CycleState> {
+    let keys: BTreeSet<&str> = entries
+        .iter()
+        .filter_map(|entry| match &entry.body {
+            Body::TddStep { key, .. } => Some(key.as_str()),
+            _ => None,
+        })
+        .collect();
+    keys.into_iter()
+        .filter_map(|key| cycle_state(entries, key))
+        .filter(CycleState::is_open)
+        .collect()
 }
 
 /// The passing runs, newest first: each run's `seq`, `HEAD`, and tested content.

@@ -126,6 +126,21 @@ impl FilePattern {
     ///
     /// Returns a [`PatternError`] naming the first rule the pattern breaks.
     pub fn parse(source: &str) -> Result<Self, PatternError> {
+        Self::parse_with(source, true)
+    }
+
+    /// Checks `source` like [`Self::parse`], but anchors it at the repository root even
+    /// when it has no `/`, so `main.go` matches only the root's `main.go`. A TDD cycle's
+    /// declared files use this form, because they are paths from the root.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`PatternError`] naming the first rule the pattern breaks.
+    pub fn parse_anchored(source: &str) -> Result<Self, PatternError> {
+        Self::parse_with(source, false)
+    }
+
+    fn parse_with(source: &str, any_depth: bool) -> Result<Self, PatternError> {
         if source.is_empty() {
             return Err(PatternError::Empty);
         }
@@ -148,7 +163,7 @@ impl FilePattern {
             return Err(PatternError::TrailingSlash);
         }
         let mut segments = Vec::new();
-        if !source.contains('/') {
+        if any_depth && !source.contains('/') {
             segments.push(Segment::AnyDirs);
         }
         for part in source.split('/') {

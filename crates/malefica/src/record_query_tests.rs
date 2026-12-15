@@ -332,9 +332,11 @@ fn the_cycle_state_is_the_latest_passing_step_for_the_key() {
     assert_eq!(
         cycle_state(&entries, "record"),
         Some(CycleState {
+            key: "record".to_string(),
             step: TddStep::Green,
             seq: 2,
             files: vec!["src/a.rs".to_string()],
+            red: Some(1),
         })
     );
     assert_eq!(
@@ -418,4 +420,81 @@ fn tree_id_failures_are_errors() {
             "{output}"
         );
     }
+}
+
+fn keyed(mut entry: RecordEntry, name: &str) -> RecordEntry {
+    if let Body::TddStep { key, .. } = &mut entry.body {
+        *key = name.to_string();
+    }
+    entry
+}
+
+#[test]
+fn a_step_whose_content_changed_does_not_move_the_cycle() {
+    let files = [("src/a.rs", Some('a'))];
+    let mut changed_red = step(3, TddStep::Red, GateStatus::Pass, &files);
+    if let Body::TddStep { changed, .. } = &mut changed_red.body {
+        *changed = vec!["tests/a.rs".to_string()];
+    }
+    let entries = [
+        step(1, TddStep::Red, GateStatus::Pass, &files),
+        step(2, TddStep::Green, GateStatus::Pass, &files),
+        step(3, TddStep::Refactor, GateStatus::Pass, &files),
+        changed_red,
+    ];
+    let state = cycle_state(&entries, "record").unwrap();
+    assert_eq!((state.step, state.seq), (TddStep::Refactor, 3));
+    assert!(!state.is_open());
+    // Before the refactor, the cycle opened by red 1 is open at green.
+    let state = cycle_state(&entries[..2], "record").unwrap();
+    assert_eq!((state.step, state.red), (TddStep::Green, Some(1)));
+    assert!(state.is_open());
+    // A cycle at red is opened by that red.
+    assert_eq!(cycle_state(&entries[..1], "record").unwrap().red, Some(1));
+    // Only a changed red: nothing moved.
+    assert_eq!(cycle_state(&entries[3..], "record"), None);
+}
+
+#[test]
+fn the_red_of_the_current_cycle_is_the_latest_one() {
+    let files = [("src/a.rs", Some('a'))];
+    let entries = [
+        step(1, TddStep::Red, GateStatus::Pass, &files),
+        step(2, TddStep::Green, GateStatus::Pass, &files),
+        step(3, TddStep::Refactor, GateStatus::Pass, &files),
+        step(4, TddStep::Red, GateStatus::Pass, &files),
+        step(5, TddStep::Red, GateStatus::Failure, &files),
+        step(6, TddStep::Green, GateStatus::Pass, &files),
+    ];
+    let state = cycle_state(&entries, "record").unwrap();
+    assert_eq!(
+        (state.step, state.seq, state.red),
+        (TddStep::Green, 6, Some(4))
+    );
+}
+
+#[test]
+fn open_cycles_are_those_at_red_or_green_whatever_their_key() {
+    let files = [("src/a.rs", Some('a'))];
+    let entries = [
+        keyed(step(1, TddStep::Red, GateStatus::Pass, &files), "b"),
+        keyed(step(2, TddStep::Red, GateStatus::Pass, &files), "a"),
+        keyed(step(3, TddStep::Green, GateStatus::Pass, &files), "a"),
+        keyed(step(4, TddStep::Red, GateStatus::Pass, &files), "c"),
+        keyed(step(5, TddStep::Green, GateStatus::Pass, &files), "c"),
+        keyed(step(6, TddStep::Refactor, GateStatus::Pass, &files), "c"),
+        keyed(step(7, TddStep::Red, GateStatus::Failure, &files), "d"),
+    ];
+    let open: Vec<(String, TddStep)> = open_cycles(&entries)
+        .into_iter()
+        .map(|state| (state.key, state.step))
+        .collect();
+    assert_eq!(
+        open,
+        [
+            ("a".to_string(), TddStep::Green),
+            ("b".to_string(), TddStep::Red)
+        ]
+    );
+    assert!(open_cycles(&[]).is_empty());
 }

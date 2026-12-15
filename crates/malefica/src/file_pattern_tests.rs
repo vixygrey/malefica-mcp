@@ -164,3 +164,16 @@ fn the_source_is_kept_and_shown_in_debug_output() {
     assert_eq!(pattern.as_str(), "docs/**");
     assert_eq!(format!("{pattern:?}"), "FilePattern(\"docs/**\")");
 }
+
+#[test]
+fn an_anchored_pattern_without_a_slash_matches_only_at_the_root() {
+    let pattern = FilePattern::parse_anchored("*.md").unwrap();
+    assert!(pattern.matches("README.md").unwrap());
+    assert!(!pattern.matches("docs/README.md").unwrap());
+    let nested = FilePattern::parse_anchored("docs/**").unwrap();
+    assert!(nested.matches("docs/a/b.md").unwrap());
+    assert_eq!(
+        FilePattern::parse_anchored("!x").unwrap_err(),
+        PatternError::Reserved('!')
+    );
+}
