@@ -18,42 +18,22 @@
 //! recorded for the run, because nothing was observed.
 
 use std::ffi::OsString;
-use std::path::Path;
 use std::process::Command;
 
 use thiserror::Error;
 
 use crate::base_config::{Pending, Settings};
 use crate::command_set::CommandSet;
-use crate::committed_config::{ConfigReadError, head_commit};
-use crate::fs_boundary::RepositoryFs;
 use crate::gate_diagnostics::{DiagnosticExcerpt, diagnostic_excerpt};
 use crate::gate_queue::{QueueError, wait_turn};
+use crate::gate_run::{WatchError, Watched, watch};
 use crate::gate_runner::{self, GateCommand, RunError};
-use crate::record_entry::{Body, GateExpectation, GateReceipt, GateStatus, ObjectId};
+use crate::record_entry::{Body, GateExpectation, GateReceipt, GateStatus};
 use crate::record_hash::Link;
-use crate::record_store::{Record, RecordError};
-use crate::repository_state::RepositoryStore;
-use crate::tested_content::{ContentError, changed_paths, tested_content};
+use crate::record_store::RecordError;
 use crate::trust::{self, TrustError, Trusted};
 
-/// What a verify run needs from the worktree it runs in.
-pub struct Worktree<'a, G: Fn() -> Command> {
-    /// The worktree root, where every command runs.
-    pub root: &'a Path,
-    /// The worktree, opened, for the gate queue.
-    pub fs: &'a RepositoryFs,
-    /// The repository's trust and base file.
-    pub store: &'a RepositoryStore<'a>,
-    /// The worktree's evidence record.
-    pub record: &'a Record<'a, G>,
-    /// How to run git.
-    pub git: G,
-    /// The writing server's session ID, when there is one (ADR-0006).
-    pub session: Option<String>,
-    /// The client name the host reports, when there is one.
-    pub client: Option<String>,
-}
+pub use crate::gate_run::Worktree;
 
 /// A command that did not pass, with what it wrote to standard error.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,23 +140,12 @@ pub enum VerifyError {
     #[error("{0}")]
     Queue(#[from] QueueError),
     #[error("{0}")]
-    Content(#[from] ContentError),
-    #[error("{0}")]
-    Head(#[from] ConfigReadError),
+    Watch(#[from] WatchError),
     #[error("verify command `{name}`: {source}")]
     Run {
         name: String,
         #[source]
         source: RunError,
-    },
-    #[error(
-        "`git {args}` failed in {}: {detail}; check that git works in this repository, then run the gate again",
-        dir.display()
-    )]
-    Git {
-        args: String,
-        dir: std::path::PathBuf,
-        detail: String,
     },
     #[error("{0}")]
     Record(#[from] RecordError),
@@ -228,47 +197,46 @@ fn run_trusted<G: Fn() -> Command + Copy>(
     let environment = gates.environment().select(lookup);
     let turn = wait_turn(worktree.fs, gates.max_wait())?;
 
-    let head = head(worktree)?;
-    let tested_start = tested_content(worktree.root, worktree.git)?;
-    let mut receipts = Vec::new();
-    let mut failures = Vec::new();
-    for (index, command) in gates.verify().iter().enumerate() {
-        let observation = gate_runner::run(&GateCommand {
-            command: command.run(),
-            working_dir: worktree.root,
-            timeout: command.timeout(),
-            environment: &environment,
-        })
-        .map_err(|source| VerifyError::Run {
-            name: command.name().to_string(),
-            source,
-        })?;
-        // The run waited once, before its first command; the rest did not wait.
-        let waited = if index == 0 { turn.waited_ms() } else { 0 };
-        let receipt = GateReceipt::observed(
-            command.name(),
-            GateExpectation::Zero,
-            command.run(),
-            &observation,
-            waited,
-        );
-        if receipt.status != GateStatus::Pass {
-            failures.push(Failure {
+    let ((receipts, failures), watched) = watch(worktree.root, worktree.git, || {
+        let mut receipts = Vec::new();
+        let mut failures = Vec::new();
+        for (index, command) in gates.verify().iter().enumerate() {
+            let observation = gate_runner::run(&GateCommand {
+                command: command.run(),
+                working_dir: worktree.root,
+                timeout: command.timeout(),
+                environment: &environment,
+            })
+            .map_err(|source| VerifyError::Run {
                 name: command.name().to_string(),
-                diagnostic: diagnostic_excerpt(&observation.stderr.tail),
-                truncated: observation.stderr.truncated(),
-            });
+                source,
+            })?;
+            // The run waited once, before its first command; the rest did not wait.
+            let waited = if index == 0 { turn.waited_ms() } else { 0 };
+            let receipt = GateReceipt::observed(
+                command.name(),
+                GateExpectation::Zero,
+                command.run(),
+                &observation,
+                waited,
+            );
+            if receipt.status != GateStatus::Pass {
+                failures.push(Failure {
+                    name: command.name().to_string(),
+                    diagnostic: diagnostic_excerpt(&observation.stderr.tail),
+                    truncated: observation.stderr.truncated(),
+                });
+            }
+            receipts.push(receipt);
         }
-        receipts.push(receipt);
-    }
-    let tested_end = tested_content(worktree.root, worktree.git)?;
-    let head_after = self::head(worktree)?;
-    let mut changed = changed_paths(&tested_start, &tested_end);
-    if head != head_after {
-        changed.extend(moved_paths(worktree, head.as_ref(), head_after.as_ref())?);
-        changed.sort();
-        changed.dedup();
-    }
+        Ok::<_, VerifyError>((receipts, failures))
+    })?;
+    let Watched {
+        head,
+        tested_start,
+        tested_end,
+        changed,
+    } = watched;
 
     let context = trust::context(
         settings,
@@ -294,82 +262,6 @@ fn run_trusted<G: Fn() -> Command + Copy>(
         changed,
         pending: settings.pending.clone(),
     })
-}
-
-fn head<G: Fn() -> Command + Copy>(
-    worktree: &Worktree<'_, G>,
-) -> Result<Option<ObjectId>, VerifyError> {
-    let head = head_commit(worktree.root, worktree.git)?;
-    Ok(head.as_deref().and_then(ObjectId::parse))
-}
-
-/// The paths whose content differs between two `HEAD`s, because a commit or checkout
-/// during the run changed what the commands read.
-fn moved_paths<G: Fn() -> Command + Copy>(
-    worktree: &Worktree<'_, G>,
-    before: Option<&ObjectId>,
-    after: Option<&ObjectId>,
-) -> Result<Vec<String>, VerifyError> {
-    // An unborn HEAD compares as the empty tree, in the repository's object format.
-    let empty = || -> Result<String, VerifyError> {
-        let args = ["hash-object", "-t", "tree", "/dev/null"];
-        git_text(worktree, &args)
-    };
-    let before = match before {
-        Some(commit) => commit.as_str().to_string(),
-        None => empty()?,
-    };
-    let after = match after {
-        Some(commit) => commit.as_str().to_string(),
-        None => empty()?,
-    };
-    let args = [
-        "diff",
-        "--name-only",
-        "-z",
-        "--no-renames",
-        "--no-ext-diff",
-        before.as_str(),
-        after.as_str(),
-        "--",
-    ];
-    let output = git_output(worktree, &args)?;
-    Ok(output
-        .split(|byte| *byte == 0)
-        .filter(|raw| !raw.is_empty())
-        .map(|raw| String::from_utf8_lossy(raw).into_owned())
-        .filter(|path| !path.starts_with(".malefica/"))
-        .collect())
-}
-
-fn git_output<G: Fn() -> Command + Copy>(
-    worktree: &Worktree<'_, G>,
-    args: &[&str],
-) -> Result<Vec<u8>, VerifyError> {
-    let failed = |detail: String| VerifyError::Git {
-        args: args.join(" "),
-        dir: worktree.root.to_path_buf(),
-        detail,
-    };
-    let output = (worktree.git)()
-        .args(args)
-        .current_dir(worktree.root)
-        .output()
-        .map_err(|error| failed(error.to_string()))?;
-    if output.status.success() {
-        Ok(output.stdout)
-    } else {
-        Err(failed(
-            String::from_utf8_lossy(&output.stderr).trim().to_string(),
-        ))
-    }
-}
-
-fn git_text<G: Fn() -> Command + Copy>(
-    worktree: &Worktree<'_, G>,
-    args: &[&str],
-) -> Result<String, VerifyError> {
-    git_output(worktree, args).map(|stdout| String::from_utf8_lossy(&stdout).trim().to_string())
 }
 
 #[cfg(test)]
