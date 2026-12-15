@@ -77,9 +77,12 @@ fn runs_take_their_turns_in_arrival_order() {
         let signal = Arc::clone(&arrived);
         waiters.push(thread::spawn(move || {
             let fs = RepositoryFs::open(&root).unwrap();
-            // Take a ticket, then tell the test this run has arrived.
+            // Take a ticket, then tell the test this run has arrived, once the queue
+            // holds its ticket: the first run's, the earlier waiters', and this one.
             let waiting = thread::spawn(move || wait_turn(&fs, Duration::from_secs(30)));
-            thread::sleep(Duration::from_millis(100));
+            while tickets(&root).len() < index + 2 {
+                thread::sleep(Duration::from_millis(5));
+            }
             signal.wait();
             let turn = waiting.join().unwrap().unwrap();
             order.lock().unwrap().push(index);
