@@ -11,6 +11,7 @@ pub mod committed_config;
 pub mod config;
 pub mod cycle;
 pub mod digest;
+pub mod edit_check;
 pub mod edit_payload;
 pub mod file_class;
 pub mod file_pattern;
