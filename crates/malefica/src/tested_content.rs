@@ -122,6 +122,26 @@ pub fn tested_content(
     runner.identify(paths)
 }
 
+/// The ID git would commit for each of `paths` in the worktree at `repo_root`, or
+/// `None` for a path that does not exist, sorted by path. IDs come from git, as for the
+/// tested content.
+///
+/// # Errors
+///
+/// Returns [`ContentError`] when git cannot be run or fails, or a file cannot be
+/// inspected.
+pub fn identify(
+    repo_root: &Path,
+    paths: &[String],
+    git: impl Fn() -> Command,
+) -> Result<Vec<TestedFile>, ContentError> {
+    let runner = Runner {
+        root: repo_root,
+        git: &git,
+    };
+    runner.identify(paths.iter().cloned().collect())
+}
+
 /// The paths whose ID differs between two tested contents, including paths in only
 /// one of them, sorted.
 pub fn changed_paths(start: &[TestedFile], end: &[TestedFile]) -> Vec<String> {

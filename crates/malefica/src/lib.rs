@@ -31,6 +31,7 @@ pub mod regex_util;
 pub mod repository_state;
 pub mod state_dir;
 pub mod tdd;
+pub mod tdd_step;
 pub mod test_integrity;
 pub mod test_selector;
 pub mod tested_content;
