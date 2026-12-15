@@ -11,9 +11,10 @@ Malefica is a Rust MCP server, CLI, and host hook adapters that make agent-writt
 It runs a project's committed test commands itself, records what it observed in a hash-chained record that only it writes, blocks edits and commits that no observed test covers, and puts a redacted slice of its evidence beside every commit for reviewers.
 It is a verification and provenance layer, **not** a workflow framework ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
 
-**Current status: pre-implementation.** The accepted decisions are in [docs/decisions/](docs/decisions/).
-No code exists yet.
-The port from TrueNorth MCP runs through GitHub issues, with [docs/port-checklist.md](docs/port-checklist.md) as their detailed reference. The checklist is deleted when the port is complete.
+**Current status: the port is in progress.** The accepted decisions are in [docs/decisions/](docs/decisions/).
+The workspace and its checks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, and project trust with the verify gate have landed, as library code with the `record` and `trust` commands.
+Nothing is wired to an agent host yet: the MCP tools, the hooks, `init`, evidence slices, and the pull request check are still to come.
+The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://github.com/vixygrey/malefica-mcp/issues/3), with [docs/port-checklist.md](docs/port-checklist.md) as their detailed reference. The checklist is deleted when the port is complete.
 
 ## Read before you change anything
 
