@@ -6,16 +6,24 @@
 //!
 //! A bug names the red step of its regression test, which must be a red `tdd_step` that
 //! passed with its content held still, so a bug always links to a test seen failing.
+//!
+//! Both entries record the settings at the base as a gate run would read them, so the
+//! record says which rules were in force when the task or bug was written.
 
+use std::path::Path;
 use std::process::Command;
 
 use thiserror::Error;
 
+use crate::base_config::{SettingsError, load};
+use crate::base_ref::{BaseError, ResolvedBase, current_base};
 use crate::cycle::{CycleError, CycleKey};
 use crate::record_entry::{Body, Context, GateStatus, RecordEntry};
 use crate::record_hash::Link;
 use crate::record_store::{Record, RecordError};
+use crate::repository_state::RepositoryStore;
 use crate::tdd::TddStep;
+use crate::trust::{self, TrustError};
 
 /// The longest task name, bug ID, or tracker reference, in characters.
 pub const MAX_NAME_CHARS: usize = 200;
@@ -71,6 +79,63 @@ fn suggest(candidates: &[u64]) -> String {
         "pass the seq of the regression test's red step; the latest that qualify are {}",
         listed.join(", ")
     )
+}
+
+/// Why the settings a task or bug would record cannot be read.
+#[derive(Debug, Error)]
+pub enum ContextError {
+    #[error("{0}")]
+    Base(#[from] BaseError),
+    #[error("{0}")]
+    Settings(SettingsError),
+    #[error("{0}")]
+    Trust(#[from] TrustError),
+}
+
+/// The context a task or bug entry records: the settings at the base, read as a gate
+/// run reads them, with the trusted command set when one is in force, and the writer.
+///
+/// A base with no settings yet records no `config` and no `commands`, as a refusal
+/// there would.
+///
+/// # Errors
+///
+/// Returns [`ContextError`] when the base cannot be used or its settings cannot be read,
+/// with what to do next.
+pub fn entry_context<G: Fn() -> Command + Copy>(
+    root: &Path,
+    store: &RepositoryStore<'_>,
+    git: G,
+    session: Option<String>,
+    client: Option<String>,
+) -> Result<Context, ContextError> {
+    let resolved = current_base(root, store, git)?;
+    match load(root, resolved.as_base(), git) {
+        Ok(settings) => {
+            let commands = match trust::check(store, &settings) {
+                Ok(trusted) => Some(trusted.digest().clone()),
+                Err(TrustError::Untrusted { .. }) => None,
+                Err(error) => return Err(error.into()),
+            };
+            Ok(trust::context(
+                &settings,
+                commands.as_ref(),
+                session,
+                client,
+            )?)
+        }
+        Err(SettingsError::NotConfigured { .. } | SettingsError::NoCommits) => Ok(Context {
+            config: None,
+            commands: None,
+            base: match resolved {
+                ResolvedBase::Ref { commit, .. } => Some(commit),
+                ResolvedBase::NoBase => None,
+            },
+            session,
+            client,
+        }),
+        Err(error) => Err(ContextError::Settings(error)),
+    }
 }
 
 /// A task as a tool call gives it.

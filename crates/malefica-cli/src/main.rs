@@ -1,4 +1,6 @@
 //! The `malefica` executable.
+
+mod mcp;
 use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -47,6 +49,9 @@ enum Commands {
         #[arg(long)]
         base: bool,
     },
+    /// Serve Malefica's tools over MCP on standard input and output. An agent host
+    /// starts this; it runs until the host closes standard input.
+    Mcp,
 }
 
 #[derive(Debug, Subcommand)]
@@ -88,6 +93,14 @@ impl Worktree {
         Ok(Self { root, fs, state })
     }
 
+    fn into_place(self) -> mcp::Place {
+        mcp::Place {
+            root: self.root,
+            fs: self.fs,
+            state: self.state,
+        }
+    }
+
     fn record(&self) -> Record<'_, fn() -> Command> {
         Record::new(&self.root, &self.fs, &self.state, git)
     }
@@ -116,6 +129,7 @@ fn main() -> ExitCode {
             };
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
+        Commands::Mcp => mcp::serve(Worktree::find().map(Worktree::into_place)).map(|()| 0),
     };
     match result {
         Ok(code) => ExitCode::from(code),

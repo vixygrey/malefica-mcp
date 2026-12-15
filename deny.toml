@@ -23,6 +23,12 @@ unmaintained = "all"
 # any one of them is allowed.
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 confidence-threshold = 0.93
+# foldhash is Zlib-licensed and reaches only test builds: jsonschema, a
+# dev-dependency, turns on hashbrown's default hasher, and cargo-deny joins the
+# features of every build, so it counts foldhash under the hashbrown that rmcp
+# uses. `cargo tree -p malefica-cli -e normal -i foldhash` shows the shipped
+# executable does not contain it.
+exceptions = [{ allow = ["Zlib"], crate = "foldhash" }]
 
 [bans]
 # Two versions of one crate are a smell, not a failure: a dependency can lag

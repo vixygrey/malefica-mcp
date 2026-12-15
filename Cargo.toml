@@ -18,13 +18,16 @@ jiff = "1"
 jsonschema = { version = "0.65", default-features = false }
 proptest = "1.12"
 regex = "1.13"
+rmcp = { version = "3.12", default-features = false, features = ["server", "transport-io", "macros", "schemars"] }
 rustix = { version = "1.1", features = ["fs", "process"] }
+schemars = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_json_canonicalizer = "0.4"
 sha2 = "0.11"
 tempfile = "3.27"
 thiserror = "2.0"
+tokio = { version = "1", features = ["rt", "macros"] }
 toml = "1.2"
 
 [workspace.lints.rust]

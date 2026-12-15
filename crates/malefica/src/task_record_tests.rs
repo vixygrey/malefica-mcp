@@ -3,8 +3,12 @@
 use proptest::prelude::*;
 
 use super::*;
+use crate::command_set::CommandSet;
+use crate::record_entry::TrustSource;
 use crate::record_entry::{GateExpectation, GateReceipt, ObjectId, Stamp};
 use crate::record_hash::Sha256Digest;
+use crate::repository_state::BaseChoice;
+use crate::test_git::hermetic_git;
 use crate::test_project::{Project, gates};
 
 fn context() -> Context {
@@ -310,6 +314,73 @@ fn a_refused_task_or_bug_writes_nothing() {
     assert!(record_task(&record, &context(), &task("", &[])).is_err());
     assert!(record_bug(&record, &context(), &bug(0)).is_err());
     assert_eq!(record.read().unwrap().len(), before);
+}
+
+fn context_of(project: &Project) -> Result<Context, ContextError> {
+    entry_context(
+        project.root(),
+        &project.store(),
+        hermetic_git,
+        Some("s".repeat(32)),
+        Some("client".to_string()),
+    )
+}
+
+#[test]
+fn an_entry_records_the_base_settings_and_the_trusted_commands_in_force() {
+    let project = Project::with_gates(&gates(&[("test", "cargo test")], "cargo test {name}"));
+    project.choose_main();
+    let untrusted = context_of(&project).unwrap();
+    assert!(untrusted.config.is_some());
+    assert_eq!(untrusted.commands, None);
+    assert_eq!(untrusted.base, Some(project.base_commit()));
+    assert_eq!(untrusted.session, Some("s".repeat(32)));
+    assert_eq!(untrusted.client.as_deref(), Some("client"));
+    let settings = project.settings();
+    crate::trust::grant(
+        &project.store(),
+        &project.record(),
+        &settings,
+        TrustSource::Trust,
+        jiff::Timestamp::from_second(1_800_000_000).unwrap(),
+    )
+    .unwrap();
+    let trusted = context_of(&project).unwrap();
+    assert_eq!(
+        trusted.commands,
+        Some(CommandSet::of(&settings.gates).digest().unwrap())
+    );
+    assert_eq!(trusted.config, untrusted.config);
+}
+
+#[test]
+fn a_base_without_settings_records_neither_settings_nor_commands() {
+    let project = Project::new(&[("src/lib.rs", "fn a() {}\n")]);
+    project.choose_main();
+    let context = context_of(&project).unwrap();
+    assert_eq!(context.config, None);
+    assert_eq!(context.commands, None);
+    assert_eq!(context.base, Some(project.base_commit()));
+    project
+        .store()
+        .update(|state| state.base = Some(BaseChoice::NoBase))
+        .unwrap();
+    assert_eq!(context_of(&project).unwrap().base, None);
+}
+
+#[test]
+fn an_unusable_base_or_unreadable_settings_say_what_to_do() {
+    let project = Project::with_gates(&gates(&[], "true"));
+    let not_chosen = context_of(&project).unwrap_err();
+    assert!(
+        matches!(not_chosen, ContextError::Base(BaseError::NotChosen)),
+        "{not_chosen:?}"
+    );
+    let invalid = Project::new(&[(".malefica/config/gates.toml", "version = 99\n")]);
+    invalid.choose_main();
+    let error = context_of(&invalid).unwrap_err();
+    assert!(matches!(error, ContextError::Settings(_)), "{error:?}");
+    assert!(error.to_string().contains("gates.toml"), "{error}");
 }
 
 proptest! {
