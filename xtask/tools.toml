@@ -12,6 +12,8 @@
 cargo-deny = "0.22.3"
 cargo-llvm-cov = "0.9.4"
 rumdl = "0.3.11"
+# The tests for colocated Jujutsu repositories run jj (ADR-0013); its binary is `jj`.
+jj-cli = "0.48.0"
 
 # Language toolchains the tests run project commands with, besides Rust, which
 # rust-toolchain.toml pins. The verify gate's cross-language tests need Go, and
