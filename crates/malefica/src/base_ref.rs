@@ -137,24 +137,39 @@ pub fn current_base(
     Ok(ResolvedBase::Ref { name, commit })
 }
 
-/// The commit `name` points to, when it is `accepted` or descends from it.
-fn check_forward(
+/// How a base ref stands against the last commit accepted for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Standing {
+    /// It still points to the accepted commit.
+    Current,
+    /// It moved to a commit that descends from the accepted one.
+    MovedForward(ObjectId),
+    /// It moved to a commit that does not descend from the accepted one.
+    Rewritten(ObjectId),
+    /// The accepted commit is no longer in the repository.
+    AcceptedMissing(ObjectId),
+}
+
+/// How the ref `name` stands against `accepted`, reading only.
+///
+/// # Errors
+///
+/// Returns [`BaseError`] when the ref is not a remote-tracking ref, is missing, or git
+/// fails.
+pub fn standing(
     repo_root: &Path,
     name: &str,
     accepted: &ObjectId,
     git: &impl Fn() -> Command,
-) -> Result<ObjectId, BaseError> {
+) -> Result<Standing, BaseError> {
     let commit = resolve_ref(repo_root, name, git)?;
     if &commit == accepted {
-        return Ok(commit);
+        return Ok(Standing::Current);
     }
     let accepted_spec = format!("{accepted}^{{commit}}");
     let exists = run(repo_root, git, &["cat-file", "-e", accepted_spec.as_str()])?;
     if !exists.status.success() {
-        return Err(BaseError::AcceptedMissing {
-            name: name.to_string(),
-            accepted: accepted.clone(),
-        });
+        return Ok(Standing::AcceptedMissing(commit));
     }
     let args = [
         "merge-base",
@@ -164,13 +179,31 @@ fn check_forward(
     ];
     let output = run(repo_root, git, &args)?;
     match output.status.code() {
-        Some(0) => Ok(commit),
-        Some(1) => Err(BaseError::NotDescendant {
+        Some(0) => Ok(Standing::MovedForward(commit)),
+        Some(1) => Ok(Standing::Rewritten(commit)),
+        _ => Err(git_failed(repo_root, &args, &output)),
+    }
+}
+
+/// The commit `name` points to, when it is `accepted` or descends from it.
+fn check_forward(
+    repo_root: &Path,
+    name: &str,
+    accepted: &ObjectId,
+    git: &impl Fn() -> Command,
+) -> Result<ObjectId, BaseError> {
+    match standing(repo_root, name, accepted, git)? {
+        Standing::Current => Ok(accepted.clone()),
+        Standing::MovedForward(commit) => Ok(commit),
+        Standing::Rewritten(commit) => Err(BaseError::NotDescendant {
             name: name.to_string(),
             accepted: accepted.clone(),
             commit,
         }),
-        _ => Err(git_failed(repo_root, &args, &output)),
+        Standing::AcceptedMissing(_) => Err(BaseError::AcceptedMissing {
+            name: name.to_string(),
+            accepted: accepted.clone(),
+        }),
     }
 }
 
