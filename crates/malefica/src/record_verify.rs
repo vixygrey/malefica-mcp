@@ -392,9 +392,10 @@ fn verified_prefix(bytes: &[u8], problems: &mut Vec<Problem>) -> Vec<Entry> {
 fn failing_position(error: &ChainError) -> usize {
     let seq = match error {
         ChainError::Seq { position, .. } => return *position,
-        ChainError::Prev { seq } | ChainError::Hash { seq } | ChainError::Encoding { seq, .. } => {
-            *seq
-        }
+        ChainError::Prev { seq }
+        | ChainError::Hash { seq }
+        | ChainError::Conflict { seq }
+        | ChainError::Encoding { seq, .. } => *seq,
     };
     usize::try_from(seq).unwrap_or(usize::MAX)
 }

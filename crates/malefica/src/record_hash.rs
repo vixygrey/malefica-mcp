@@ -104,6 +104,11 @@ pub enum ChainError {
         "entry {seq} does not match its hash; it was changed after Malefica wrote it, so keep the record for review"
     )]
     Hash { seq: u64 },
+    /// Two copies of an entry, such as one in each of two slices, disagree.
+    #[error(
+        "two copies of entry {seq} disagree, so one of them was changed after Malefica wrote it; keep both for review"
+    )]
+    Conflict { seq: u64 },
     /// An entry breaks an encoding rule.
     #[error("entry {seq} breaks the record format: {source}")]
     Encoding {
@@ -352,6 +357,46 @@ impl Entry {
             let digest = field_digest(*salt, name, value)?;
             *field = Field::Hidden { digest };
         }
+        Ok(())
+    }
+
+    /// Takes every field `other` discloses and this copy hides, when both are copies of
+    /// one entry: the same `seq`, `prev`, `hash`, and field names, with each disclosed
+    /// value matching the other copy's digest. Two slices that disclose different
+    /// parts of one entry merge this way (ADR-0003).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ChainError::Conflict`] when the copies differ, leaving this copy
+    /// unchanged, and [`ChainError::Encoding`] when a field breaks the encoding rules.
+    pub fn disclose_from(&mut self, other: &Self) -> Result<(), ChainError> {
+        let conflict = || ChainError::Conflict { seq: self.seq };
+        if self.seq != other.seq
+            || self.prev != other.prev
+            || self.hash != other.hash
+            || !self.fields.keys().eq(other.fields.keys())
+        {
+            return Err(conflict());
+        }
+        let encoding = |source| ChainError::Encoding {
+            seq: self.seq,
+            source,
+        };
+        let mut taken = Vec::new();
+        for (name, field) in &self.fields {
+            let theirs = &other.fields[name];
+            let digest = |field: &Field| match field {
+                Field::Disclosed { value, salt } => field_digest(*salt, name, value),
+                Field::Hidden { digest } => Ok(digest.clone()),
+            };
+            if digest(field).map_err(encoding)? != digest(theirs).map_err(encoding)? {
+                return Err(conflict());
+            }
+            if matches!(field, Field::Hidden { .. }) && matches!(theirs, Field::Disclosed { .. }) {
+                taken.push((name.clone(), theirs.clone()));
+            }
+        }
+        self.fields.extend(taken);
         Ok(())
     }
 

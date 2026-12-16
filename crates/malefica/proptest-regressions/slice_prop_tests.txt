@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 87063010e9af19b7edab37869497cc254c3c73c1d502faba60b05564d70e50d9 # shrinks to bodies = [TddStep { step: Red, key: "a", files: ["src/a.rs", "src/**"], receipt: GateReceipt { name: "test", status: Pass, expectation: Zero, exit_code: Some(0), duration_ms: 1, waited_ms: 0, command: Sha256Digest(eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee) }, test_file: Some(TestFileEvidence { path: "src/a.rs", exists: false, changed: true, shrank: true, red_bytes: Some(3), current_bytes: None }), selector: Some(RedSelector { file: "src/a.rs", name: None, blob: ObjectId("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), bytes: 3 }), markers: [MarkerCount { path: "src/a.rs", count: 1 }], head: Some(ObjectId("ffffffffffffffffffffffffffffffffffffffff")), tested_start: [], tested_end: [], changed: [] }], evidence = Evidence { share: Commit, time: Date, refusals: Reasons, commit_trailer: true }, from = 3

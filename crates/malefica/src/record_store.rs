@@ -227,6 +227,20 @@ impl<'a, G: Fn() -> Command> Record<'a, G> {
     /// Returns [`RecordError`] when the record cannot be read, a line is not an entry,
     /// the chain does not verify, or the record does not reach its stored head.
     pub fn read(&self) -> Result<Vec<RecordEntry>, RecordError> {
+        Ok(self
+            .read_entries()?
+            .into_iter()
+            .map(|(_, record)| record)
+            .collect())
+    }
+
+    /// Reads every entry as [`Record::read`] does, each both as stored, with every
+    /// field's salt, and in typed form. Evidence slices are cut from the stored form.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`RecordError`] as [`Record::read`] does.
+    pub fn read_entries(&self) -> Result<Vec<(Entry, RecordEntry)>, RecordError> {
         let bytes = match self.fs.read(Path::new(RECORD_PATH)) {
             Ok(bytes) => bytes,
             Err(FsError::NotFound { .. }) => return Ok(Vec::new()),
@@ -244,7 +258,7 @@ impl<'a, G: Fn() -> Command> Record<'a, G> {
             .collect::<Result<Vec<_>, _>>()?;
         let Some(Body::Opened { chain, .. }) = records.first().map(|entry| &entry.body) else {
             return if records.is_empty() {
-                Ok(records)
+                Ok(Vec::new())
             } else {
                 Err(RecordError::NotOpened)
             };
@@ -257,7 +271,7 @@ impl<'a, G: Fn() -> Command> Record<'a, G> {
                 return Err(self.mismatch(head));
             }
         }
-        Ok(records)
+        Ok(entries.into_iter().zip(records).collect())
     }
 
     /// The head stored for `chain`, when there is one.
