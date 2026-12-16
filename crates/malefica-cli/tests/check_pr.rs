@@ -166,3 +166,25 @@ fn an_unknown_commit_cannot_be_checked_and_exits_2() {
         "{stderr}"
     );
 }
+
+#[test]
+fn an_adoption_whose_settings_cannot_be_used_exits_1() {
+    let repo = Repo::new(&[("src/lib.rs", "fn a() {}\n")]);
+    let base = repo.git(&["rev-parse", "HEAD"]);
+    repo.write(".malefica/config/gates.toml", "version = 2\n");
+    let head = repo.commit("chore: adopt broken settings");
+    let output = repo.check(&base, &head, None);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stdout(&output).contains("The settings cannot be used"));
+}
+
+#[test]
+fn a_repository_that_does_not_use_malefica_exits_0() {
+    let repo = Repo::new(&[("src/lib.rs", "fn a() {}\n")]);
+    let base = repo.git(&["rev-parse", "HEAD"]);
+    repo.write("README.md", "docs\n");
+    let head = repo.commit("docs: readme");
+    let output = repo.check(&base, &head, None);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(stdout(&output).contains("not in use"));
+}

@@ -15,6 +15,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use crate::adoption::{self, Adoption, CODEOWNERS_PATHS, added_rules};
 use crate::command_set::CommandSet;
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, read_at};
 use crate::file_class::{FileClass, FileClasses};
@@ -127,12 +128,14 @@ pub struct Judgement {
 /// What the check found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
-    /// The base has no `.malefica/config/`, so the pull request adopts Malefica and
-    /// nothing is judged (ADR-0003, ADR-0009).
-    Adoption {
+    /// Neither the base nor the head has `.malefica/config/`: Malefica is not in use.
+    NotInUse {
         base: ObjectId,
         head: ObjectId,
     },
+    /// The base has no `.malefica/config/` and the head does, so the pull request
+    /// adopts Malefica and nothing is judged (ADR-0003, ADR-0009).
+    Adoption(Box<Adoption>),
     Judged(Box<Judgement>),
 }
 
@@ -269,10 +272,10 @@ impl Judgement {
 }
 
 impl Verdict {
-    /// The adoption report.
-    pub fn adoption_report(base: &ObjectId) -> String {
+    /// The one-line report when Malefica is not in use.
+    pub fn not_in_use_report(base: &ObjectId, head: &ObjectId) -> String {
         format!(
-            "# Malefica pull request check: adoption\n\nThe base commit {base} has no `{CONFIG_DIR}/`, so this pull request adopts Malefica. There are no rules to judge it by, so nothing is judged and no result is produced. A reviewer decides on every setting it adds before they take effect.\n"
+            "# Malefica pull request check: not in use\n\nNeither the base commit {base} nor the head {head} has `{CONFIG_DIR}/`, so Malefica is not in use here and there is nothing to judge.\n"
         )
     }
 }
@@ -537,7 +540,7 @@ pub fn check<G: Fn() -> Command>(
     let base = reader.resolve(base)?;
     let head = reader.resolve(head)?;
     let Some(config) = read_at(root, base.as_str(), &git)? else {
-        return Ok(Verdict::Adoption { base, head });
+        return adoption(&reader, root, base, head, &git);
     };
     let (gates, rules) = settings(&config).map_err(|reason| CheckError::BaseSettings { reason })?;
     let commands = CommandSet::of(&gates)
@@ -710,6 +713,58 @@ pub fn check<G: Fn() -> Command>(
         files,
         moved_out,
         commits: reports,
+    })))
+}
+
+/// The adoption report for `head`, whose base has no settings (decided on #108).
+fn adoption<G: Fn() -> Command>(
+    reader: &Git<'_, G>,
+    root: &Path,
+    base: ObjectId,
+    head: ObjectId,
+    git: &G,
+) -> Result<Verdict, CheckError> {
+    let config = match read_at(root, head.as_str(), git) {
+        Ok(None) => return Ok(Verdict::NotInUse { base, head }),
+        Ok(Some(config)) => Ok(config),
+        Err(
+            error @ (ConfigReadError::NotARegularFile { .. }
+            | ConfigReadError::NotADirectory { .. }
+            | ConfigReadError::TooManyFiles { .. }
+            | ConfigReadError::FileTooLarge { .. }),
+        ) => Err(error.to_string()),
+        Err(error) => return Err(error.into()),
+    };
+    let head_tree = reader.tree(&head)?;
+    let decisions = config
+        .and_then(|config| settings(&config))
+        .map(|(gates, rules)| adoption::decisions(&gates, &rules, head_tree.keys()));
+    let mut codeowners = None;
+    if let Some(path) = CODEOWNERS_PATHS
+        .iter()
+        .find(|path| head_tree.contains_key(**path))
+    {
+        let text = |tree: &Tree| -> Result<Option<String>, CheckError> {
+            tree.get(*path)
+                .map(|entry| {
+                    reader
+                        .blob(&entry.id)
+                        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                })
+                .transpose()
+        };
+        let head_text = text(&head_tree)?.unwrap_or_default();
+        let base_text = text(&reader.tree(&base)?)?;
+        codeowners = Some((
+            (*path).to_string(),
+            added_rules(&head_text, base_text.as_deref()),
+        ));
+    }
+    Ok(Verdict::Adoption(Box::new(Adoption {
+        base,
+        head,
+        decisions,
+        codeowners,
     })))
 }
 

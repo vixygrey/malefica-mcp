@@ -666,10 +666,16 @@ fn a_base_without_settings_is_an_adoption() {
     write(pr.root(), ".malefica/config/gates.toml", GATES);
     pr.commit_bare("chore: adopt");
     let verdict = check(pr.root(), &pr.base, "HEAD", hermetic_git).unwrap();
-    let Verdict::Adoption { base, .. } = &verdict else {
+    let Verdict::Adoption(adoption) = &verdict else {
         panic!("{verdict:?}")
     };
-    assert!(Verdict::adoption_report(base).contains("nothing is judged and no result is produced"));
+    assert!(adoption.passed());
+    assert!(
+        adoption
+            .report()
+            .unwrap()
+            .contains("nothing is judged and no result is produced")
+    );
 }
 
 #[test]

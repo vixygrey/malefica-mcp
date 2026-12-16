@@ -228,9 +228,16 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
     })?;
     let root = repo_root(&here, git).map_err(|error| error.to_string())?;
     match check(&root, base, head, git).map_err(|error| error.to_string())? {
-        Verdict::Adoption { base, .. } => {
-            print!("{}", Verdict::adoption_report(&base));
+        Verdict::NotInUse { base, head } => {
+            print!("{}", Verdict::not_in_use_report(&base, &head));
             Ok(0)
+        }
+        Verdict::Adoption(adoption) => {
+            let report = adoption
+                .report()
+                .map_err(|error| format!("cannot write the report: {error}"))?;
+            print!("{report}");
+            Ok(if adoption.passed() { 0 } else { CHECK_FAILED })
         }
         Verdict::Judged(judgement) => {
             let report = judgement
