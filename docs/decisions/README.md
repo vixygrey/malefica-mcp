@@ -26,5 +26,6 @@ To add one, copy [0000-template.md](0000-template.md) to the next number and add
 | [0014](0014-record-decisions.md) | Malefica records its design decisions as numbered ADRs | Accepted |
 | [0015](0015-malefica-directory-protected.md) | The edit check protects all of `.malefica/`, not only its settings and evidence | Accepted |
 | [0016](0016-red-records-selector-and-markers.md) | A red step records its test selector and skip-marker counts, so green can be checked from the record | Accepted |
-| [0017](0017-slices-disclose-committed-paths.md) | A slice discloses evidence about every path its commit or the base publishes | Accepted |
+| [0017](0017-slices-disclose-committed-paths.md) | A slice discloses evidence about every path its commit or the base publishes | Accepted, partly superseded by ADR-0019: runs on published history are disclosed too |
 | [0018](0018-judge-what-the-pull-request-changed.md) | The pull request check judges the files the pull request changed, at its head | Accepted |
+| [0019](0019-disclose-runs-on-published-history.md) | A slice discloses a run whose HEAD is in the history it is committed on | Accepted |

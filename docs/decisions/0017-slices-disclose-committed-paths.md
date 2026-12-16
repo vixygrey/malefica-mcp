@@ -2,7 +2,7 @@
 
 # ADR-0017: A slice discloses evidence about every path its commit or the base publishes
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0019](0019-disclose-runs-on-published-history.md): a run whose `HEAD` is in the history the slice is committed on is disclosed too.
 **Date:** 2026-12-16, in UTC
 **Refs:** [ADR-0002](0002-evidence-record.md), [ADR-0003](0003-evidence-slices.md), [ADR-0012](0012-settings-from-the-base.md), [ADR-0013](0013-jujutsu-repositories.md), [ADR-0016](0016-red-records-selector-and-markers.md), [#106](https://github.com/vixygrey/malefica-mcp/issues/106), [#61](https://github.com/vixygrey/malefica-mcp/issues/61)
 
