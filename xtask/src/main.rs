@@ -8,6 +8,7 @@ mod coverage;
 mod error;
 mod finding;
 mod fuzz;
+mod ignored;
 mod land;
 mod links;
 mod markdown;
@@ -118,6 +119,7 @@ fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     findings.extend(links::check(root)?);
     findings.extend(workflows::check(root)?);
     findings.extend(toolchain::check(root)?);
+    findings.extend(ignored::check(root)?);
     Ok(findings)
 }
 

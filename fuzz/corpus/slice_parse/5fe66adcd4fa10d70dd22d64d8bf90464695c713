@@ -1,2 +1,0 @@
-{"chain":"11111111111111111111111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"2222222222222222222222222222222222222222","to":2,"v":1}
-{"fields":{"base":{"salt":"01010101010101010101010101010101","value":"bbbbbbbbbbbbbbbbbte"},"receipts.0":{"salt":"00000000000000000000001251853268","value":{"command":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeezzzzzzzzzeeeeeeeeeeeeeee","duration_ms":840,"exit_code":0,"expectation":"zero","name":"test","status":"pass","wai/lib.rs"}},"time":{"diges9d53fca8f8434e3ed71a3","seq'":2}

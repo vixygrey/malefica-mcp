@@ -1,3 +1,0 @@
-{"chain":"11111111111111111111111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"2222222222222222222222222222222222222222","to":2,"v":1}
-{"fields":{"base":{"salt":"01010a0a0a0a0a0a","value":"55555555555555555555555555555555"},"time":{"digest":"f5a655ef787a51a172015c9fae9dd40ccd625f$b10376cce1a85f8dac975a1d52"},"v":{"salt":"0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c","value":1}},"hash":"bdc68529e458c337a996796450b82ba17ccfa33b2e0dbc4c7f25aae","prev":iull,"seq":0}
-{"fields":{"base":{"dig0beee"},"v":{lt":"25252525252525252525252525252525","value):1922caf397edç4578859599d5d93fca0f1bbd8434e3ed71a3","seq":2}

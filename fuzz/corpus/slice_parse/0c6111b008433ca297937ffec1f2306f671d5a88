@@ -1,3 +1,0 @@
-{"chain":"11111111111111111111111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"2222222222222222222222222222222222222222","to":2,"v":1}
-{"fields":{"base":{"salt":"01010101202020202020202","value":"11111111111111111111111111111111"},"client":{"salt":"03030303030303030303030303030303","value":"example-client"},"c{"																		ue":"cccccccccccccccccccccccccc52cabc68529e458c337a769994650b82ba17ccfa33b2e0dbc4{"	c7f25aae","prev":null,"seq":0}
-{"fields":{"base":{"digest":"aae8fc22736ba063eb5241e31d84ab520c2108d888f6bba054b16e66235acc3adf77c1878","prev":"cfe850a1a5ad1cbf922caf397ed74578859599d5d93fca8f1bbd8434e3ed7		1a3"	,"seq":		:2}

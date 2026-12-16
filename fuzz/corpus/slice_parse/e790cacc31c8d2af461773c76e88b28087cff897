@@ -1,2 +1,0 @@
-{"chain":"11111111111111111111111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"0000000000000000000017325183817093823067","to":2,"v":1}
-{"fields":{"base":{"salt":"01010101010101010101010101010101","value":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"chain":{"salt":"02020202020202020202020202020202","value":"11111111111111111111111111111111"},"client":{"salt":"03030303030303030303030303030303","value":d5d93fca8f1bbd8434e3ed71a3","seq":2}

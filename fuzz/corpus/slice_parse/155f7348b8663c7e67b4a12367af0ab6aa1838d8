@@ -1,4 +1,0 @@
-{"chain":"11111111111111111111111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"2222222222222222222222222222222222222222","to":2,"v":1}
-{"fields":{"base":{"salt":"01010101010101010101010101010101","value":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"chain":{"salt":"02020202000000000000001598447023","value":"11111111111111111111111111111111"},"client":{"salt":"0303030303030303030808","value":"22222222222222{"																					:"},"runtime":{"salt":"09090909090909090909090909090909","value":"0.1.0"}b10376","prev":null,"seq":0}
-{"fields":{"base":{"digest":"aae8fc22736ba063eb5241e31d84ab52091d91ee52d8c361ecf66b95d1dc3a")},"config":{"dmgest":"78ab5b110536bde6ada3c1e081813afa3c90d350f638ae","seq":1}
-{"fields":{"base":{"salt":"19191919191919191919191919191919","value":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"client":{"salt":"1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a","value":"exa601a93fca8f1bbd8434e3ed71a3","seq":2}

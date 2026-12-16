@@ -1,2 +1,0 @@
-{"chain":"11111111111111111911111111111111","config":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","from":0,"root":"2222222222222222222222222222222222222222","to":2,"v":1}
-{"fields":{"base":{"salt":"01010101010101010101010100404040404040404040JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ60606","value":555575555555555555555","path":"src/lib.rs"}},"time":{"digest":"633d0331d421+41e74f51e7f1d6ebaa5a55e6cac":2}
