@@ -54,8 +54,43 @@ fn run_with(project: &Project, settings: &Settings) -> Result<Verified, VerifyEr
         session: Some("a".repeat(32)),
         client: Some("test-host".to_string()),
         cancel: &crate::cancel::Cancel::new(),
+        progress: &crate::progress::Progress::none(),
     };
     verify(&worktree, settings, lookup)
+}
+
+#[test]
+fn each_command_reports_its_start_in_order() {
+    let project = trusted(&[("lint", "true"), ("test", "true")]);
+    let store = project.store();
+    let record = project.record();
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = std::sync::Arc::clone(&seen);
+    let progress =
+        crate::progress::Progress::new(move |stage| sink.lock().unwrap().push(stage.to_string()));
+    let worktree = Worktree {
+        root: project.root(),
+        fs: &project.fs,
+        store: &store,
+        record: &record,
+        git: hermetic_git,
+        session: None,
+        client: None,
+        cancel: &crate::cancel::Cancel::new(),
+        progress: &progress,
+    };
+    assert!(
+        verify(&worktree, &project.settings(), lookup)
+            .unwrap()
+            .passed()
+    );
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            "running `lint`, verify command 1 of 2, with 1 left after it",
+            "running `test`, verify command 2 of 2, with 0 left after it",
+        ]
+    );
 }
 
 #[test]
@@ -239,6 +274,7 @@ fn only_the_first_receipt_carries_the_queue_wait() {
         &project.fs,
         Duration::from_secs(5),
         &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
     )
     .unwrap();
     let queue = project.root().join(crate::gate_queue::QUEUE_DIR);
@@ -293,6 +329,7 @@ fn a_run_that_waits_past_the_queue_limit_gives_up_and_records_nothing() {
         &project.fs,
         Duration::from_secs(5),
         &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
     )
     .unwrap();
     let error = run(&project).unwrap_err();
@@ -354,6 +391,7 @@ fn proof_of_trust_for_other_commands_is_refused() {
         session: None,
         client: None,
         cancel: &crate::cancel::Cancel::new(),
+        progress: &crate::progress::Progress::none(),
     };
     let error = run_trusted(&worktree, &project.settings(), &proof, lookup).unwrap_err();
     assert!(matches!(error, VerifyError::Mismatch), "{error:?}");
@@ -391,6 +429,7 @@ fn a_cancelled_run_records_nothing() {
         session: None,
         client: None,
         cancel: &cancel,
+        progress: &crate::progress::Progress::none(),
     };
     let error = verify(&worktree, &project.settings(), lookup).unwrap_err();
     canceller.join().unwrap();

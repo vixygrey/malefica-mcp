@@ -31,6 +31,7 @@ use crate::gate_diagnostics::{DiagnosticExcerpt, diagnostic_excerpt};
 use crate::gate_queue::{QueueError, wait_turn};
 use crate::gate_run::{WatchError, Watched, Worktree, watch};
 use crate::gate_runner::{self, GateCommand, RunError};
+use crate::progress::Stage;
 use crate::record_entry::{
     Body, Check, GateExpectation, GateReceipt, GateStatus, MarkerCount, RecordEntry, RedSelector,
 };
@@ -314,7 +315,12 @@ pub fn tdd_step<G: Fn() -> Command + Copy>(
     };
     let selector = TestSelector::validate(worktree.root, request.test_file, request.test_name)?;
     let command = selector.render(settings.gates.test().template())?;
-    let turn = wait_turn(worktree.fs, settings.gates.max_wait(), worktree.cancel)?;
+    let turn = wait_turn(
+        worktree.fs,
+        settings.gates.max_wait(),
+        worktree.cancel,
+        worktree.progress,
+    )?;
     let context = trust::context(
         settings,
         Some(trusted.digest()),
@@ -360,6 +366,7 @@ pub fn tdd_step<G: Fn() -> Command + Copy>(
 
     let environment = settings.gates.environment().select(lookup);
     let (observation, watched) = watch(worktree.root, worktree.git, || {
+        worktree.progress.report(&Stage::Test);
         gate_runner::run(&GateCommand {
             command: &command,
             working_dir: worktree.root,

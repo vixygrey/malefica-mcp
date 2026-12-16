@@ -12,6 +12,7 @@ use malefica::base_config::{Pending, Settings, load};
 use malefica::base_ref::current_base;
 use malefica::cancel::Cancel;
 use malefica::fs_boundary::RepositoryFs;
+use malefica::progress::Progress;
 use malefica::record_store::Record;
 use malefica::record_view::{self, Query};
 use malefica::repository_state::RepositoryStore;
@@ -87,6 +88,7 @@ pub fn tdd_cycle(place: &Place, caller: &Caller, input: &TddCycleInput, cancel: 
         session: Some(caller.session.clone()),
         client: caller.client.clone(),
         cancel,
+        progress: &Progress::none(),
     };
     let request = Request {
         step: input.step.into(),
@@ -145,6 +147,7 @@ pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel) -> Reply {
         session: Some(caller.session.clone()),
         client: caller.client.clone(),
         cancel,
+        progress: &Progress::none(),
     };
     match verify(&worktree, &settings, |name| std::env::var_os(name)) {
         Ok(verified) => {

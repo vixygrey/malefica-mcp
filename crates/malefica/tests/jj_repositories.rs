@@ -144,6 +144,7 @@ impl Repo {
             session: None,
             client: None,
             cancel: &malefica::cancel::Cancel::new(),
+            progress: &malefica::progress::Progress::none(),
         };
         assert!(
             verify(&worktree, &Self::settings(root), lookup)
@@ -222,12 +223,14 @@ fn each_jj_workspace_is_a_worktree_sharing_trust_and_the_base() {
         &main_fs,
         Duration::from_secs(5),
         &malefica::cancel::Cancel::new(),
+        &malefica::progress::Progress::none(),
     )
     .unwrap();
     let turn = wait_turn(
         &second_fs,
         Duration::from_millis(200),
         &malefica::cancel::Cancel::new(),
+        &malefica::progress::Progress::none(),
     )
     .unwrap();
     assert!(turn.waited_ms() < 200);

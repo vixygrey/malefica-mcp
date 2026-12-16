@@ -70,6 +70,7 @@ fn open(project: &Project, key: &str, files: &[&str]) {
         session: None,
         client: None,
         cancel: &crate::cancel::Cancel::new(),
+        progress: &crate::progress::Progress::none(),
     };
     let files: Vec<String> = files.iter().map(ToString::to_string).collect();
     let request = Request {

@@ -202,6 +202,7 @@ fn exercise(case: &Case) {
         session: None,
         client: None,
         cancel: &malefica::cancel::Cancel::new(),
+        progress: &malefica::progress::Progress::none(),
     };
     let lookup = |name: &str| std::env::var_os(name);
 

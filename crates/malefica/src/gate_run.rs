@@ -14,6 +14,7 @@ use thiserror::Error;
 use crate::cancel::Cancel;
 use crate::committed_config::{ConfigReadError, head_commit};
 use crate::fs_boundary::RepositoryFs;
+use crate::progress::Progress;
 use crate::record_entry::{ObjectId, TestedFile};
 use crate::record_store::Record;
 use crate::repository_state::RepositoryStore;
@@ -37,6 +38,8 @@ pub struct Worktree<'a, G: Fn() -> Command> {
     pub client: Option<String>,
     /// Raised to stop the run while it waits for its turn or its command runs.
     pub cancel: &'a Cancel,
+    /// Where the run reports its stages.
+    pub progress: &'a Progress,
 }
 
 /// The content a run saw.

@@ -268,7 +268,13 @@ fn open_cycles_and_queued_runs_are_counted() {
     let record = project.record();
     record.append(&context(), &red("one")).unwrap();
     record.append(&context(), &red("two")).unwrap();
-    let _turn = wait_turn(&project.fs, Duration::from_secs(5), &Cancel::new()).unwrap();
+    let _turn = wait_turn(
+        &project.fs,
+        Duration::from_secs(5),
+        &Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     let status = read(&project);
     let keys: Vec<&str> = status
         .open_cycles

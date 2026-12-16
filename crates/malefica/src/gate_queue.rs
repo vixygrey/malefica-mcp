@@ -27,6 +27,7 @@ use thiserror::Error;
 
 use crate::cancel::Cancel;
 use crate::fs_boundary::{FileLock, FsError, LockError, RepositoryFs};
+use crate::progress::{Progress, Stage};
 
 /// The queue's directory.
 pub const QUEUE_DIR: &str = ".malefica/runtime/queue";
@@ -98,6 +99,7 @@ pub fn wait_turn(
     fs: &RepositoryFs,
     max_wait: Duration,
     cancel: &Cancel,
+    progress: &Progress,
 ) -> Result<GateTurn, QueueError> {
     let started = Instant::now();
     fs.create_dir_all(Path::new(QUEUE_DIR))?;
@@ -113,8 +115,13 @@ pub fn wait_turn(
         // The number is higher than every ticket held, so nothing else holds it.
         (number, fs.lock(&ticket_path(number), Duration::ZERO)?)
     };
+    let mut reported = 0;
     loop {
         let ahead = held_tickets(fs, Some(number))?.len();
+        if ahead != reported && ahead > 0 {
+            progress.report(&Stage::Queued { ahead });
+            reported = ahead;
+        }
         if ahead == 0 {
             return Ok(GateTurn {
                 waited: started.elapsed(),

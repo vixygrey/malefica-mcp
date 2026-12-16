@@ -26,7 +26,13 @@ fn tickets(dir: &Path) -> Vec<String> {
 #[test]
 fn an_empty_queue_gives_the_turn_at_once() {
     let (dir, fs) = worktree();
-    let turn = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let turn = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     assert!(turn.waited_ms() < 1000);
     assert_eq!(tickets(dir.path()), ["00000000000000000000.ticket"]);
 }
@@ -34,12 +40,23 @@ fn an_empty_queue_gives_the_turn_at_once() {
 #[test]
 fn a_second_run_waits_until_the_first_ends_and_records_the_wait() {
     let (dir, fs) = worktree();
-    let first = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let first = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     let root = dir.path().to_path_buf();
     let second = thread::spawn(move || {
         let fs = RepositoryFs::open(&root).unwrap();
-        wait_turn(&fs, Duration::from_secs(10), &crate::cancel::Cancel::new())
-            .map(|turn| turn.waited_ms())
+        wait_turn(
+            &fs,
+            Duration::from_secs(10),
+            &crate::cancel::Cancel::new(),
+            &crate::progress::Progress::none(),
+        )
+        .map(|turn| turn.waited_ms())
     });
     thread::sleep(Duration::from_millis(300));
     drop(first);
@@ -47,14 +64,63 @@ fn a_second_run_waits_until_the_first_ends_and_records_the_wait() {
     assert!(waited >= 250, "waited {waited} ms");
 }
 
+/// A progress that keeps every stage it is given, as text.
+fn recording() -> (crate::progress::Progress, Arc<Mutex<Vec<String>>>) {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&seen);
+    let progress =
+        crate::progress::Progress::new(move |stage| sink.lock().unwrap().push(stage.to_string()));
+    (progress, seen)
+}
+
+#[test]
+fn a_waiting_run_reports_how_many_runs_are_ahead_and_a_free_turn_reports_nothing() {
+    let (dir, fs) = worktree();
+    let (progress, seen) = recording();
+    let first = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &progress,
+    )
+    .unwrap();
+    assert!(seen.lock().unwrap().is_empty());
+    let root = dir.path().to_path_buf();
+    let waiter_progress = progress.clone();
+    let second = thread::spawn(move || {
+        let fs = RepositoryFs::open(&root).unwrap();
+        wait_turn(
+            &fs,
+            Duration::from_secs(10),
+            &crate::cancel::Cancel::new(),
+            &waiter_progress,
+        )
+        .map(|turn| turn.waited_ms())
+    });
+    thread::sleep(Duration::from_millis(300));
+    drop(first);
+    second.join().unwrap().unwrap();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        ["waiting for 1 other run in this worktree to finish"]
+    );
+}
+
 #[test]
 fn a_run_that_waits_too_long_gives_up_and_leaves_no_ticket() {
     let (dir, fs) = worktree();
-    let _first = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let _first = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     let error = wait_turn(
         &fs,
         Duration::from_millis(150),
         &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
     )
     .unwrap_err();
     let QueueError::Busy { waited, ahead } = &error else {
@@ -73,7 +139,13 @@ fn a_run_that_waits_too_long_gives_up_and_leaves_no_ticket() {
 #[test]
 fn runs_take_their_turns_in_arrival_order() {
     let (dir, fs) = worktree();
-    let first = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let first = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     let order = Arc::new(Mutex::new(Vec::new()));
     let mut waiters = Vec::new();
     for index in 0..5 {
@@ -86,7 +158,12 @@ fn runs_take_their_turns_in_arrival_order() {
             // Take a ticket, then tell the test this run has arrived, once the queue
             // holds its ticket: the first run's, the earlier waiters', and this one.
             let waiting = thread::spawn(move || {
-                wait_turn(&fs, Duration::from_secs(30), &crate::cancel::Cancel::new())
+                wait_turn(
+                    &fs,
+                    Duration::from_secs(30),
+                    &crate::cancel::Cancel::new(),
+                    &crate::progress::Progress::none(),
+                )
             });
             while tickets(&root).len() < index + 2 {
                 thread::sleep(Duration::from_millis(5));
@@ -119,9 +196,13 @@ fn at_most_one_run_holds_a_turn_at_a_time() {
             thread::spawn(move || {
                 let fs = RepositoryFs::open(&root).unwrap();
                 for _ in 0..3 {
-                    let turn =
-                        wait_turn(&fs, Duration::from_secs(30), &crate::cancel::Cancel::new())
-                            .unwrap();
+                    let turn = wait_turn(
+                        &fs,
+                        Duration::from_secs(30),
+                        &crate::cancel::Cancel::new(),
+                        &crate::progress::Progress::none(),
+                    )
+                    .unwrap();
                     let now = {
                         let mut running = running.lock().unwrap();
                         *running += 1;
@@ -149,7 +230,13 @@ fn an_abandoned_ticket_does_not_block_and_is_removed() {
     fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();
     // A run that died left its ticket behind, unlocked.
     std::fs::write(dir.path().join(ticket_path(7)), b"").unwrap();
-    let turn = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let turn = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     assert!(turn.waited_ms() < 1000);
     assert_eq!(tickets(dir.path()), ["00000000000000000000.ticket"]);
 }
@@ -162,8 +249,13 @@ fn numbers_follow_the_highest_ticket_still_held() {
     let root = dir.path().to_path_buf();
     let waiter = thread::spawn(move || {
         let fs = RepositoryFs::open(&root).unwrap();
-        wait_turn(&fs, Duration::from_secs(10), &crate::cancel::Cancel::new())
-            .map(|turn| turn.waited_ms())
+        wait_turn(
+            &fs,
+            Duration::from_secs(10),
+            &crate::cancel::Cancel::new(),
+            &crate::progress::Progress::none(),
+        )
+        .map(|turn| turn.waited_ms())
     });
     thread::sleep(Duration::from_millis(200));
     assert_eq!(
@@ -210,7 +302,13 @@ fn other_files_in_the_queue_are_left_alone() {
     for name in ["notes.txt", "1.ticket", "0000000000000000000x.ticket"] {
         std::fs::write(dir.path().join(QUEUE_DIR).join(name), b"").unwrap();
     }
-    wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     assert!(dir.path().join(QUEUE_DIR).join("notes.txt").exists());
     assert!(dir.path().join(QUEUE_DIR).join("1.ticket").exists());
 }
@@ -220,7 +318,13 @@ fn the_largest_ticket_number_cannot_be_followed() {
     let (_dir, fs) = worktree();
     fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();
     let _held = fs.lock(&ticket_path(u64::MAX), Duration::ZERO).unwrap();
-    let error = wait_turn(&fs, Duration::from_secs(1), &crate::cancel::Cancel::new()).unwrap_err();
+    let error = wait_turn(
+        &fs,
+        Duration::from_secs(1),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap_err();
     assert!(
         matches!(error, QueueError::Exhausted { number: u64::MAX }),
         "{error:?}"
@@ -236,7 +340,13 @@ fn a_ticket_that_is_a_link_is_refused() {
     let (dir, fs) = worktree();
     fs.create_dir_all(Path::new(QUEUE_DIR)).unwrap();
     std::os::unix::fs::symlink("/etc/hosts", dir.path().join(ticket_path(3))).unwrap();
-    let error = wait_turn(&fs, Duration::from_secs(1), &crate::cancel::Cancel::new()).unwrap_err();
+    let error = wait_turn(
+        &fs,
+        Duration::from_secs(1),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap_err();
     assert!(matches!(error, QueueError::Fs(_)), "{error:?}");
 }
 
@@ -272,14 +382,26 @@ fn ticket_names_hold_exactly_twenty_digits() {
 #[test]
 fn a_run_cancelled_while_it_waits_gives_up_its_ticket() {
     let (dir, fs) = worktree();
-    let _first = wait_turn(&fs, Duration::from_secs(5), &crate::cancel::Cancel::new()).unwrap();
+    let _first = wait_turn(
+        &fs,
+        Duration::from_secs(5),
+        &crate::cancel::Cancel::new(),
+        &crate::progress::Progress::none(),
+    )
+    .unwrap();
     let cancel = crate::cancel::Cancel::new();
     let signal = cancel.clone();
     let canceller = thread::spawn(move || {
         thread::sleep(Duration::from_millis(150));
         signal.cancel();
     });
-    let error = wait_turn(&fs, Duration::from_secs(30), &cancel).unwrap_err();
+    let error = wait_turn(
+        &fs,
+        Duration::from_secs(30),
+        &cancel,
+        &crate::progress::Progress::none(),
+    )
+    .unwrap_err();
     canceller.join().unwrap();
     assert!(matches!(error, QueueError::Cancelled), "{error:?}");
     assert!(error.to_string().contains("nothing ran"), "{error}");

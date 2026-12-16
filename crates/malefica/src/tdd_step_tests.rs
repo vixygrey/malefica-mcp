@@ -78,6 +78,7 @@ fn run(project: &Project, request: &Request<'_>) -> Result<Stepped, StepError> {
         session: Some("s".repeat(32)),
         client: Some("test-host".to_string()),
         cancel: &crate::cancel::Cancel::new(),
+        progress: &crate::progress::Progress::none(),
     };
     tdd_step(&worktree, &project.settings(), request, lookup)
 }
@@ -88,6 +89,31 @@ fn files() -> Vec<String> {
 
 fn state(project: &Project) -> Option<CycleState> {
     cycle_state(&project.record().read().unwrap(), "invoice")
+}
+
+#[test]
+fn a_step_reports_when_its_test_command_starts() {
+    let project = project();
+    let store = project.store();
+    let record = project.record();
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = std::sync::Arc::clone(&seen);
+    let progress =
+        crate::progress::Progress::new(move |stage| sink.lock().unwrap().push(stage.to_string()));
+    let worktree = Worktree {
+        root: project.root(),
+        fs: &project.fs,
+        store: &store,
+        record: &record,
+        git: hermetic_git,
+        session: None,
+        client: None,
+        cancel: &crate::cancel::Cancel::new(),
+        progress: &progress,
+    };
+    let files = files();
+    tdd_step(&worktree, &project.settings(), &red(&files), lookup).unwrap();
+    assert_eq!(*seen.lock().unwrap(), ["running the test command"]);
 }
 
 #[test]
@@ -432,6 +458,7 @@ fn two_servers_run_cycles_for_different_keys_in_one_worktree() {
                 session: Some(format!("{key:0>32}")),
                 client: None,
                 cancel: &crate::cancel::Cancel::new(),
+                progress: &crate::progress::Progress::none(),
             };
             let files = vec![code.to_string()];
             let red = Request {

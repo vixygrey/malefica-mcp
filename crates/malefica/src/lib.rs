@@ -24,6 +24,7 @@ pub mod gate_queue;
 pub mod gate_run;
 pub mod gate_runner;
 pub mod gates_config;
+pub mod progress;
 pub mod record_entry;
 pub mod record_hash;
 pub mod record_query;

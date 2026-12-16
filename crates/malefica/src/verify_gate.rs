@@ -28,6 +28,7 @@ use crate::gate_diagnostics::{DiagnosticExcerpt, diagnostic_excerpt};
 use crate::gate_queue::{QueueError, wait_turn};
 use crate::gate_run::{WatchError, Watched, watch};
 use crate::gate_runner::{self, GateCommand, RunError};
+use crate::progress::Stage;
 use crate::record_entry::{Body, GateExpectation, GateReceipt, GateStatus};
 use crate::record_hash::Link;
 use crate::record_store::RecordError;
@@ -195,12 +196,23 @@ fn run_trusted<G: Fn() -> Command + Copy>(
     }
     let gates = &settings.gates;
     let environment = gates.environment().select(lookup);
-    let turn = wait_turn(worktree.fs, gates.max_wait(), worktree.cancel)?;
+    let turn = wait_turn(
+        worktree.fs,
+        gates.max_wait(),
+        worktree.cancel,
+        worktree.progress,
+    )?;
 
     let ((receipts, failures), watched) = watch(worktree.root, worktree.git, || {
         let mut receipts = Vec::new();
         let mut failures = Vec::new();
+        let total = gates.verify().len();
         for (index, command) in gates.verify().iter().enumerate() {
+            worktree.progress.report(&Stage::Verify {
+                name: command.name(),
+                number: index + 1,
+                total,
+            });
             let observation = gate_runner::run(&GateCommand {
                 command: command.run(),
                 working_dir: worktree.root,
