@@ -2,7 +2,7 @@
 use tempfile::TempDir;
 
 use super::*;
-use crate::test_git::{committed_repo, git, git_output, hermetic_git, write};
+use crate::test_git::{committed_repo, git, git_output, hermetic_git, script_git, write};
 
 fn head(seq: u64) -> Head {
     Head {
@@ -136,11 +136,9 @@ fn git_failures_are_errors() {
     ] {
         let path = repo.path().join("fake-git");
         std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
-        std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
         assert!(
             matches!(
-                heads_in_history(repo.path(), || Command::new(&path)),
+                heads_in_history(repo.path(), script_git(&path)),
                 Err(TrailerError::Git { .. })
             ),
             "{script}"

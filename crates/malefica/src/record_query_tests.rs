@@ -5,7 +5,7 @@ use std::convert::Infallible;
 use super::*;
 use crate::record_entry::{Context, GateExpectation, GateReceipt, Stamp};
 use crate::record_hash::Sha256Digest;
-use crate::test_git::{committed_repo, git, git_output, hermetic_git, write};
+use crate::test_git::{committed_repo, git, git_output, hermetic_git, script_git, write};
 
 /// A distinct object ID for each letter.
 fn id(letter: char) -> ObjectId {
@@ -410,11 +410,9 @@ fn tree_id_failures_are_errors() {
     ] {
         let script = repo.path().join("fake-git");
         std::fs::write(&script, format!("#!/bin/sh\n{output}\n")).unwrap();
-        std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .unwrap();
         assert!(
             matches!(
-                tree_ids(repo.path(), &unknown, &wanted, || Command::new(&script)),
+                tree_ids(repo.path(), &unknown, &wanted, script_git(&script)),
                 Err(ContentError::Git { .. })
             ),
             "{output}"

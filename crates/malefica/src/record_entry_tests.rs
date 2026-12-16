@@ -6,7 +6,7 @@ use tempfile::TempDir;
 
 use super::*;
 use crate::record_hash::{Salt, SealError};
-use crate::test_git::{committed_repo, git, git_output, hermetic_git, write};
+use crate::test_git::{committed_repo, git, git_output, hermetic_git, script_git, write};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const BLOB: &str = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
@@ -432,9 +432,8 @@ fn git_failures_are_errors_not_a_missing_root() {
         "#!/bin/sh\ncase \"$1\" in rev-parse) exit 0;; *) exit 0;; esac\n",
     )
     .unwrap();
-    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     assert!(matches!(
-        root_commit(repo.path(), || Command::new(&script)),
+        root_commit(repo.path(), script_git(&script)),
         Err(RootCommitError::Git { .. })
     ));
     let failing = repo.path().join("failing-git");
@@ -443,13 +442,8 @@ fn git_failures_are_errors_not_a_missing_root() {
         "#!/bin/sh\ncase \"$1\" in rev-parse) exit 0;; *) echo broken >&2; exit 1;; esac\n",
     )
     .unwrap();
-    std::fs::set_permissions(
-        &failing,
-        std::os::unix::fs::PermissionsExt::from_mode(0o755),
-    )
-    .unwrap();
     assert!(matches!(
-        root_commit(repo.path(), || Command::new(&failing)),
+        root_commit(repo.path(), script_git(&failing)),
         Err(RootCommitError::Git { .. })
     ));
 }

@@ -57,3 +57,16 @@ pub fn committed_repo(files: &[(&str, &str)]) -> TempDir {
     git(repo.path(), &["commit", "-q", "-m", "chore: fixture"]);
     repo
 }
+
+/// A `git` that is the shell script at `script`, run as `/bin/sh <script> <args>`.
+///
+/// The script is only read, never executed itself: on Linux, executing a file fails
+/// with "Text file busy" while any process holds it open for writing, which a test
+/// thread forking at the moment the script is written can (#115).
+pub fn script_git(script: &Path) -> impl Fn() -> Command + Copy + '_ {
+    move || {
+        let mut command = Command::new("/bin/sh");
+        command.arg(script);
+        command
+    }
+}

@@ -5,7 +5,7 @@ use std::os::unix::fs::symlink;
 use tempfile::TempDir;
 
 use super::*;
-use crate::test_git::{committed_repo, git, git_output, hermetic_git, write};
+use crate::test_git::{committed_repo, git, git_output, hermetic_git, script_git, write};
 
 fn content(root: &Path) -> Vec<TestedFile> {
     tested_content(root, hermetic_git).unwrap()
@@ -238,9 +238,8 @@ fn a_git_that_prints_garbage_is_an_error() {
     let repo = committed_repo(&[("a.rs", "fn a() {}\n")]);
     let script = repo.path().join("fake-git");
     std::fs::write(&script, "#!/bin/sh\necho not-an-id\n").unwrap();
-    std::fs::set_permissions(&script, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
     assert!(matches!(
-        tested_content(repo.path(), || Command::new(&script)),
+        tested_content(repo.path(), script_git(&script)),
         Err(ContentError::Git { .. })
     ));
 }
