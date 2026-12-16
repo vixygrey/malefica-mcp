@@ -2,7 +2,7 @@
 
 # ADR-0009: The pull request check's result is a signed in-toto statement, and phase 2 signs a chain head at every slice
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0018](0018-judge-what-the-pull-request-changed.md): the final-code properties cover the files the pull request changed.
 **Refs:** [ADR-0001](0001-verification-and-provenance-layer.md), [ADR-0002](0002-evidence-record.md), [ADR-0003](0003-evidence-slices.md), [ADR-0004](0004-project-trust.md), [ADR-0005](0005-identity.md), [ADR-0007](0007-gates-configuration.md), [ADR-0008](0008-branch-protection.md)
 
 ## Context
