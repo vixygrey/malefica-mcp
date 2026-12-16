@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Malefica rules.toml, version 1",
+  "description": "What evidence slices disclose, whether commits carry the record's head, who may sign settings commits, and the issue reference check. docs/rules-format.md specifies the file; Malefica also checks the rules this schema cannot express, and accepts nothing this schema rejects.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": {
+      "description": "The schema version.",
+      "const": 1
+    },
+    "evidence": {
+      "description": "What each commit's evidence slice shows.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "share": {
+          "description": "Whether commits carry slices of the record. Default \"commit\".",
+          "enum": ["commit", "none"]
+        },
+        "time": {
+          "description": "How much of each disclosed entry's time a slice shows. Default \"date\".",
+          "enum": ["date", "full", "none"]
+        },
+        "refusals": {
+          "description": "What a slice shows of a refusal. Default \"reasons\".",
+          "enum": ["reasons", "check-only"]
+        },
+        "commit_trailer": {
+          "description": "Whether commits carry a Malefica-Record trailer, and the pull request check asks for trailers. Default true.",
+          "type": "boolean"
+        }
+      }
+    },
+    "settings": {
+      "description": "How settings changes are protected.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signed_by": {
+          "description": "The allowed-signers file every settings commit must be signed against, under .malefica/config/. Malefica also checks that the file exists at the same commit and that the path has no empty, \".\", or \"..\" segment. Leave it out for no signing requirement.",
+          "type": "string",
+          "pattern": "^\\.malefica/config/[^\\\\\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "not": {
+            "enum": [".malefica/config/gates.toml", ".malefica/config/rules.toml"]
+          }
+        }
+      }
+    },
+    "commits": {
+      "description": "The issue reference check.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_reference": {
+          "description": "Whether every commit message must name an issue or ticket. Default false.",
+          "type": "boolean"
+        },
+        "reference_pattern": {
+          "description": "A regular expression, in the syntax of Rust's regex crate, for an issue or ticket reference. Malefica also checks that it compiles and that it cannot match zero characters. Default \"#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+\".",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        }
+      }
+    }
+  }
+}

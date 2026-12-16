@@ -34,6 +34,7 @@ pub mod record_verify;
 pub mod record_view;
 pub mod regex_util;
 pub mod repository_state;
+pub mod rules_config;
 pub mod state_dir;
 pub mod status;
 pub mod task_record;

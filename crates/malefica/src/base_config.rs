@@ -19,6 +19,7 @@ use thiserror::Error;
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, head_commit, read_at};
 use crate::gates_config::{GATES_FILE, GatesConfig, GatesError, parse};
 use crate::record_entry::ObjectId;
+use crate::rules_config::{RULES_FILE, RulesConfig, RulesError, parse as parse_rules};
 
 /// Where the settings come from, as the developer chose (ADR-0012, sections 2 and 3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +63,8 @@ pub struct Settings {
     pub config: CommittedConfig,
     /// The checked `gates.toml`.
     pub gates: GatesConfig,
+    /// The checked `rules.toml`, or every default when the commit has none.
+    pub rules: RulesConfig,
     /// Whether `HEAD` holds settings that are not applied.
     pub pending: Pending,
 }
@@ -103,6 +106,17 @@ pub enum SettingsError {
         #[source]
         source: GatesError,
     },
+    #[error(
+        "{CONFIG_DIR}/{source}. It was read from `{base}` (commit {commit}); {}",
+        fix_advice(*no_base)
+    )]
+    InvalidRules {
+        base: String,
+        commit: String,
+        no_base: bool,
+        #[source]
+        source: RulesError,
+    },
     #[error("{0}")]
     Read(#[from] ConfigReadError),
 }
@@ -128,7 +142,8 @@ fn fix_advice(no_base: bool) -> &'static str {
 /// # Errors
 ///
 /// Returns [`SettingsError`] when there is nothing to read, when the base has no
-/// settings or no `gates.toml`, when `gates.toml` is invalid, or when git fails. In
+/// settings or no `gates.toml`, when `gates.toml` or `rules.toml` is invalid, or when
+/// git fails. In
 /// every case nothing may run, because Malefica has no rules to run it by.
 pub fn load(
     repo_root: &Path,
@@ -157,11 +172,24 @@ pub fn load(
         });
     };
     let gates = parse(bytes).map_err(|source| SettingsError::Invalid {
-        base: label,
+        base: label.clone(),
         commit: config.commit.clone(),
         no_base,
         source,
     })?;
+    let rules = match config.files.get(RULES_FILE) {
+        None => RulesConfig::default(),
+        Some(bytes) => {
+            parse_rules(bytes, |path| config.files.contains_key(path)).map_err(|source| {
+                SettingsError::InvalidRules {
+                    base: label,
+                    commit: config.commit.clone(),
+                    no_base,
+                    source,
+                }
+            })?
+        }
+    };
     let pending = if no_base {
         Pending::None
     } else {
@@ -181,6 +209,7 @@ pub fn load(
         base,
         config,
         gates,
+        rules,
         pending,
     })
 }

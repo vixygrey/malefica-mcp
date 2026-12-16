@@ -5,6 +5,7 @@ use std::process::Command;
 use tempfile::TempDir;
 
 use super::*;
+use crate::rules_config::RulesConfig;
 use crate::test_git::{committed_repo, git, git_output, hermetic_git, write};
 
 const GATES: &str = "version = 1\n[[verify.command]]\nname = \"test\"\nrun = \"cargo test\"\n[test]\ntemplate = \"cargo test {name}\"\n";
@@ -39,6 +40,115 @@ fn settings_come_from_the_base_and_name_it() {
     assert_eq!(settings.config.commit, commit);
     assert_eq!(settings.gates.verify()[0].run(), "cargo test");
     assert_eq!(settings.pending, Pending::None);
+}
+
+#[test]
+fn without_rules_toml_every_rule_is_the_default() {
+    let repo = committed_repo(&[(".malefica/config/gates.toml", GATES)]);
+    let root = repo.path();
+    let settings = load(root, base(&head(root)), hermetic_git).unwrap();
+    assert_eq!(settings.rules, RulesConfig::default());
+}
+
+#[test]
+fn rules_come_from_the_base_and_head_changes_are_pending() {
+    let repo = committed_repo(&[
+        (".malefica/config/gates.toml", GATES),
+        (
+            ".malefica/config/rules.toml",
+            "version = 1\n[evidence]\ntime = \"full\"\n",
+        ),
+        (
+            ".malefica/config/keys/allowed_signers",
+            "t@e.st ssh-ed25519 AAAA\n",
+        ),
+    ]);
+    let root = repo.path();
+    let base_commit = head(root);
+    write(
+        root,
+        ".malefica/config/rules.toml",
+        "version = 1\n[evidence]\nshare = \"none\"\n",
+    );
+    commit_all(root, "chore: stop sharing");
+    let settings = load(root, base(&base_commit), hermetic_git).unwrap();
+    assert_eq!(
+        settings.rules.evidence().time,
+        crate::rules_config::Time::Full
+    );
+    assert_eq!(
+        settings.rules.evidence().share,
+        crate::rules_config::Share::Commit
+    );
+    assert_eq!(settings.pending, Pending::Differs);
+}
+
+#[test]
+fn the_signers_file_must_be_committed_with_the_rules() {
+    let rules = "version = 1\n[settings]\nsigned_by = \".malefica/config/keys/allowed_signers\"\n";
+    let repo = committed_repo(&[
+        (".malefica/config/gates.toml", GATES),
+        (".malefica/config/rules.toml", rules),
+    ]);
+    let root = repo.path();
+    let error = load(root, base(&head(root)), hermetic_git).unwrap_err();
+    assert!(
+        matches!(error, SettingsError::InvalidRules { .. }),
+        "{error:?}"
+    );
+    // The file in the working tree does not count: only the commit does.
+    write(
+        root,
+        ".malefica/config/keys/allowed_signers",
+        "t@e.st ssh-ed25519 AAAA\n",
+    );
+    let error = load(root, base(&head(root)), hermetic_git).unwrap_err();
+    let message = error.to_string();
+    assert!(
+        message.contains(
+            "names .malefica/config/keys/allowed_signers, which is not a file at the same commit"
+        ),
+        "{message}"
+    );
+    assert!(
+        message.contains("It was read from `origin/main`"),
+        "{message}"
+    );
+    commit_all(root, "chore: add the signers");
+    let settings = load(root, base(&head(root)), hermetic_git).unwrap();
+    assert_eq!(
+        settings.rules.signed_by(),
+        Some(".malefica/config/keys/allowed_signers")
+    );
+}
+
+#[test]
+fn invalid_rules_say_where_they_were_read_and_who_fixes_them() {
+    let repo = committed_repo(&[
+        (".malefica/config/gates.toml", GATES),
+        (
+            ".malefica/config/rules.toml",
+            "version = 1\n[evidence]\nshare = \"all\"\n",
+        ),
+    ]);
+    let root = repo.path();
+    let commit = head(root);
+    let message = load(root, base(&commit), hermetic_git)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        message.starts_with(".malefica/config/rules.toml has 1 problem(s), so Malefica applies none of it: `evidence.share` is \"all\""),
+        "{message}"
+    );
+    assert!(message.contains(&format!("(commit {commit})")), "{message}");
+    assert!(
+        message.ends_with("local changes to it are not applied until they merge"),
+        "{message}"
+    );
+    let no_base = load(root, Base::NoBase, hermetic_git)
+        .unwrap_err()
+        .to_string();
+    assert!(no_base.ends_with("fix it and commit the fix"), "{no_base}");
 }
 
 #[test]

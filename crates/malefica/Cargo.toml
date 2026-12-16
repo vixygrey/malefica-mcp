@@ -12,6 +12,7 @@ publish = false
 getrandom = { workspace = true }
 jiff = { workspace = true }
 regex = { workspace = true }
+regex-syntax = { workspace = true }
 rustix = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

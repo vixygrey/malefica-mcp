@@ -765,6 +765,7 @@ dependencies = [
  "jsonschema",
  "proptest",
  "regex",
+ "regex-syntax",
  "rustix",
  "serde",
  "serde_json",
