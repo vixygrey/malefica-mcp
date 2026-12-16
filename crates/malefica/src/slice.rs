@@ -232,6 +232,64 @@ pub fn published_paths(
     Ok(paths)
 }
 
+/// The `head` commits of the runs in `record` that are `tip` or its ancestors, as
+/// git decides, so a slice committed on top of `tip` discloses them (ADR-0019). There
+/// are none when `tip` is `None`, before the first commit. A `head` the repository no
+/// longer holds is not in the history.
+///
+/// # Errors
+///
+/// Returns [`SliceError::Git`] when git cannot answer.
+pub fn history_heads(
+    repo_root: &Path,
+    tip: Option<&ObjectId>,
+    record: &[(Entry, RecordEntry)],
+    git: impl Fn() -> Command,
+) -> Result<BTreeSet<ObjectId>, SliceError> {
+    let Some(tip) = tip else {
+        return Ok(BTreeSet::new());
+    };
+    let heads: BTreeSet<&ObjectId> = record
+        .iter()
+        .filter_map(|(_, entry)| match &entry.body {
+            Body::TddStep { head, .. } | Body::VerifyGate { head, .. } => head.as_ref(),
+            _ => None,
+        })
+        .collect();
+    let mut found = BTreeSet::new();
+    for head in heads {
+        let ask = |args: &[&str]| {
+            git()
+                .args(args)
+                .current_dir(repo_root)
+                .output()
+                .map_err(|error| SliceError::Git {
+                    args: args.join(" "),
+                    detail: error.to_string(),
+                })
+        };
+        let spec = format!("{head}^{{commit}}");
+        if !ask(&["cat-file", "-e", &spec])?.status.success() {
+            continue;
+        }
+        let args = ["merge-base", "--is-ancestor", head.as_str(), tip.as_str()];
+        let output = ask(&args)?;
+        match output.status.code() {
+            Some(0) => {
+                found.insert(head.clone());
+            }
+            Some(1) => {}
+            _ => {
+                return Err(SliceError::Git {
+                    args: args.join(" "),
+                    detail: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+                });
+            }
+        }
+    }
+    Ok(found)
+}
+
 // ---------------------------------------------------------------------------
 // Writing
 // ---------------------------------------------------------------------------
@@ -257,6 +315,9 @@ pub struct Cut<'a> {
     pub config: Option<&'a Sha256Digest>,
     /// The paths the slice may disclose evidence about, from [`published_paths`].
     pub published: &'a BTreeSet<String>,
+    /// The runs' `head` commits that are in the history the slice is committed on,
+    /// from [`history_heads`] (ADR-0019).
+    pub history: &'a BTreeSet<ObjectId>,
     /// The `[evidence]` settings from the base's `rules.toml`.
     pub evidence: &'a Evidence,
 }
@@ -316,7 +377,7 @@ fn cut_within(
     if range.is_empty() {
         return Ok(Vec::new());
     }
-    let disclosed = disclosed_seqs(range, cut.published);
+    let disclosed = disclosed_seqs(range, cut.published, cut.history);
     let mut slices = Vec::new();
     let mut entries: Vec<Entry> = Vec::new();
     let mut bytes = 0;
@@ -385,7 +446,11 @@ fn finish(
 }
 
 /// The entries of `range` a slice discloses (ADR-0017, section 2).
-fn disclosed_seqs(range: &[(Entry, RecordEntry)], published: &BTreeSet<String>) -> BTreeSet<u64> {
+fn disclosed_seqs(
+    range: &[(Entry, RecordEntry)],
+    published: &BTreeSet<String>,
+    history: &BTreeSet<ObjectId>,
+) -> BTreeSet<u64> {
     let is_published = |path: &str| published.contains(path);
     let mut disclosed = BTreeSet::new();
     let mut steps = BTreeSet::new();
@@ -395,16 +460,21 @@ fn disclosed_seqs(range: &[(Entry, RecordEntry)], published: &BTreeSet<String>) 
             Body::TddStep {
                 tested_start,
                 tested_end,
+                head,
                 ..
             }
             | Body::VerifyGate {
                 tested_start,
                 tested_end,
+                head,
                 ..
-            } => tested_start
-                .iter()
-                .chain(tested_end)
-                .any(|file| is_published(&file.path)),
+            } => {
+                head.as_ref().is_some_and(|head| history.contains(head))
+                    || tested_start
+                        .iter()
+                        .chain(tested_end)
+                        .any(|file| is_published(&file.path))
+            }
             Body::Refused { paths, .. } => paths.iter().any(|path| is_published(path)),
             Body::Opened { .. } | Body::Trusted { .. } => true,
             Body::Task { .. } | Body::Bug { .. } => false,

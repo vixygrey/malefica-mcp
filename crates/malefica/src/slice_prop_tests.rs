@@ -166,6 +166,7 @@ fn slice(entries: &[(Entry, RecordEntry)], from: u64, evidence: &Evidence) -> Ve
             from,
             config: None,
             published: &published,
+            history: &BTreeSet::new(),
             evidence,
         },
     )

@@ -123,6 +123,7 @@ pub(super) fn slices_of(
             from,
             config: Some(&config),
             published,
+            history: &BTreeSet::new(),
             evidence,
         },
     )
@@ -340,6 +341,7 @@ fn sharing_nothing_or_nothing_new_writes_no_slice() {
             from: 9,
             config: Some(&config),
             published: &paths,
+            history: &BTreeSet::new(),
             evidence: &Evidence::default(),
         },
     )
@@ -395,6 +397,7 @@ fn a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused() {
         from: 0,
         config: Some(&config),
         published: &paths,
+        history: &BTreeSet::new(),
         evidence: &evidence,
     };
     let few = Limits {
@@ -846,9 +849,76 @@ fn a_record_that_does_not_open_with_an_opened_entry_is_not_sliced() {
             from: 0,
             config: Some(&config),
             published: &paths,
+            history: &BTreeSet::new(),
             evidence: &evidence,
         },
     )
     .unwrap_err();
     assert!(matches!(error, SliceError::NotOpened), "{error:?}");
+}
+
+#[test]
+fn a_run_on_published_history_is_disclosed_with_unpublished_paths_still_hidden() {
+    // Every entry from `verify` has `head` ffff…, and sees scratch/b.rs only.
+    let (_project, entries) = record_of(&[verify(&["scratch/b.rs"])]);
+    let config = Sha256Digest::parse(&"c".repeat(64)).unwrap();
+    let paths = published(&["src/a.rs"]);
+    let evidence = Evidence::default();
+    let slice_with = |history: &BTreeSet<ObjectId>| {
+        only(
+            cut(
+                &entries,
+                &Cut {
+                    from: 1,
+                    config: Some(&config),
+                    published: &paths,
+                    history,
+                    evidence: &evidence,
+                },
+            )
+            .unwrap(),
+        )
+    };
+    assert!(is_stub(&slice_with(&BTreeSet::new()).entries()[0]));
+    let history: BTreeSet<ObjectId> = [id('f')].into();
+    let slice = slice_with(&history);
+    let entry = &slice.entries()[0];
+    assert!(!is_stub(entry));
+    assert!(!hidden(entry, "head") && !hidden(entry, "receipts.0"));
+    assert!(hidden(entry, "tested_start.0") && hidden(entry, "tested_end.0"));
+    assert!(!entry.to_line().unwrap().contains("scratch"));
+}
+
+#[test]
+fn history_heads_are_the_runs_heads_that_are_the_tip_or_its_ancestors() {
+    let repo = committed_repo(&[("a.txt", "a\n")]);
+    let root = repo.path();
+    let first = ObjectId::parse(&git_output(root, &["rev-parse", "HEAD"])).unwrap();
+    write(root, "b.txt", "b\n");
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "second"]);
+    let second = ObjectId::parse(&git_output(root, &["rev-parse", "HEAD"])).unwrap();
+    git(root, &["switch", "-q", "-c", "side", first.as_str()]);
+    write(root, "c.txt", "c\n");
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "side"]);
+    let side = ObjectId::parse(&git_output(root, &["rev-parse", "HEAD"])).unwrap();
+    let with_head = |head: &ObjectId| {
+        let mut body = verify(&["a.txt"]);
+        if let Body::VerifyGate { head: h, .. } = &mut body {
+            *h = Some(head.clone());
+        }
+        body
+    };
+    let (_project, entries) = record_of(&[
+        with_head(&first),
+        with_head(&second),
+        with_head(&side),
+        with_head(&id('7')),
+    ]);
+    let found =
+        history_heads(root, Some(&second), &entries, crate::test_git::hermetic_git).unwrap();
+    assert_eq!(found, [first.clone(), second.clone()].into());
+    let none = history_heads(root, None, &entries, crate::test_git::hermetic_git).unwrap();
+    assert!(none.is_empty());
 }
