@@ -283,3 +283,76 @@ fn jj_undo_and_op_restore_leave_evidence_bound_to_content() {
         "content restored by jj op restore is not observed"
     );
 }
+
+/// ADR-0013: a pull request pushed from jj, its code in one commit and its slice in an
+/// evidence commit at the tip, passes the pull request check once its final code was
+/// observed. Writing the slice is what `malefica evidence commit` does (#12).
+#[test]
+fn a_pull_request_with_one_evidence_commit_at_its_tip_passes() {
+    use malefica::pr_check::{Verdict, check};
+    use malefica::rules_config::Evidence;
+    use malefica::slice::{Cut, EVIDENCE_DIR, cut, history_heads, next_from, published_paths};
+
+    let repo = Repo::new();
+    let root = repo.main.clone();
+    repo.trust_from(&root);
+    let rev = |spec: &str| {
+        let output = git()
+            .args(["rev-parse", spec])
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        String::from_utf8(output.stdout).unwrap().trim().to_string()
+    };
+    let base = rev("HEAD");
+    fs::write(root.join("src/a.rs"), "fn a() { 1; }\n").unwrap();
+    repo.verify(&root);
+    jj(&root, &["commit", "--quiet", "-m", "feat: change a"]);
+
+    // The evidence commit: a slice of every entry, committed alone with jj.
+    let fs_root = RepositoryFs::open(&root).unwrap();
+    let record = Record::new(&root, &fs_root, &repo.state, git);
+    let entries = record.read_entries().unwrap();
+    let malefica::record_entry::Body::Opened { chain, .. } = &entries[0].1.body else {
+        panic!()
+    };
+    let tip = ObjectId::parse(&rev("HEAD")).unwrap();
+    let tree = rev("HEAD^{tree}");
+    let published = published_paths(&root, &[&tree, &base], git).unwrap();
+    let history = history_heads(&root, Some(&tip), &entries, git).unwrap();
+    let evidence = Evidence::default();
+    let slices = cut(
+        &entries,
+        &Cut {
+            from: next_from(chain, []),
+            config: None,
+            published: &published,
+            history: &history,
+            evidence: &evidence,
+        },
+    )
+    .unwrap();
+    fs::create_dir_all(root.join(EVIDENCE_DIR)).unwrap();
+    for slice in &slices {
+        fs::write(
+            root.join(EVIDENCE_DIR).join(slice.file_name()),
+            slice.to_bytes().unwrap(),
+        )
+        .unwrap();
+    }
+    jj(
+        &root,
+        &["commit", "--quiet", "-m", "chore: evidence", EVIDENCE_DIR],
+    );
+
+    let head = rev("HEAD");
+    let Verdict::Judged(judgement) = check(&root, &base, &head, git).unwrap() else {
+        panic!("not judged")
+    };
+    assert!(judgement.passed(), "{}", judgement.report().unwrap());
+    assert_eq!(judgement.files.len(), 1);
+    assert_eq!(judgement.commits.len(), 2);
+    // The code commit itself carries no slice, which the per-commit report shows is
+    // fine: its content was observed by the run the tip's slice holds.
+    assert!(judgement.commits[0].unobserved.is_empty());
+}

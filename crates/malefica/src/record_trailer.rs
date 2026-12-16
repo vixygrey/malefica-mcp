@@ -114,8 +114,33 @@ pub fn heads_in_history(
             ))
         };
     }
+    trailers_in(repo_root, "HEAD", git)
+}
+
+/// Every `Malefica-Record` trailer in the commits `revisions` names, such as
+/// `<base>..<head>`, newest first.
+///
+/// # Errors
+///
+/// Returns [`TrailerError`] when git cannot be run or fails.
+pub fn trailers_in(
+    repo_root: &Path,
+    revisions: &str,
+    git: impl Fn() -> Command,
+) -> Result<Vec<TrailerHead>, TrailerError> {
+    let failed = |detail: String| TrailerError::Git {
+        dir: repo_root.to_path_buf(),
+        detail,
+    };
     let format = format!("--format=%H%x00%(trailers:key={TRAILER_KEY},valueonly,unfold)");
-    let log = run(&["log", "-z", format.as_str(), "HEAD", "--"])?;
+    let log = git()
+        .args(["log", "-z", format.as_str(), revisions, "--"])
+        .current_dir(repo_root)
+        .output()
+        .map_err(|source| TrailerError::Spawn {
+            dir: repo_root.to_path_buf(),
+            source,
+        })?;
     if !log.status.success() {
         return Err(failed(
             String::from_utf8_lossy(&log.stderr).trim().to_string(),

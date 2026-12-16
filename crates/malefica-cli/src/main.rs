@@ -8,6 +8,7 @@ use std::process::{Command, ExitCode};
 use clap::{ArgGroup, Parser, Subcommand};
 use malefica::config::repo_root;
 use malefica::fs_boundary::RepositoryFs;
+use malefica::pr_check::{Verdict, check};
 use malefica::record_store::{Head, RECORD_PATH, Record};
 use malefica::record_verify::{anchor, verify};
 use malefica::repository_state::RepositoryStore;
@@ -48,6 +49,21 @@ enum Commands {
         /// Choose the base branch again, then trust its commands.
         #[arg(long)]
         base: bool,
+    },
+    /// Judge a pull request's head against the base commit's rules, from its commits
+    /// and evidence slices, as the evidence workflow does. Prints a report; exits 0
+    /// when it passes, 1 when a required check fails, and 2 when it cannot check.
+    #[command(name = "check-pr")]
+    CheckPr {
+        /// The base commit, whose rules judge the pull request.
+        #[arg(long, value_name = "COMMIT")]
+        base: String,
+        /// The pull request's head commit.
+        #[arg(long, value_name = "COMMIT")]
+        head: String,
+        /// Where to write the unsigned in-toto statement, only when the check passes.
+        #[arg(long, value_name = "FILE")]
+        result: Option<PathBuf>,
     },
     /// Serve Malefica's tools over MCP on standard input and output. An agent host
     /// starts this; it runs until the host closes standard input.
@@ -129,6 +145,7 @@ fn main() -> ExitCode {
             };
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
+        Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::Mcp => mcp::serve(Worktree::find().map(Worktree::into_place)).map(|()| 0),
     };
     match result {
@@ -199,6 +216,39 @@ impl Terminal for StandardTerminal {
             return Ok(None);
         }
         Ok(Some(answer.trim_end_matches(['\n', '\r']).to_string()))
+    }
+}
+
+/// The exit code when a required check of the pull request failed.
+const CHECK_FAILED: u8 = 1;
+
+fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, String> {
+    let here = std::env::current_dir().map_err(|error| {
+        format!("cannot read the current directory: {error}; run Malefica from the repository's directory")
+    })?;
+    let root = repo_root(&here, git).map_err(|error| error.to_string())?;
+    match check(&root, base, head, git).map_err(|error| error.to_string())? {
+        Verdict::Adoption { base, .. } => {
+            print!("{}", Verdict::adoption_report(&base));
+            Ok(0)
+        }
+        Verdict::Judged(judgement) => {
+            let report = judgement
+                .report()
+                .map_err(|error| format!("cannot write the report: {error}"))?;
+            print!("{report}");
+            let Some(statement) = judgement.statement(jiff::Timestamp::now()) else {
+                return Ok(CHECK_FAILED);
+            };
+            if let Some(path) = result {
+                let text = serde_json_canonicalizer::to_string(&statement)
+                    .map_err(|error| format!("cannot encode the result: {error}"))?;
+                std::fs::write(path, text + "\n").map_err(|error| {
+                    format!("cannot write the result to {}: {error}; check that the directory exists and is writable", path.display())
+                })?;
+            }
+            Ok(0)
+        }
     }
 }
 
