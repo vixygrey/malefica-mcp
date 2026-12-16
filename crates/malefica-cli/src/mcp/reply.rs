@@ -26,6 +26,8 @@ pub enum Reply {
     /// Nothing was recorded, or the run could not be observed, and why, with what to
     /// do next.
     Refusal(String),
+    /// The call was cancelled, so its run was stopped and nothing was recorded.
+    Cancelled(String),
 }
 
 impl Reply {
@@ -64,7 +66,7 @@ impl Reply {
                 result.is_error = Some(failed);
                 result
             }
-            Self::Refusal(message) => refusal(message),
+            Self::Refusal(message) | Self::Cancelled(message) => refusal(message),
         }
     }
 }

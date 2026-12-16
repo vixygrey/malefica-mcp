@@ -3,16 +3,27 @@
 //! Each call runs its tool on a blocking thread, because the tools wait on git, the
 //! gate commands, and file locks. Cancelling a call stops its gate run, which records
 //! nothing.
+//!
+//! The two gate tools return an MCP task (SEP-2663) when the client declared the tasks
+//! extension, and run inline otherwise. A task's status message says what the run is
+//! doing, and `tasks/cancel` stops it. A task is kept until the server stops, because
+//! a gate run can be allowed to take longer than any fixed time to live, and every run
+//! ends and is recorded whether or not anyone polls for it.
 
 use std::sync::Arc;
 
 use malefica::cancel::Cancel;
+use malefica::progress::Progress;
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::tool::schema_for_output;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig};
+use rmcp::model::{
+    CallToolResponse, CallToolResult, CancelTaskParams, CreateTaskResult, GetTaskParams,
+    GetTaskResult, Implementation, ServerCapabilities, ServerConfig, Task, UpdateTaskParams,
+};
 use rmcp::service::RequestContext;
-use rmcp::{RoleServer, ServerHandler, tool, tool_handler, tool_router};
+use rmcp::task_manager::{TaskExit, TaskManager, TaskOptions};
+use rmcp::{ErrorData, RoleServer, ServerHandler, tool, tool_handler, tool_router};
 
 use super::instructions::INSTRUCTIONS;
 use super::reply::Reply;
@@ -54,7 +65,21 @@ pub struct Server {
     place: Arc<Result<Place, String>>,
     /// This process's session ID.
     session: Arc<str>,
+    /// The gate runs started as MCP tasks.
+    tasks: TaskManager,
     tool_router: ToolRouter<Self>,
+}
+
+/// A task's status message before its run reports a stage.
+pub(super) const STARTING: &str = "checking the settings and trust before running";
+
+/// A gate run: the tool, given the worktree, a way to stop it, and where to report.
+type GateWork = Box<dyn FnOnce(&Place, &Cancel, &Progress) -> Reply + Send>;
+
+fn join_failure(error: &tokio::task::JoinError) -> Reply {
+    Reply::Refusal(format!(
+        "the tool stopped before it finished: {error}; this is a bug in Malefica, so report it"
+    ))
 }
 
 #[tool_router(router = tool_router)]
@@ -63,6 +88,7 @@ impl Server {
         Self {
             place: Arc::new(place),
             session: session.into(),
+            tasks: TaskManager::new(),
             tool_router: Self::tool_router(),
         }
     }
@@ -102,11 +128,63 @@ impl Server {
         };
         match joined {
             Ok(reply) => reply.into_result(advice),
-            Err(error) => Reply::Refusal(format!(
-                "the tool stopped before it finished: {error}; this is a bug in Malefica, so report it"
-            ))
-            .into_result(advice),
+            Err(error) => join_failure(&error).into_result(advice),
         }
+    }
+
+    /// Runs a gate tool as a task when the client declared the tasks extension, and
+    /// inline otherwise.
+    async fn gate(&self, context: &RequestContext<RoleServer>, work: GateWork) -> CallToolResponse {
+        let tasks = context
+            .client_capabilities()
+            .is_some_and(|capabilities| capabilities.supports_tasks());
+        if tasks {
+            return CallToolResponse::Task(CreateTaskResult::new(self.start_task(work)));
+        }
+        self.run(context, GATE_ADVICE, move |place, cancel| {
+            work(place, cancel, &Progress::none())
+        })
+        .await
+        .into()
+    }
+
+    /// Starts `work` as a task, which `tasks/get` can read at once.
+    fn start_task(&self, work: GateWork) -> Task {
+        let place = Arc::clone(&self.place);
+        let options = TaskOptions::new()
+            .with_ttl_ms(None)
+            .with_status_message(STARTING);
+        self.tasks.spawn(options, move |task| {
+            Box::pin(async move {
+                let cancel = Cancel::new();
+                let stop = cancel.clone();
+                let reporter = task.clone();
+                let progress =
+                    Progress::new(move |stage| reporter.set_status_message(stage.to_string()));
+                let mut handle = tokio::task::spawn_blocking(move || match place.as_ref() {
+                    Ok(place) => work(place, &stop, &progress),
+                    Err(message) => Reply::Refusal(message.clone()),
+                });
+                let joined = tokio::select! {
+                    joined = &mut handle => joined,
+                    () = task.cancelled() => {
+                        cancel.cancel();
+                        handle.await
+                    }
+                };
+                match joined {
+                    Ok(Reply::Cancelled(message)) => {
+                        task.set_status_message(message);
+                        Err(TaskExit::Cancelled)
+                    }
+                    Ok(reply) => {
+                        task.set_status_message("finished");
+                        Ok(reply.into_result(GATE_ADVICE))
+                    }
+                    Err(error) => Ok(join_failure(&error).into_result(GATE_ADVICE)),
+                }
+            })
+        })
     }
 
     #[tool(
@@ -119,12 +197,12 @@ impl Server {
         &self,
         Parameters(input): Parameters<TddCycleInput>,
         context: RequestContext<RoleServer>,
-    ) -> CallToolResult {
+    ) -> CallToolResponse {
         let caller = self.caller(&context);
-        self.run(&context, GATE_ADVICE, move |place, cancel| {
-            tools::tdd_cycle(place, &caller, &input, cancel)
-        })
-        .await
+        let work: GateWork = Box::new(move |place, cancel, progress| {
+            tools::tdd_cycle(place, &caller, &input, cancel, progress)
+        });
+        self.gate(&context, work).await
     }
 
     #[tool(
@@ -133,12 +211,12 @@ impl Server {
         output_schema = schema_for_output::<VerifyGateOutput>(),
         annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = false, open_world_hint = false)
     )]
-    async fn verify_gate(&self, context: RequestContext<RoleServer>) -> CallToolResult {
+    async fn verify_gate(&self, context: RequestContext<RoleServer>) -> CallToolResponse {
         let caller = self.caller(&context);
-        self.run(&context, GATE_ADVICE, move |place, cancel| {
-            tools::verify_gate(place, &caller, cancel)
-        })
-        .await
+        let work: GateWork = Box::new(move |place, cancel, progress| {
+            tools::verify_gate(place, &caller, cancel, progress)
+        });
+        self.gate(&context, work).await
     }
 
     #[tool(
@@ -212,9 +290,39 @@ impl Server {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("malefica", env!("CARGO_PKG_VERSION")))
-            .with_instructions(INSTRUCTIONS)
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_tasks()
+                .build(),
+        )
+        .with_server_info(Implementation::new("malefica", env!("CARGO_PKG_VERSION")))
+        .with_instructions(INSTRUCTIONS)
+    }
+
+    async fn get_task(
+        &self,
+        request: GetTaskParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<GetTaskResult, ErrorData> {
+        Ok(GetTaskResult::new(self.tasks.get_task(&request.task_id)?))
+    }
+
+    async fn update_task(
+        &self,
+        request: UpdateTaskParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<(), ErrorData> {
+        self.tasks
+            .update_task(&request.task_id, request.input_responses)
+    }
+
+    async fn cancel_task(
+        &self,
+        request: CancelTaskParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<(), ErrorData> {
+        self.tasks.cancel_task(&request.task_id)
     }
 }
 

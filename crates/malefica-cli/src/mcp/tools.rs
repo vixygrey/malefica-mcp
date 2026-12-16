@@ -12,6 +12,8 @@ use malefica::base_config::{Pending, Settings, load};
 use malefica::base_ref::current_base;
 use malefica::cancel::Cancel;
 use malefica::fs_boundary::RepositoryFs;
+use malefica::gate_queue::QueueError;
+use malefica::gate_runner::RunError;
 use malefica::progress::Progress;
 use malefica::record_store::Record;
 use malefica::record_view::{self, Query};
@@ -69,7 +71,13 @@ impl Place {
 }
 
 /// `malefica_tdd_cycle`: runs one TDD step.
-pub fn tdd_cycle(place: &Place, caller: &Caller, input: &TddCycleInput, cancel: &Cancel) -> Reply {
+pub fn tdd_cycle(
+    place: &Place,
+    caller: &Caller,
+    input: &TddCycleInput,
+    cancel: &Cancel,
+    progress: &Progress,
+) -> Reply {
     let store = match place.store() {
         Ok(store) => store,
         Err(message) => return Reply::Refusal(message),
@@ -88,7 +96,7 @@ pub fn tdd_cycle(place: &Place, caller: &Caller, input: &TddCycleInput, cancel: 
         session: Some(caller.session.clone()),
         client: caller.client.clone(),
         cancel,
-        progress: &Progress::none(),
+        progress,
     };
     let request = Request {
         step: input.step.into(),
@@ -123,12 +131,15 @@ pub fn tdd_cycle(place: &Place, caller: &Caller, input: &TddCycleInput, cancel: 
             "{message} The refusal is recorded as entry {}.",
             link.seq
         )),
+        Err(
+            error @ (StepError::Run(RunError::Cancelled) | StepError::Queue(QueueError::Cancelled)),
+        ) => Reply::Cancelled(error.to_string()),
         Err(error) => Reply::Refusal(error.to_string()),
     }
 }
 
 /// `malefica_verify_gate`: runs every verify command.
-pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel) -> Reply {
+pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel, progress: &Progress) -> Reply {
     let store = match place.store() {
         Ok(store) => store,
         Err(message) => return Reply::Refusal(message),
@@ -147,7 +158,7 @@ pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel) -> Reply {
         session: Some(caller.session.clone()),
         client: caller.client.clone(),
         cancel,
-        progress: &Progress::none(),
+        progress,
     };
     match verify(&worktree, &settings, |name| std::env::var_os(name)) {
         Ok(verified) => {
@@ -173,6 +184,13 @@ pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel) -> Reply {
             "{message} The refusal is recorded as entry {}.",
             link.seq
         )),
+        Err(
+            error @ (VerifyError::Run {
+                source: RunError::Cancelled,
+                ..
+            }
+            | VerifyError::Queue(QueueError::Cancelled)),
+        ) => Reply::Cancelled(error.to_string()),
         Err(error) => Reply::Refusal(error.to_string()),
     }
 }

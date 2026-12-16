@@ -126,6 +126,15 @@ impl TestPlace {
         &self.place.root
     }
 
+    /// Another handle on this worktree and state directory, for a server to own.
+    pub fn another_place(&self) -> Place {
+        Place {
+            root: self.place.root.clone(),
+            fs: RepositoryFs::open(&self.place.root).unwrap(),
+            state: self.place.state.clone(),
+        }
+    }
+
     pub fn store(&self) -> RepositoryStore<'_> {
         RepositoryStore::open(&self.place.root, &self.place.state, hermetic_git).unwrap()
     }

@@ -24,6 +24,8 @@ tokio = { workspace = true }
 
 [dev-dependencies]
 jsonschema = { workspace = true }
+# The task tests poll with `tokio::time::sleep`.
+tokio = { workspace = true, features = ["time"] }
 tempfile = { workspace = true }
 
 [lints]

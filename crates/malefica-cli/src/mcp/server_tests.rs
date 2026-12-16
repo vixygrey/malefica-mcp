@@ -1,8 +1,14 @@
 //! Tests for the server's description of itself and its tools.
 
+use std::time::{Duration, Instant};
+
+use malefica::gate_queue::wait_turn;
+use malefica::record_entry::Body;
+use rmcp::model::{DetailedTask, TaskPayload, TaskStatus};
 use serde_json::{Value, json};
 
 use super::*;
+use crate::mcp::test_place::{TEST, TestPlace, caller, write};
 
 pub(super) const TOOL_NAMES: [&str; 6] = [
     "malefica_tdd_cycle",
@@ -137,4 +143,132 @@ fn the_server_describes_itself_with_its_instructions() {
             assert!(INSTRUCTIONS.contains(name), "{name}");
         }
     }
+}
+
+#[test]
+fn the_server_declares_the_tasks_extension() {
+    assert!(server().get_info().capabilities.supports_tasks());
+}
+
+/// A server for `project`'s worktree.
+fn serving(project: &TestPlace) -> Server {
+    Server::new(Ok(project.another_place()), "5".repeat(32))
+}
+
+fn verify_work() -> GateWork {
+    Box::new(|place, cancel, progress| tools::verify_gate(place, &caller(), cancel, progress))
+}
+
+fn red_work() -> GateWork {
+    Box::new(|place, cancel, progress| {
+        let input = TddCycleInput {
+            step: crate::mcp::schema::Step::Red,
+            key: "invoice".to_string(),
+            files: Some(vec!["src/a.txt".to_string()]),
+            test_file: TEST.to_string(),
+            test_name: None,
+        };
+        tools::tdd_cycle(place, &caller(), &input, cancel, progress)
+    })
+}
+
+/// Polls the task until `done` holds, failing after 30 seconds.
+async fn poll(server: &Server, id: &str, done: impl Fn(&DetailedTask) -> bool) -> DetailedTask {
+    let started = Instant::now();
+    loop {
+        let task = server.tasks.get_task(id).unwrap();
+        if done(&task) {
+            return task;
+        }
+        assert!(started.elapsed() < Duration::from_secs(30), "{task:?}");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+fn message(task: &DetailedTask) -> &str {
+    task.task.status_message.as_deref().unwrap_or_default()
+}
+
+#[tokio::test]
+async fn a_gate_task_starts_working_and_completes_with_the_tool_result() {
+    let project = TestPlace::trusted();
+    let server = serving(&project);
+    let task = server.start_task(verify_work());
+    assert_eq!(task.status, TaskStatus::Working);
+    assert_eq!(task.status_message.as_deref(), Some(STARTING));
+    assert_eq!(task.ttl_ms, None);
+    let done = poll(&server, &task.task_id, |task| task.status().is_terminal()).await;
+    assert_eq!(done.status(), TaskStatus::Completed);
+    assert_eq!(message(&done), "finished");
+    let TaskPayload::Completed { result } = &done.payload else {
+        panic!("{done:?}");
+    };
+    // The verify command fails until `src/a.txt` says `fixed`.
+    assert_eq!(result["isError"], true);
+    assert_eq!(result["structuredContent"]["passed"], false);
+    let seq = result["structuredContent"]["entry"]["seq"]
+        .as_u64()
+        .unwrap();
+    let last = project.record().read().unwrap().last().unwrap().clone();
+    assert_eq!(last.seq, seq);
+    assert!(matches!(last.body, Body::VerifyGate { .. }));
+}
+
+#[tokio::test]
+async fn a_task_cancelled_while_its_command_runs_stops_it_and_records_nothing() {
+    let project = TestPlace::trusted();
+    write(project.root(), TEST, "sleep 30\nexit 1\n");
+    let before = project.record().read().unwrap().len();
+    let server = serving(&project);
+    let task = server.start_task(red_work());
+    poll(&server, &task.task_id, |task| {
+        message(task) == "running the test command"
+    })
+    .await;
+    let started = Instant::now();
+    server.tasks.cancel_task(&task.task_id).unwrap();
+    let done = poll(&server, &task.task_id, |task| task.status().is_terminal()).await;
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert_eq!(done.status(), TaskStatus::Cancelled);
+    assert!(message(&done).contains("nothing was recorded"), "{done:?}");
+    assert_eq!(project.record().read().unwrap().len(), before);
+}
+
+#[tokio::test]
+async fn a_task_waiting_in_the_gate_queue_says_so_then_runs() {
+    let project = TestPlace::trusted();
+    let held = wait_turn(
+        &project.place.fs,
+        Duration::from_secs(5),
+        &Cancel::new(),
+        &Progress::none(),
+    )
+    .unwrap();
+    let server = serving(&project);
+    let task = server.start_task(verify_work());
+    poll(&server, &task.task_id, |task| {
+        message(task) == "waiting for 1 other run in this worktree to finish"
+    })
+    .await;
+    drop(held);
+    let done = poll(&server, &task.task_id, |task| task.status().is_terminal()).await;
+    assert_eq!(done.status(), TaskStatus::Completed);
+}
+
+#[tokio::test]
+async fn a_task_on_a_server_without_a_worktree_completes_with_the_refusal() {
+    let server = Server::new(
+        Err("run Malefica from the project's directory".to_string()),
+        "5".repeat(32),
+    );
+    let task = server.start_task(verify_work());
+    let done = poll(&server, &task.task_id, |task| task.status().is_terminal()).await;
+    let TaskPayload::Completed { result } = &done.payload else {
+        panic!("{done:?}");
+    };
+    assert_eq!(result["isError"], true);
+    assert_eq!(
+        result["content"][0]["text"],
+        "run Malefica from the project's directory"
+    );
 }

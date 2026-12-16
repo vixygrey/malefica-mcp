@@ -50,7 +50,13 @@ fn step(step: Step, files: Option<&[&str]>) -> TddCycleInput {
 }
 
 fn cycle(project: &TestPlace, input: &TddCycleInput) -> Reply {
-    tdd_cycle(&project.place, &caller(), input, &Cancel::new())
+    tdd_cycle(
+        &project.place,
+        &caller(),
+        input,
+        &Cancel::new(),
+        &Progress::none(),
+    )
 }
 
 #[test]
@@ -125,7 +131,13 @@ fn untrusted_commands_are_refused_and_the_refusal_is_recorded() {
         message.ends_with(&format!("The refusal is recorded as entry {seq}.")),
         "{message}"
     );
-    let message = refusal(&verify_gate(&project.place, &caller(), &Cancel::new())).to_string();
+    let message = refusal(&verify_gate(
+        &project.place,
+        &caller(),
+        &Cancel::new(),
+        &Progress::none(),
+    ))
+    .to_string();
     assert!(message.contains("malefica trust"), "{message}");
 }
 
@@ -135,22 +147,53 @@ fn a_cancelled_run_records_nothing_and_says_so() {
     let before = project.record().read().unwrap().len();
     let cancel = Cancel::new();
     cancel.cancel();
-    let message = refusal(&tdd_cycle(
+    let replies = [
+        tdd_cycle(
+            &project.place,
+            &caller(),
+            &step(Step::Red, Some(&["src/a.txt"])),
+            &cancel,
+            &Progress::none(),
+        ),
+        verify_gate(&project.place, &caller(), &cancel, &Progress::none()),
+    ];
+    for reply in &replies {
+        let Reply::Cancelled(message) = reply else {
+            panic!("{reply:?}");
+        };
+        assert!(message.contains("cancelled"), "{message}");
+        assert!(message.contains("nothing"), "{message}");
+    }
+    assert_eq!(project.record().read().unwrap().len(), before);
+}
+
+#[test]
+fn a_run_reports_its_stages_to_the_progress_it_is_given() {
+    let project = TestPlace::trusted();
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let sink = Arc::clone(&seen);
+    let progress = Progress::new(move |stage| sink.lock().unwrap().push(stage.to_string()));
+    verify_gate(&project.place, &caller(), &Cancel::new(), &progress);
+    tdd_cycle(
         &project.place,
         &caller(),
         &step(Step::Red, Some(&["src/a.txt"])),
-        &cancel,
-    ))
-    .to_string();
-    assert!(message.contains("cancelled"), "{message}");
-    assert!(message.contains("nothing"), "{message}");
-    assert_eq!(project.record().read().unwrap().len(), before);
+        &Cancel::new(),
+        &progress,
+    );
+    assert_eq!(
+        *seen.lock().unwrap(),
+        [
+            "running `check`, verify command 1 of 1, with 0 left after it",
+            "running the test command",
+        ]
+    );
 }
 
 #[test]
 fn the_verify_gate_passes_or_fails_with_each_command() {
     let project = TestPlace::trusted();
-    let failing = verify_gate(&project.place, &caller(), &Cancel::new());
+    let failing = verify_gate(&project.place, &caller(), &Cancel::new(), &Progress::none());
     let (output, summary, failed) = output_of::<VerifyGateOutput>(&failing);
     assert!(failed);
     assert_eq!(output["passed"], false);
@@ -159,7 +202,7 @@ fn the_verify_gate_passes_or_fails_with_each_command() {
     assert!(summary.starts_with("verify gate failed"), "{summary}");
 
     write(project.root(), "src/a.txt", "fixed\n");
-    let passing = verify_gate(&project.place, &caller(), &Cancel::new());
+    let passing = verify_gate(&project.place, &caller(), &Cancel::new(), &Progress::none());
     let (output, _, failed) = output_of::<VerifyGateOutput>(&passing);
     assert!(!failed);
     assert_eq!(output["passed"], true);
@@ -310,7 +353,7 @@ fn every_kind_is_shown_with_the_fields_of_its_kind() {
     let red_seq = output_of::<TddCycleOutput>(&red).0["entry"]["seq"]
         .as_u64()
         .unwrap();
-    verify_gate(&project.place, &caller(), &Cancel::new());
+    verify_gate(&project.place, &caller(), &Cancel::new(), &Progress::none());
     record_bug(
         &project.place,
         &caller(),
@@ -416,8 +459,9 @@ fn a_repository_without_commits_is_refused_by_every_tool() {
             &caller(),
             &step(Step::Red, Some(&["a"])),
             &Cancel::new(),
+            &Progress::none(),
         ),
-        verify_gate(&place, &caller(), &Cancel::new()),
+        verify_gate(&place, &caller(), &Cancel::new(), &Progress::none()),
         record_task(&place, &caller(), &task),
         record_bug(&place, &caller(), &bug),
         status(&place, &caller()),

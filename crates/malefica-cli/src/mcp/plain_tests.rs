@@ -3,6 +3,7 @@
 //! description, an input or output schema, or a result.
 
 use malefica::cancel::Cancel;
+use malefica::progress::{Progress, Stage};
 use serde_json::Value;
 
 use super::instructions::INSTRUCTIONS;
@@ -53,7 +54,7 @@ fn reply_text(reply: &Reply) -> String {
         Reply::Answer {
             output, summary, ..
         } => format!("{summary}\n{output}"),
-        Reply::Refusal(message) => message.clone(),
+        Reply::Refusal(message) | Reply::Cancelled(message) => message.clone(),
     }
 }
 
@@ -70,6 +71,20 @@ fn the_check_finds_themed_words_whole_and_in_any_case() {
 #[test]
 fn the_instructions_tools_and_schemas_are_plain() {
     assert_plain("the server instructions", INSTRUCTIONS);
+    let stages = [
+        Stage::Queued { ahead: 1 },
+        Stage::Queued { ahead: 2 },
+        Stage::Test,
+        Stage::Verify {
+            name: "check",
+            number: 1,
+            total: 2,
+        },
+    ];
+    for stage in stages {
+        assert_plain("a task status message", &stage.to_string());
+    }
+    assert_plain("a task status message", super::server::STARTING);
     for tool in listed_tools() {
         assert_plain(&format!("tool {}", tool["name"]), &tool.to_string());
     }
@@ -93,25 +108,43 @@ fn results_and_refusals_are_plain() {
         &caller(),
         &red(None, Step::Green),
         &Cancel::new(),
+        &Progress::none(),
     ));
     texts.push(tools::tdd_cycle(
         place,
         &caller(),
         &red(files.clone(), Step::Red),
         &Cancel::new(),
+        &Progress::none(),
     ));
-    texts.push(tools::verify_gate(place, &caller(), &Cancel::new()));
+    texts.push(tools::verify_gate(
+        place,
+        &caller(),
+        &Cancel::new(),
+        &Progress::none(),
+    ));
     write(project.root(), "src/a.txt", "fixed\n");
     texts.push(tools::tdd_cycle(
         place,
         &caller(),
         &red(None, Step::Green),
         &Cancel::new(),
+        &Progress::none(),
     ));
-    texts.push(tools::verify_gate(place, &caller(), &Cancel::new()));
+    texts.push(tools::verify_gate(
+        place,
+        &caller(),
+        &Cancel::new(),
+        &Progress::none(),
+    ));
     let cancelled = Cancel::new();
     cancelled.cancel();
-    texts.push(tools::verify_gate(place, &caller(), &cancelled));
+    texts.push(tools::verify_gate(
+        place,
+        &caller(),
+        &cancelled,
+        &Progress::none(),
+    ));
     let task = RecordTaskInput {
         name: "Total invoices".to_string(),
         key: None,
@@ -153,6 +186,7 @@ fn results_and_refusals_are_plain() {
         &untrusted.place,
         &caller(),
         &Cancel::new(),
+        &Progress::none(),
     ));
     texts.push(tools::status(&untrusted.place, &caller()));
     let unchosen = TestPlace::new(&[("src/a.txt", "a\n")]);

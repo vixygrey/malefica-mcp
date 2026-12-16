@@ -34,6 +34,14 @@ fn a_refusal_is_an_error_result_with_only_its_message() {
 }
 
 #[test]
+fn a_cancelled_call_is_an_error_result_with_only_its_message() {
+    let result = Reply::Cancelled("nothing was recorded".to_string()).into_result("");
+    assert_eq!(result.is_error, Some(true));
+    assert_eq!(result.structured_content, None);
+    assert_eq!(text(&result), "nothing was recorded");
+}
+
+#[test]
 fn tokens_are_four_characters_each_rounded_up() {
     assert_eq!(estimate_tokens(0), 0);
     assert_eq!(estimate_tokens(1), 1);
