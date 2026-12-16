@@ -1,0 +1,38 @@
+# The fuzz targets for the parsers that read hostile input (ADR-0003, ADR-0009),
+# run by `cargo xtask fuzz` with cargo-fuzz and the nightly that xtask/tools.toml
+# pins. This is its own workspace, so stable builds and cargo-deny never see
+# libfuzzer-sys, which only fuzzing uses.
+[package]
+name = "malefica-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+malefica = { path = "../crates/malefica" }
+serde_json = "1.0"
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "slice_parse"
+path = "fuzz_targets/slice_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "slice_merge"
+path = "fuzz_targets/slice_merge.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

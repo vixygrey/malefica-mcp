@@ -6,6 +6,7 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Check {
     Coverage,
+    Fuzz,
     Land,
     Links,
     Markdown,
@@ -18,6 +19,7 @@ impl fmt::Display for Check {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Check::Coverage => "coverage",
+            Check::Fuzz => "fuzz",
             Check::Land => "land",
             Check::Links => "links",
             Check::Markdown => "markdown",

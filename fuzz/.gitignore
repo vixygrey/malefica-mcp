@@ -1,0 +1,6 @@
+# What cargo-fuzz and libFuzzer write while fuzzing. Inputs worth keeping go in
+# seeds/ or regressions/, which are committed.
+/target/
+/corpus/
+/artifacts/
+/coverage/

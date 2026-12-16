@@ -14,6 +14,8 @@ cargo-llvm-cov = "0.9.4"
 rumdl = "0.3.11"
 # The tests for colocated Jujutsu repositories run jj (ADR-0013); its binary is `jj`.
 jj-cli = "0.48.0"
+# The fuzz targets in fuzz/ run under cargo-fuzz (`cargo xtask fuzz`).
+cargo-fuzz = "0.13.2"
 
 # Language toolchains the tests run project commands with, besides Rust, which
 # rust-toolchain.toml pins. The verify gate's cross-language tests need Go, and
@@ -22,3 +24,8 @@ jj-cli = "0.48.0"
 # `cargo xtask outdated-tools` compares it with the Go module proxy.
 [toolchains]
 go = "1.27.5"
+# The nightly Rust that `cargo xtask fuzz` runs cargo-fuzz with, because
+# libFuzzer needs compiler flags only nightly accepts. Nothing else builds with it.
+# `cargo xtask outdated-tools` reports it once it is more than 28 days older than
+# the newest nightly past the cooldown.
+rust-nightly = "2026-12-08"

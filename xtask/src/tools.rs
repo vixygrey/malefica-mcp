@@ -16,7 +16,7 @@ pub struct Tool {
 }
 
 /// The language toolchains `[toolchains]` may pin.
-pub const TOOLCHAINS: &[&str] = &["go"];
+pub const TOOLCHAINS: &[&str] = &["go", "rust-nightly"];
 
 /// One language toolchain pinned to an exact version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,7 +47,8 @@ pub fn parse_toolchains(text: &str, path: &Path) -> Result<Vec<Toolchain>, Xtask
     let toolchains = value
         .as_table()
         .ok_or_else(|| invalid("[toolchains] is not a table".to_string()))?;
-    let version_pattern = pattern(r"^\d+\.\d+\.\d+$")?;
+    let release = pattern(r"^\d+\.\d+\.\d+$")?;
+    let date = pattern(r"^\d{4}-\d{2}-\d{2}$")?;
     let mut pins = Vec::new();
     for (name, value) in toolchains {
         if !TOOLCHAINS.contains(&name.as_str()) {
@@ -59,7 +60,14 @@ pub fn parse_toolchains(text: &str, path: &Path) -> Result<Vec<Toolchain>, Xtask
         let version = value
             .as_str()
             .ok_or_else(|| invalid(format!("the version of `{name}` is not a string")))?;
-        if !version_pattern.is_match(version) {
+        // A nightly is named by its date; every other toolchain by its release.
+        if name == "rust-nightly" {
+            if !date.is_match(version) || version.parse::<jiff::civil::Date>().is_err() {
+                return Err(invalid(format!(
+                    "`{name}` is pinned to `{version}`, which is not a date like 2026-12-08"
+                )));
+            }
+        } else if !release.is_match(version) {
             return Err(invalid(format!(
                 "`{name}` is pinned to `{version}`, which is not an exact version like 1.2.3"
             )));
@@ -384,6 +392,11 @@ mod tests {
             ),
             ("[toolchains]\ngo = \"1.27\"\n", "not an exact version"),
             ("[toolchains]\ngo = 1\n", "is not a string"),
+            ("[toolchains]\nrust-nightly = \"1.102.0\"\n", "not a date"),
+            (
+                "[toolchains]\nrust-nightly = \"2026-02-30\"\n",
+                "not a date",
+            ),
             ("toolchains = 1\n", "is not a table"),
             ("[toolchains\n", "invalid tool pins"),
         ] {
@@ -393,11 +406,13 @@ mod tests {
     }
 
     #[test]
-    fn the_repository_pins_go() {
+    fn the_repository_pins_go_and_a_nightly() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let version = toolchain_version(root, "go").unwrap();
         assert!(pattern(r"^\d+\.\d+\.\d+$").unwrap().is_match(&version));
         assert!(toolchain_version(root, "node").is_err());
+        let nightly = toolchain_version(root, "rust-nightly").unwrap();
+        assert!(nightly.parse::<jiff::civil::Date>().is_ok(), "{nightly}");
     }
 
     #[test]

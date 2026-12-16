@@ -28,9 +28,13 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
         findings.extend(compare(&tool, &record, now, cooldown)?);
     }
     for toolchain in tools::toolchains(root)? {
-        // `[toolchains]` accepts only names xtask can check, which is only Go.
-        if toolchain.name == "go" {
-            findings.extend(compare_go(&toolchain.version, now, cooldown, &curl)?);
+        // `[toolchains]` accepts only names xtask can check.
+        match toolchain.name.as_str() {
+            "go" => findings.extend(compare_go(&toolchain.version, now, cooldown, &curl)?),
+            "rust-nightly" => {
+                findings.extend(compare_nightly(&toolchain.version, now, cooldown, &curl)?);
+            }
+            _ => {}
         }
     }
     Ok(findings)
@@ -286,6 +290,85 @@ fn compare_go(
     ))
 }
 
+/// Where the Rust project publishes each nightly, under its date.
+const NIGHTLY_DIST: &str = "https://static.rust-lang.org/dist";
+
+/// How far the nightly pin may trail the newest nightly past the cooldown, in days.
+/// A nightly comes out every day, so reporting every newer one would fail the weekly
+/// job every week; fuzzing needs a recent nightly, not the latest.
+const NIGHTLY_LAG_DAYS: i64 = 28;
+
+/// How many days before the newest eligible date to look for a published nightly,
+/// since a nightly is occasionally skipped.
+const NIGHTLY_SEARCH_DAYS: i64 = 7;
+
+/// Findings for the nightly pin: its date has no published nightly, or it trails the
+/// newest nightly past the cooldown by more than [`NIGHTLY_LAG_DAYS`].
+fn compare_nightly(
+    pinned: &str,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let location = "xtask/tools.toml";
+    let registry = |reason: String| XtaskError::Registry {
+        tool: "rust-nightly".to_string(),
+        reason,
+    };
+    let published = |date: &str| {
+        get(&format!(
+            "{NIGHTLY_DIST}/{date}/channel-rust-nightly.toml.sha256"
+        ))
+    };
+    let pin: jiff::civil::Date = pinned
+        .parse()
+        .map_err(|error| registry(format!("`{pinned}` is not a date: {error}")))?;
+    let then = "run `cargo xtask fuzz`, and push, so CI fuzzes with it";
+    if let Err(reason) = published(pinned) {
+        return Ok(vec![Finding::new(
+            Check::Tools,
+            location,
+            format!("rust-nightly {pinned} is not a published nightly ({reason})"),
+            format!("pin a date whose nightly exists, then {then}"),
+        )]);
+    }
+    let past = now
+        .checked_sub(cooldown)
+        .map_err(|error| registry(error.to_string()))?;
+    let eligible = jiff::tz::TimeZone::UTC.to_datetime(past).date();
+    let lag = pin
+        .duration_until(eligible)
+        .as_hours()
+        .div_euclid(HOURS_PER_DAY);
+    if lag <= NIGHTLY_LAG_DAYS {
+        return Ok(Vec::new());
+    }
+    for back in 0..NIGHTLY_SEARCH_DAYS {
+        let found = eligible
+            .checked_sub(jiff::Span::new().days(back))
+            .map_err(|error| registry(error.to_string()))?;
+        let date = found.to_string();
+        if published(&date).is_ok() {
+            let behind = pin
+                .duration_until(found)
+                .as_hours()
+                .div_euclid(HOURS_PER_DAY);
+            return Ok(vec![Finding::new(
+                Check::Tools,
+                location,
+                format!(
+                    "rust-nightly is pinned to {pinned}, {behind} days before {date}, the newest nightly that has been out for at least {} days",
+                    cooldown.as_hours() / HOURS_PER_DAY
+                ),
+                format!("set `rust-nightly` to \"{date}\" in xtask/tools.toml, {then}"),
+            )]);
+        }
+    }
+    Err(registry(format!(
+        "no nightly was published in the {NIGHTLY_SEARCH_DAYS} days up to {eligible}"
+    )))
+}
+
 /// Fetches `url` with curl.
 fn curl(url: &str) -> Result<String, String> {
     let output = Command::new("curl")
@@ -482,6 +565,68 @@ mod tests {
                 })
                 .ok_or_else(|| format!("404 for {url}"))
         }
+    }
+
+    /// The Rust distribution server with nightlies on `dates`.
+    fn dist(dates: &'static [&'static str]) -> impl Fn(&str) -> Result<String, String> {
+        move |url: &str| {
+            dates
+                .iter()
+                .find(|date| url.ends_with(&format!("/{date}/channel-rust-nightly.toml.sha256")))
+                .map(|_| "0".repeat(64))
+                .ok_or_else(|| format!("404 for {url}"))
+        }
+    }
+
+    #[test]
+    fn a_nightly_within_the_lag_passes() {
+        // `now()` is 2026-12-12, so the newest eligible nightly is 2026-12-05.
+        let get = dist(&["2026-11-07", "2026-12-05"]);
+        assert!(
+            compare_nightly("2026-11-07", now(), WEEK, &get)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_nightly_more_than_the_lag_behind_is_reported_with_a_published_date() {
+        // 2026-12-05 was skipped, so the newest eligible published nightly is 2026-12-04.
+        let get = dist(&["2026-11-06", "2026-12-04"]);
+        let findings = compare_nightly("2026-11-06", now(), WEEK, &get).unwrap();
+        assert_eq!(findings.len(), 1);
+        let text = findings[0].to_string();
+        assert!(
+            text.contains("rust-nightly is pinned to 2026-11-06, 28 days before 2026-12-04"),
+            "{text}"
+        );
+        assert!(
+            text.contains("set `rust-nightly` to \"2026-12-04\""),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_nightly_that_was_never_published_is_reported() {
+        let get = dist(&["2026-12-05"]);
+        let findings = compare_nightly("2026-12-06", now(), WEEK, &get).unwrap();
+        assert!(
+            findings[0]
+                .to_string()
+                .contains("rust-nightly 2026-12-06 is not a published nightly")
+        );
+    }
+
+    #[test]
+    fn a_week_with_no_nightly_is_an_error() {
+        let get = dist(&["2026-10-01"]);
+        let error = compare_nightly("2026-10-01", now(), WEEK, &get).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("no nightly was published in the 7 days up to 2026-12-05"),
+            "{error}"
+        );
     }
 
     #[test]

@@ -20,6 +20,13 @@ pub enum XtaskError {
         source: std::io::Error,
     },
 
+    #[error(
+        "cannot create the directory {path:?}: {source}; check that the repository is writable"
+    )]
+    CreateDir {
+        path: PathBuf,
+        source: std::io::Error,
+    },
     #[error("invalid tool pins in {path:?}: {reason}; fix xtask/tools.toml")]
     ToolPins { path: PathBuf, reason: String },
 
