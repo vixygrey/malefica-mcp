@@ -102,7 +102,7 @@ malefica ci install
 ```
 
 Point your agent host at `malefica mcp` as an MCP server.
-Malefica supports macOS on Apple silicon and Linux on x64 and arm64. Native Windows comes later; use WSL until then.
+Malefica supports macOS on Apple silicon and Linux on x64 and arm64, as static binaries that run on any distribution ([ADR-0021](docs/decisions/0021-supported-platforms.md)). Native Windows comes later; use WSL until then.
 
 ## The tribunal
 

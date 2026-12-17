@@ -31,6 +31,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
+| Supported platforms, release targets, or what CI checks on each | [ADR-0021](docs/decisions/0021-supported-platforms.md) |
 | Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
