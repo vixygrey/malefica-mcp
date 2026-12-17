@@ -158,7 +158,7 @@ Install the hooks once, so they scan staged changes for secrets with gitleaks be
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: it builds, every test, property test, and eval passes, and the docs are consistent.
-  Pull requests are checked on Linux, and macOS is checked after they land, so a release is cut only from a commit whose CI on `main` passed on both.
+  Pull requests are checked on Linux x64, and every platform [ADR-0021](docs/decisions/0021-supported-platforms.md) supports is checked after they land, so a release is cut only from a commit whose CI on `main` passed on all of them.
 - All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.

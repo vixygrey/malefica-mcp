@@ -1,11 +1,14 @@
 # Runs on every pull request, on every push to main, nightly, and by hand. The
 # `Checks` job, which passes only when every other job passed, is the one the
-# protect-main ruleset requires. Each `check` runs `cargo xtask ci`, the one
-# command that runs every check locally too.
+# protect-main ruleset requires. Each full `check` runs `cargo xtask ci`, the
+# one command that runs every check locally too.
 #
-# Pull requests run `check` on Ubuntu only, so they do not wait on macOS
-# runners. Everything else, including each push to main, also runs it on macOS.
-# A macOS failure on main gets a bug issue and is fixed before the next release.
+# Pull requests run `check` on Linux x64 only, so they wait on no other runner.
+# Everything else, including each push to main, also checks every platform
+# ADR-0021 supports: `cargo xtask ci` on macOS arm64, and the tests as the
+# static musl builds Linux users get, on x64 and arm64. A failure on main gets
+# a bug issue and is fixed before the next release, which is cut only from a
+# commit that passed on every platform.
 #
 # No tool or toolchain version is written here. The Rust toolchain comes from
 # rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly
@@ -29,8 +32,8 @@ permissions:
 # A new push to a pull request cancels its older run. Every other run has a
 # group of its own, because GitHub keeps one pending run per group and cancels
 # the one already waiting, even without cancel-in-progress. So no run on main,
-# nightly, or by hand is ever cancelled, and every commit on main gets a macOS
-# result.
+# nightly, or by hand is ever cancelled, and every commit on main gets a result
+# on every platform.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -40,20 +43,35 @@ env:
 
 jobs:
   check:
-    name: check (${{ matrix.os }})
+    name: check (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Ubuntu only on pull requests; macos-latest is macOS arm64.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
+        # Linux x64 only on pull requests. Entries with a `target` run only the
+        # tests, built for that target: formatting, lint, coverage, and the
+        # dependency policy read the source and the dependency graph, which do
+        # not change by platform. macos-latest is macOS arm64, and
+        # ubuntu-24.04-arm is GitHub's hosted arm64 Linux runner.
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"name": "ubuntu-latest", "os": "ubuntu-latest"}]'
+          || '[{"name": "ubuntu-latest", "os": "ubuntu-latest"},
+          {"name": "macos-latest", "os": "macos-latest"},
+          {"name": "x86_64-unknown-linux-musl", "os": "ubuntu-latest", "target": "x86_64-unknown-linux-musl"},
+          {"name": "aarch64-unknown-linux-musl", "os": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-musl"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
+      - name: Add the musl target
+        if: matrix.target
+        env:
+          TARGET: ${{ matrix.target }}
+        run: rustup target add "$TARGET"
       # The verify gate's cross-language tests run Go, which macOS runners do
       # not put on PATH. Its version comes from xtask/tools.toml.
       - name: Read the pinned Go version
@@ -64,6 +82,7 @@ jobs:
           go-version-file: ${{ runner.temp }}/.go-version
           cache: false
       - name: Restore the pinned tools
+        if: ${{ !matrix.target }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/xtask-tools
@@ -71,7 +90,18 @@ jobs:
       # The same command contributors run: it installs the pinned tools, then
       # runs fmt, clippy, the tests, cargo-deny, and the repository checks.
       - name: Every check
+        if: ${{ !matrix.target }}
         run: cargo xtask ci
+      # The shipped crates' tests, built as the static binary that platform's
+      # users get, so the C library the gate runner starts commands through is
+      # musl. Without --workspace, cargo tests the default members, crates/*;
+      # xtask ships nothing, and its tests need the pinned tools, which this
+      # entry does not install.
+      - name: The tests, as a musl build
+        if: matrix.target
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo test --locked --target "$TARGET"
 
   # Fuzzes the slice parser and merge (decided on #106) with the cargo-fuzz and
   # nightly Rust that xtask/tools.toml pins; `cargo xtask fuzz` installs both.

@@ -72,9 +72,9 @@ After moving the repository to another directory, run `cargo clean` once.
 Cargo reuses the builds from the old directory, and the integration tests' compiled-in path to `malefica` still names it, so they fail.
 
 Continuous integration runs `cargo xtask ci` and reports the dependency policy again as its own `deny` check.
-Pull requests run it on Linux only, so they do not wait on macOS runners.
-Every push to `main`, a nightly run, and a manual run also run it on macOS arm64.
-A macOS failure on `main` gets a `bug` issue and is fixed before the next release.
+Pull requests run it on Linux x64 only, so they wait on no other runner.
+Every push to `main`, a nightly run, and a manual run also check every platform [ADR-0021](docs/decisions/0021-supported-platforms.md) supports: `cargo xtask ci` on macOS arm64, and `cargo test` as the static musl builds Linux users get, on x64 and arm64.
+A failure on `main` on any platform gets a `bug` issue and is fixed before the next release, which is cut only from a commit that passed on all of them.
 The `Checks` check must pass before a pull request can merge.
 It passes only when every `check` job, `commits`, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
 The `commits` job refuses a pull request that contains a merge commit.
