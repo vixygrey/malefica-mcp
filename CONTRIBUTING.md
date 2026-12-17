@@ -37,9 +37,9 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
    `main` accepts only verified commits.
    `.pre-commit-config.yaml` scans for secrets with gitleaks: install the hooks once with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
-6. Once every required check passes, the maintainer lands it with the `Land` workflow, which checks every rule on `main` and pushes your branch's head commit as a fast-forward.
-   Your commits land unchanged, with your signatures.
-   GitHub's merge button is not used, because it cannot sign the commits a rebase merge creates.
+6. Once every required check passes on a branch that is up to date with `main`, the maintainer merges it with a merge commit.
+   Your commits land unchanged, with your signatures, and GitHub signs the merge commit.
+   Keep the branch current by rebasing, never with the **Update branch** button, which merges `main` into it; CI refuses a pull request that contains a merge commit.
 
 [AGENTS.md](AGENTS.md) has the full rules for commits, pull requests, and product commitments, and they apply to people as much as to agents.
 
@@ -68,9 +68,12 @@ cargo deny --locked check
 cargo xtask check
 ```
 
-Continuous integration runs `cargo xtask ci` on every pull request and on `main`, on Linux and macOS arm64, and reports the dependency policy again as its own `deny` check.
+Continuous integration runs `cargo xtask ci` and reports the dependency policy again as its own `deny` check.
+Pull requests run it on Linux only, so they do not wait on macOS runners.
+Every push to `main`, a nightly run, and a manual run also run it on macOS arm64.
+A macOS failure on `main` gets a `bug` issue and is fixed before the next release.
 The `Checks` check must pass before a pull request can merge.
-It passes only when `check (ubuntu-latest)`, `check (macos-latest)`, `deny`, and `fuzz` all passed, so a new job is required as soon as `Checks` needs it.
+It passes only when every `check` job, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
 Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.

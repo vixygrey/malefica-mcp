@@ -1,6 +1,11 @@
-# Runs on every pull request and on main. The `Checks` job, which passes only
-# when every other job passed, is the one the protect-main ruleset requires.
-# Each runs `cargo xtask ci`, the one command that runs every check locally too.
+# Runs on every pull request, on every push to main, nightly, and by hand. The
+# `Checks` job, which passes only when every other job passed, is the one the
+# protect-main ruleset requires. Each `check` runs `cargo xtask ci`, the one
+# command that runs every check locally too.
+#
+# Pull requests run `check` on Ubuntu only, so they do not wait on macOS
+# runners. Everything else, including each push to main, also runs it on macOS.
+# A macOS failure on main gets a bug issue and is fixed before the next release.
 #
 # No tool or toolchain version is written here. The Rust toolchain comes from
 # rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly from xtask/tools.toml, which Dependabot and
@@ -12,13 +17,20 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Nightly, so a runner image change shows up on days nothing lands.
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. On main, runs are never
+# cancelled, and a scheduled or manual run never displaces a push's run, so
+# every commit on main gets a macOS result.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -31,8 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest is macOS arm64.
-        os: [ubuntu-latest, macos-latest]
+        # Ubuntu only on pull requests; macos-latest is macOS arm64.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,6 +121,41 @@ jobs:
       - name: Dependency policy
         run: cargo xtask check deny
 
+  # Pull requests land as merge commits, so the ruleset cannot refuse merge
+  # commits, and this job refuses them inside a pull request instead: a branch
+  # stays current by rebasing on main, never by merging it. It lists merge
+  # commits in the pull request's head that the base branch, as fetched now,
+  # does not contain. The recorded base SHA is not used: it can lag behind the
+  # branch, and merge commits main gained since would count as the pull
+  # request's own. Nor is the test merge actions/checkout checks out, which is
+  # itself a merge commit. Other events have nothing to check.
+  commits:
+    name: commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: No merge commits in the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # fetch-depth: 0 fetched every branch as it is now.
+          base=$(git rev-parse --verify --end-of-options "refs/remotes/origin/$BASE_REF^{commit}")
+          merges=$(git rev-list --merges "$base..$HEAD")
+          if [ -n "$merges" ]; then
+            echo "These commits in the pull request are merge commits:"
+            printf '%s\n' "$merges" | git log --no-walk --stdin --format='  %h %s'
+            echo "Rebase the branch on origin/main instead of merging it, then push again."
+            exit 1
+          fi
+          echo "The pull request has no merge commits."
+
   # The one check the protect-main ruleset requires, so a new job or matrix
   # entry is required as soon as it is listed in `needs`, with no ruleset
   # change. It runs even when a job it needs failed or was skipped, because
@@ -116,7 +163,7 @@ jobs:
   # every job it needs succeeded.
   checks:
     name: Checks
-    needs: [check, deny, fuzz]
+    needs: [check, commits, deny, fuzz]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
