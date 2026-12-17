@@ -14,6 +14,12 @@ pub enum XtaskError {
     )]
     NoWorkspaceRoot { manifest_dir: PathBuf },
 
+    #[error(
+        "CARGO_MANIFEST_DIR is not set, so the repository root is unknown; \
+         run xtask through `cargo xtask` from inside the repository"
+    )]
+    NotRunByCargo,
+
     #[error("cannot read {path:?}: {source}; check that the file exists and is readable")]
     Read {
         path: PathBuf,

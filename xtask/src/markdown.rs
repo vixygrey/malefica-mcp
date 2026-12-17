@@ -87,7 +87,7 @@ mod tests {
     use super::*;
 
     fn rumdl() -> Command {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         tools::require(root, "rumdl").unwrap()
     }
 

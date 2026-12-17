@@ -20,7 +20,14 @@ use crate::finding::{Check, Finding};
 pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let dir = root.join(".github").join("workflows");
     if !dir.is_dir() {
-        return Ok(Vec::new());
+        // CI runs from these files, so their absence means a wrong root or a
+        // deleted directory, never a repository with nothing to check.
+        return Ok(vec![Finding::new(
+            Check::Workflows,
+            ".github/workflows",
+            "the directory is missing, so no workflow was checked",
+            "run xtask through `cargo xtask` from the repository root, or restore .github/workflows",
+        )]);
     }
     let mut files = Vec::new();
     let entries = std::fs::read_dir(&dir).map_err(|source| XtaskError::Read {
@@ -181,9 +188,11 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_workflows_directory_is_fine() {
+    fn a_missing_workflows_directory_is_reported() {
         let dir = tempfile::tempdir().unwrap();
-        assert!(check(dir.path()).unwrap().is_empty());
+        let findings = check(dir.path()).unwrap();
+        let places: Vec<&str> = findings.iter().map(|f| f.location.as_str()).collect();
+        assert_eq!(places, [".github/workflows"]);
     }
 
     #[test]

@@ -535,7 +535,7 @@ mod tests {
 
     #[test]
     fn the_repository_cooldown_is_seven_days() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         assert_eq!(cooldown(root).unwrap(), WEEK);
     }
 

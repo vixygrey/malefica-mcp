@@ -119,14 +119,19 @@ fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
 }
 
 /// The repository root: the parent of this crate's manifest directory.
+///
+/// The directory comes from `CARGO_MANIFEST_DIR` as Cargo sets it when it runs
+/// xtask or its tests, not as it was when xtask was compiled. Cargo reuses a
+/// build after the repository moves, and a compiled-in path would still name
+/// the old location.
 fn workspace_root() -> Result<PathBuf, XtaskError> {
-    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest_dir = std::env::var_os("CARGO_MANIFEST_DIR")
+        .map(PathBuf::from)
+        .ok_or(XtaskError::NotRunByCargo)?;
     manifest_dir
         .parent()
         .map(Path::to_path_buf)
-        .ok_or_else(|| XtaskError::NoWorkspaceRoot {
-            manifest_dir: manifest_dir.to_path_buf(),
-        })
+        .ok_or(XtaskError::NoWorkspaceRoot { manifest_dir })
 }
 
 #[cfg(test)]

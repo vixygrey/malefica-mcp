@@ -68,6 +68,9 @@ cargo deny --locked check
 cargo xtask check
 ```
 
+After moving the repository to another directory, run `cargo clean` once.
+Cargo reuses the builds from the old directory, and the integration tests' compiled-in path to `malefica` still names it, so they fail.
+
 Continuous integration runs `cargo xtask ci` and reports the dependency policy again as its own `deny` check.
 Pull requests run it on Linux only, so they do not wait on macOS runners.
 Every push to `main`, a nightly run, and a manual run also run it on macOS arm64.

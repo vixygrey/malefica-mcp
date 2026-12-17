@@ -351,14 +351,14 @@ mod tests {
 
     #[test]
     fn installing_an_unpinned_tool_is_an_error() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         let error = install(root, &["malefica-no-such-tool"]).unwrap_err();
         assert!(matches!(error, XtaskError::ToolPins { .. }));
     }
 
     #[test]
     fn the_repository_pins_are_valid() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         let names: Vec<String> = pins(root).unwrap().into_iter().map(|t| t.name).collect();
         assert!(names.contains(&"rumdl".to_string()), "{names:?}");
     }
@@ -397,7 +397,7 @@ mod tests {
 
     #[test]
     fn the_repository_pins_go_and_a_nightly() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         let version = toolchain_version(root, "go").unwrap();
         assert!(pattern(r"^\d+\.\d+\.\d+$").unwrap().is_match(&version));
         assert!(toolchain_version(root, "node").is_err());

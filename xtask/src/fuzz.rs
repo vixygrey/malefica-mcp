@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn the_targets_are_the_ones_fuzz_cargo_toml_declares() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         let manifest: toml::Table = fs::read_to_string(root.join("fuzz/Cargo.toml"))
             .unwrap()
             .parse()
