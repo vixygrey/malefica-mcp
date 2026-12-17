@@ -8,6 +8,7 @@ pub mod adoption;
 pub mod base_config;
 pub mod base_ref;
 pub mod cancel;
+pub mod ci_verify;
 pub mod command_set;
 pub mod commit_check;
 pub mod committed_config;

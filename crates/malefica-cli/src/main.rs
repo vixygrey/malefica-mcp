@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use clap::{ArgGroup, Parser, Subcommand};
+use malefica::cancel::Cancel;
+use malefica::ci_verify;
 use malefica::config::repo_root;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::pr_check::{Verdict, check};
@@ -65,9 +67,26 @@ enum Commands {
         #[arg(long, value_name = "FILE")]
         result: Option<PathBuf>,
     },
+    /// Commands the pull request workflows run in CI.
+    Ci {
+        #[command(subcommand)]
+        command: CiCommand,
+    },
     /// Serve Malefica's tools over MCP on standard input and output. An agent host
     /// starts this; it runs until the host closes standard input.
     Mcp,
+}
+
+#[derive(Debug, Subcommand)]
+enum CiCommand {
+    /// Run the base commit's verify commands on this checkout, as the test workflow
+    /// does, with no trust step and no evidence record. Prints a report; exits 0 when
+    /// every command passes, 1 when one fails, and 2 when it cannot check.
+    Verify {
+        /// The base commit, whose settings name the verify commands.
+        #[arg(long, value_name = "COMMIT")]
+        base: String,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -146,6 +165,9 @@ fn main() -> ExitCode {
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
+        Commands::Ci {
+            command: CiCommand::Verify { base },
+        } => run_ci_verify(&base),
         Commands::Mcp => mcp::serve(Worktree::find().map(Worktree::into_place)).map(|()| 0),
     };
     match result {
@@ -257,6 +279,26 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
             Ok(0)
         }
     }
+}
+
+fn run_ci_verify(base: &str) -> Result<u8, String> {
+    let here = std::env::current_dir().map_err(|error| {
+        format!("cannot read the current directory: {error}; run Malefica from the repository's directory")
+    })?;
+    let root = repo_root(&here, git).map_err(|error| error.to_string())?;
+    let verdict = ci_verify::verify(
+        &root,
+        base,
+        git,
+        |name| std::env::var_os(name),
+        &Cancel::new(),
+    )
+    .map_err(|error| error.to_string())?;
+    let report = verdict
+        .report()
+        .map_err(|error| format!("cannot write the report: {error}"))?;
+    print!("{report}");
+    Ok(if verdict.passed() { 0 } else { CHECK_FAILED })
 }
 
 fn run_verify(worktree: &Worktree, heads: &[Head]) -> Result<u8, String> {
