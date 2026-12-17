@@ -15,6 +15,9 @@ use std::process::{Command, Output};
 
 use thiserror::Error;
 
+use crate::gates_config::{self, GATES_FILE, GatesConfig};
+use crate::rules_config::{self, RULES_FILE, RulesConfig};
+
 /// The settings directory, relative to the repository root.
 pub const CONFIG_DIR: &str = ".malefica/config";
 
@@ -34,6 +37,30 @@ pub struct CommittedConfig {
     pub tree: String,
     /// Each file's path below `.malefica/config/`, with its bytes.
     pub files: BTreeMap<String, Vec<u8>>,
+}
+
+impl CommittedConfig {
+    /// The gates and rules these settings hold, or why they cannot be used.
+    ///
+    /// # Errors
+    ///
+    /// Returns every problem in plain words when `gates.toml` is missing, or when
+    /// `gates.toml` or `rules.toml` does not parse.
+    pub fn settings(&self) -> Result<(GatesConfig, RulesConfig), String> {
+        let Some(bytes) = self.files.get(GATES_FILE) else {
+            return Err(format!(
+                "{CONFIG_DIR}/ at commit {} has no {GATES_FILE}",
+                self.commit
+            ));
+        };
+        let gates = gates_config::parse(bytes).map_err(|error| format!("{CONFIG_DIR}/{error}"))?;
+        let rules = match self.files.get(RULES_FILE) {
+            None => RulesConfig::default(),
+            Some(bytes) => rules_config::parse(bytes, |path| self.files.contains_key(path))
+                .map_err(|error| format!("{CONFIG_DIR}/{error}"))?,
+        };
+        Ok((gates, rules))
+    }
 }
 
 /// A failure to read the committed settings.

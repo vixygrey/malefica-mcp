@@ -45,7 +45,7 @@ impl Pr {
     fn commands(&self) -> Sha256Digest {
         let commit = &self.base;
         let config = read_at(self.root(), commit, hermetic_git).unwrap().unwrap();
-        let (gates, _) = settings(&config).unwrap();
+        let (gates, _) = config.settings().unwrap();
         CommandSet::of(&gates).digest().unwrap()
     }
 

@@ -19,11 +19,10 @@ use crate::adoption::{self, Adoption, CODEOWNERS_PATHS, added_rules};
 use crate::command_set::CommandSet;
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, read_at};
 use crate::file_class::{FileClass, FileClasses};
-use crate::gates_config::{self, GATES_FILE, GatesConfig};
 use crate::record_entry::{ChainId, GateReceipt, GateStatus, ObjectId, TestedFile};
 use crate::record_hash::{Entry, Field, Sha256Digest};
 use crate::record_trailer::{TRAILER_KEY, trailers_in};
-use crate::rules_config::{self, RULES_FILE, RulesConfig, Share};
+use crate::rules_config::Share;
 use crate::settings_signature::{self, Signature};
 use crate::slice::{self, EVIDENCE_DIR, MergedChain, Slice, parse_file_name};
 
@@ -542,7 +541,9 @@ pub fn check<G: Fn() -> Command>(
     let Some(config) = read_at(root, base.as_str(), &git)? else {
         return adoption(&reader, root, base, head, &git);
     };
-    let (gates, rules) = settings(&config).map_err(|reason| CheckError::BaseSettings { reason })?;
+    let (gates, rules) = config
+        .settings()
+        .map_err(|reason| CheckError::BaseSettings { reason })?;
     let commands = CommandSet::of(&gates)
         .digest()
         .map_err(|error| CheckError::BaseSettings {
@@ -737,7 +738,7 @@ fn adoption<G: Fn() -> Command>(
     };
     let head_tree = reader.tree(&head)?;
     let decisions = config
-        .and_then(|config| settings(&config))
+        .and_then(|config| config.settings())
         .map(|(gates, rules)| adoption::decisions(&gates, &rules, head_tree.keys()));
     let mut codeowners = None;
     if let Some(path) = CODEOWNERS_PATHS
@@ -766,23 +767,6 @@ fn adoption<G: Fn() -> Command>(
         decisions,
         codeowners,
     })))
-}
-
-/// The gates and rules a commit's settings hold, or why they cannot be used.
-fn settings(config: &CommittedConfig) -> Result<(GatesConfig, RulesConfig), String> {
-    let Some(bytes) = config.files.get(GATES_FILE) else {
-        return Err(format!(
-            "{CONFIG_DIR}/ at commit {} has no {GATES_FILE}",
-            config.commit
-        ));
-    };
-    let gates = gates_config::parse(bytes).map_err(|error| format!("{CONFIG_DIR}/{error}"))?;
-    let rules = match config.files.get(RULES_FILE) {
-        None => RulesConfig::default(),
-        Some(bytes) => rules_config::parse(bytes, |path| config.files.contains_key(path))
-            .map_err(|error| format!("{CONFIG_DIR}/{error}"))?,
-    };
-    Ok((gates, rules))
 }
 
 /// Whether the base's classes judge `path`. A path the classes cannot read is judged.
@@ -1126,7 +1110,7 @@ fn moved_out<G: Fn() -> Command>(
     if config.tree == base.tree {
         return Ok(Vec::new());
     }
-    let (gates, _) = settings(&config)?;
+    let (gates, _) = config.settings()?;
     let theirs = gates.files();
     Ok(head_tree
         .keys()
