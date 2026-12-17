@@ -1,5 +1,5 @@
-//! Reports pinned tools that have fallen behind crates.io, and pinned language
-//! toolchains that have fallen behind their release channel.
+//! Reports pinned tools that have fallen behind crates.io or the Go module proxy,
+//! and pinned language toolchains that have fallen behind their release channel.
 //!
 //! Dependabot cannot update `xtask/tools.toml`, so a weekly CI job runs this
 //! instead. Like Cargo's dependency cooldown, it ignores a release until it
@@ -13,7 +13,7 @@ use jiff::{SignedDuration, Timestamp};
 
 use crate::error::{XtaskError, pattern, read};
 use crate::finding::{Check, Finding};
-use crate::tools::{self, Tool};
+use crate::tools::{self, GoTool, Tool};
 
 const USER_AGENT: &str = "malefica-xtask (https://github.com/vixygrey/malefica-mcp)";
 const HOURS_PER_DAY: i64 = 24;
@@ -26,6 +26,12 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     for tool in tools::pins(root)? {
         let record = fetch(&tool.name)?;
         findings.extend(compare(&tool, &record, now, cooldown)?);
+    }
+    for tool in tools::go_pins(root)? {
+        // `[go-tools]` accepts only programs xtask knows.
+        if let Some(go) = tools::go_tool(&tool.name) {
+            findings.extend(compare_go_tool(go, &tool.version, now, cooldown, &curl)?);
+        }
     }
     for toolchain in tools::toolchains(root)? {
         // `[toolchains]` accepts only names xtask can check.
@@ -283,6 +289,80 @@ fn compare_go(
             key: "go",
             source: "the Go module proxy",
             then: "push, so CI installs it, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    ))
+}
+
+/// The Go module proxy, which publishes every version of a Go module with the time
+/// it was published.
+const MODULE_PROXY: &str = "https://proxy.golang.org";
+
+/// Findings for one `[go-tools]` pin, against its module's releases on the Go
+/// module proxy. Module paths of the programs xtask knows are lowercase, so they
+/// need none of the proxy's case encoding.
+fn compare_go_tool(
+    tool: &GoTool,
+    pinned: &str,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let proxy = |reason: String| XtaskError::Registry {
+        tool: tool.name.to_string(),
+        reason,
+    };
+    let base = format!("{MODULE_PROXY}/{}/@v", tool.module);
+    let list = get(&format!("{base}/list")).map_err(proxy)?;
+    let plain = pattern(r"^v(\d+)\.(\d+)\.(\d+)$")?;
+    let mut candidates: Vec<((u64, u64, u64), String)> = Vec::new();
+    for line in list.lines() {
+        let Some(caps) = plain.captures(line.trim()) else {
+            continue;
+        };
+        let part = |index: usize| caps[index].parse::<u64>().map_err(|e| proxy(e.to_string()));
+        let version = (part(1)?, part(2)?, part(3)?);
+        candidates.push((
+            version,
+            format!("{}.{}.{}", version.0, version.1, version.2),
+        ));
+    }
+    let pinned_version = candidates
+        .iter()
+        .find(|(_, text)| text == pinned)
+        .map(|(version, _)| *version);
+    // Only the pin and the releases after it can change the result, so only their
+    // publish times are fetched.
+    let mut releases = Vec::new();
+    for (version, text) in candidates {
+        if pinned_version.is_some_and(|pin| version < pin) {
+            continue;
+        }
+        let info = get(&format!("{base}/v{text}.info")).map_err(proxy)?;
+        let json: serde_json::Value =
+            serde_json::from_str(&info).map_err(|error| proxy(format!("{text}: {error}")))?;
+        let published = json
+            .get("Time")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| proxy(format!("{text} has no `Time`")))?
+            .parse::<Timestamp>()
+            .map_err(|error| proxy(format!("{text}: {error}")))?;
+        releases.push(Release {
+            version,
+            text,
+            yanked: false,
+            published,
+        });
+    }
+    Ok(judge(
+        &Pin {
+            name: tool.name,
+            version: pinned,
+            key: tool.name,
+            source: "the Go module proxy",
+            then: "run `cargo xtask install-tools`, and run the checks",
         },
         &releases,
         now,
@@ -664,6 +744,101 @@ mod tests {
                 .to_string()
                 .contains("go 1.99.0 is not on the Go module proxy")
         );
+    }
+
+    /// The Go module proxy for actionlint, with `versions` published at the given
+    /// times, and the URLs asked for.
+    fn module_proxy<'a>(
+        versions: &'static [(&'static str, &'static str)],
+        asked: &'a std::cell::RefCell<Vec<String>>,
+    ) -> impl Fn(&str) -> Result<String, String> + 'a {
+        move |url: &str| {
+            asked.borrow_mut().push(url.to_string());
+            let base = "https://proxy.golang.org/github.com/rhysd/actionlint/@v/";
+            let rest = url
+                .strip_prefix(base)
+                .ok_or_else(|| format!("404 for {url}"))?;
+            if rest == "list" {
+                let mut list: Vec<String> = versions.iter().map(|(v, _)| format!("v{v}")).collect();
+                list.push("v1.8.0-rc.1".to_string());
+                return Ok(list.join("\n"));
+            }
+            versions
+                .iter()
+                .find(|(v, _)| rest == format!("v{v}.info"))
+                .map(|(v, time)| format!("{{\"Version\":\"v{v}\",\"Time\":\"{time}\"}}"))
+                .ok_or_else(|| format!("404 for {url}"))
+        }
+    }
+
+    fn actionlint() -> &'static GoTool {
+        tools::go_tool("actionlint").unwrap()
+    }
+
+    #[test]
+    fn a_go_tool_at_the_newest_cleared_release_passes_and_skips_older_ones() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let get = module_proxy(
+            &[
+                ("1.7.11", "2026-02-14T00:00:00Z"),
+                ("1.7.12", "2026-03-30T00:00:00Z"),
+                ("1.7.13", "2026-12-10T00:00:00Z"),
+            ],
+            &asked,
+        );
+        assert!(
+            compare_go_tool(actionlint(), "1.7.12", now(), WEEK, &get)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !asked.borrow().iter().any(|url| url.contains("v1.7.11")),
+            "{asked:?}"
+        );
+    }
+
+    #[test]
+    fn a_go_tool_release_that_cleared_the_cooldown_is_reported() {
+        let asked = std::cell::RefCell::new(Vec::new());
+        let get = module_proxy(
+            &[
+                ("1.7.12", "2026-03-30T00:00:00Z"),
+                ("1.7.13", "2026-12-01T00:00:00Z"),
+            ],
+            &asked,
+        );
+        let findings = compare_go_tool(actionlint(), "1.7.12", now(), WEEK, &get).unwrap();
+        assert_eq!(findings.len(), 1);
+        let text = findings[0].to_string();
+        assert!(
+            text.contains("actionlint is pinned to 1.7.12, but 1.7.13 has been out"),
+            "{text}"
+        );
+        assert!(text.contains("set `actionlint` to \"1.7.13\""), "{text}");
+        let unknown = compare_go_tool(actionlint(), "9.9.9", now(), WEEK, &get).unwrap();
+        assert!(
+            unknown[0]
+                .to_string()
+                .contains("actionlint 9.9.9 is not on the Go module proxy")
+        );
+    }
+
+    #[test]
+    fn an_unreadable_module_proxy_answer_is_an_error() {
+        for answer in ["not json", "{}", r#"{"Time":"yesterday"}"#] {
+            let get = |url: &str| {
+                if url.ends_with("/list") {
+                    Ok("v1.7.12".to_string())
+                } else {
+                    Ok(answer.to_string())
+                }
+            };
+            let error = compare_go_tool(actionlint(), "1.7.12", now(), WEEK, &get).unwrap_err();
+            assert!(matches!(error, XtaskError::Registry { .. }), "{answer}");
+        }
+        let down = |_: &str| Err("connection refused".to_string());
+        let error = compare_go_tool(actionlint(), "1.7.12", now(), WEEK, &down).unwrap_err();
+        assert!(error.to_string().contains("connection refused"), "{error}");
     }
 
     #[test]

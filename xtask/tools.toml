@@ -15,6 +15,13 @@ rumdl = "0.3.11"
 # The fuzz targets in fuzz/ run under cargo-fuzz (`cargo xtask fuzz`).
 cargo-fuzz = "0.13.2"
 
+
+# Go programs, built with `go install` and the Go below, and checked by
+# `cargo xtask outdated-tools` against the Go module proxy. `cargo xtask check
+# workflows` lints every workflow with actionlint.
+[go-tools]
+actionlint = "1.7.12"
+
 # Language toolchains the tests run project commands with, besides Rust, which
 # rust-toolchain.toml pins. The verify gate's cross-language tests need Go, and
 # macOS runners do not put it on PATH, so CI installs this version with

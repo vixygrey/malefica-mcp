@@ -1,7 +1,8 @@
-# Every week, fails when a pin in xtask/tools.toml, a tool on crates.io, the
-# Go toolchain, or the fuzzing nightly, is behind a release that has cleared the
-# dependency cooldown, since Dependabot cannot update that file; and fuzzes every
-# target for longer than a pull request does.
+# Every week, fails when a pin in xtask/tools.toml, a tool on crates.io, a Go
+# program on the Go module proxy, the Go toolchain, or the fuzzing nightly, is
+# behind a release that has cleared the dependency cooldown, since Dependabot
+# cannot update that file; and fuzzes every target for longer than a pull
+# request does.
 name: Weekly
 
 on:
