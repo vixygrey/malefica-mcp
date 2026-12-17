@@ -37,9 +37,9 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
    `main` accepts only verified commits.
    `.pre-commit-config.yaml` scans for secrets with gitleaks: install the hooks once with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
-6. Once every required check passes, the maintainer lands it with the `Land` workflow, which checks every rule on `main` and pushes your branch's head commit as a fast-forward.
-   Your commits land unchanged, with your signatures.
-   GitHub's merge button is not used, because it cannot sign the commits a rebase merge creates.
+6. Once every required check passes on a branch that is up to date with `main`, the maintainer merges it with a merge commit.
+   Your commits land unchanged, with your signatures, and GitHub signs the merge commit.
+   Keep the branch current by rebasing, never with the **Update branch** button, which merges `main` into it; CI refuses a pull request that contains a merge commit.
 
 [AGENTS.md](AGENTS.md) has the full rules for commits, pull requests, and product commitments, and they apply to people as much as to agents.
 

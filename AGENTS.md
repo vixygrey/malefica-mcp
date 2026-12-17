@@ -148,7 +148,7 @@ git config user.signingkey /path/to/your-signing-key.pub
 ```
 
 With `commit.gpgsign` set, git also signs the commits a rebase rewrites.
-Signing matters most in this repository: the `protect-main` ruleset rejects unsigned and unverified commits, and `land-check` refuses a pull request that has one.
+Signing matters most in this repository: the `protect-main` ruleset rejects unsigned and unverified commits, including in a pull request's branch.
 To check signatures locally, set `gpg.ssh.allowedSignersFile` to a file that lists your key.
 Install the hooks once, so they scan staged changes for secrets with gitleaks before each commit, and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 
@@ -160,7 +160,7 @@ Install the hooks once, so they scan staged changes for secrets with gitleaks be
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request.
-  Only the head commit of a pull request that `land-check` accepted reaches `main`, pushed by the `Land` workflow as a fast-forward, as [Pull requests](#pull-requests) describes.
+  It lands as a merge commit of a branch that is up to date with `main`, as [Pull requests](#pull-requests) describes.
 - Every commit is signed with a key on its author's GitHub account.
   The `protect-main` ruleset rejects unsigned and unverified commits.
 - Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done.
@@ -201,24 +201,24 @@ Refs: #<issue>
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`, and `sec` for a change made for security, such as a fix for a vulnerability or a hardening.
 - **Scopes:** a crate (`malefica`, `cli`), a component (`record`, `slices`, `trust`, `gates`, `hooks`, `adapters`), or a document area (`adr`, `evals`, `skills`).
 - **Breaking changes:** add `!` after the type or scope, and a `BREAKING CHANGE:` footer describing the migration.
+- **Merge commits** keep GitHub's default message, "Merge pull request #N from <branch>", and are the one exception: changelog tools skip them, so each change is counted once, from its own commits.
 
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
 - **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
-- **Land** through the `Land` workflow, which pushes the pull request's head commit to `main` as a fast-forward, so the commits keep their hashes and their authors' signatures:
-  1. Rebase the branch on the current `main`, and wait for every required check to pass on its head commit.
-  2. Start `Land` from `main`, in the Actions tab or with `gh workflow run land.yml --ref main -f pull-request=<number>`.
-  3. Its `check` job runs `cargo xtask land-check <number>`, which refuses the pull request, saying what to do next, unless every rule on `main` holds for it.
-  4. The maintainer approves the `push` job, which pushes the checked commit with the deploy key.
-     GitHub marks the pull request merged and closes its issue.
-- **Why a workflow.** The ruleset requires signed commits, and GitHub cannot sign the commits a rebase merge creates, while a squash merge would lose the atomic commits.
-  A fast-forward push needs a bypass, and no person or role holds one, because a bypass held by an account goes with every credential that acts as it, SSH keys included ([ADR-0008](docs/decisions/0008-branch-protection.md)).
-  Only deploy keys can bypass `protect-main`, and the only one is a secret of the `land` environment, which accepts jobs only from `main` and waits for the maintainer's approval.
-- **The cost.** `land-check` stands in for every rule the deploy key bypasses, so it refuses any rule or setting it cannot verify, and a new rule on `main` blocks landing until `xtask/src/land.rs` verifies it.
-  Anyone who can approve the `push` job, or add a deploy key, can still put a commit on `main`.
-  Keep both with the maintainer.
+- **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
+  1. Rebase the branch on the current `main`; the `protect-main` ruleset refuses a branch that is behind it, so the merge commit's tree is the tree CI tested.
+     Never use the **Update branch** button, which merges `main` into the branch.
+  2. Wait for the `Checks` check to pass on the head commit.
+  3. The maintainer merges with GitHub's default merge commit message.
+     The branch's commits land unchanged, with their hashes and their authors' signatures, and GitHub signs the merge commit.
+- **Why merge commits.** The ruleset requires signed commits, and GitHub cannot sign the commits a rebase merge creates, while a squash merge would lose the atomic commits.
+  A merge commit keeps both, with no bypass of the ruleset, so GitHub enforces every rule on `main` itself.
+- **The cost.** History on `main` is not linear.
+  Use `git log --first-parent` to see one line per pull request, and `git bisect --first-parent` to bisect pull requests before commits.
+  The ruleset no longer refuses merge commits, so the `commits` job in CI refuses a pull request that contains one.
 
 ### GitHub CLI
 
@@ -230,7 +230,6 @@ These `gh` commands run without asking first:
 
 Every other `gh` command needs the user's approval, each time, before it runs: for example `gh pr merge`, `gh pr edit`, `gh pr comment`, `gh issue delete`, `gh repo`, `gh release`, and `gh api`.
 Say what the command will do and wait for a yes; approval for one command never covers the next.
-In this repository that includes `gh workflow run land.yml`, which starts the `Land` workflow, and `cargo xtask land-check`, which calls `gh api` itself.
 
 ## When you're unsure
 
