@@ -213,7 +213,7 @@ Refs: #<issue>
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`; the `protect-main` ruleset refuses a branch that is behind it, so the merge commit's tree is the tree CI tested.
-     Never use the **Update branch** button, which merges `main` into the branch.
+     Never use the **Update branch** button, in either form: merging `main` into the branch is refused by the `commits` job, and rebasing it on GitHub leaves the rewritten commits unsigned, which `protect-main` refuses.
   2. Wait for the `Checks` check to pass on the head commit.
   3. The maintainer merges with GitHub's default merge commit message.
      The branch's commits land unchanged, with their hashes and their authors' signatures, and GitHub signs the merge commit.

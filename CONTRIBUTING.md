@@ -39,7 +39,8 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
 6. Once every required check passes on a branch that is up to date with `main`, the maintainer merges it with a merge commit.
    Your commits land unchanged, with your signatures, and GitHub signs the merge commit.
-   Keep the branch current by rebasing, never with the **Update branch** button, which merges `main` into it; CI refuses a pull request that contains a merge commit.
+   Keep the branch current by rebasing locally, never with the **Update branch** button, in either form.
+   Its merge option adds a merge commit, which CI refuses, and its rebase option rewrites your commits without a signature, which `main` refuses.
 
 [AGENTS.md](AGENTS.md) has the full rules for commits, pull requests, and product commitments, and they apply to people as much as to agents.
 
