@@ -18,9 +18,10 @@ It works beneath the agent you already use (Claude Code, Codex, Copilot CLI, Ope
 Malefica runs locally, ships as one static binary, and never calls a model.
 
 > **Status: pre-release.**
-> The design decisions are accepted, and the port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)).
-> The evidence record, `gates.toml`, project trust, and the verify gate have landed as library code, with the `record` and `trust` commands, but nothing is wired to an agent host yet.
-> Everything else described here, including `init`, the MCP tools, the edit and commit checks, and the pull request check, is intended behavior.
+> The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
+> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, and `check-pr` commands, and `malefica mcp`, which serves six of the eight tools.
+> The edit and commit checks exist as library code, but no hook calls them yet.
+> Everything else described here, including `init`, `ci install`, the git and host hooks, the skills, the eval suite, signing, and releases, is intended behavior.
 
 ## What it looks like
 

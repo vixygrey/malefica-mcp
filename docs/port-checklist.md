@@ -1,3 +1,5 @@
+<!-- markdownlint-disable MD013 -->
+
 # Malefica port checklist
 
 From `vixygrey/truenorth-mcp` at `24e28f7` to a new `vixygrey/malefica-mcp`.
@@ -13,14 +15,26 @@ The tracking issue is #3. Each area has its own issue:
 | Adapting the ported core (section 2, "Port and adapt") | #6 |
 | The evidence record (ADR-0002) | #7 |
 | `gates.toml` and the gate queue (ADR-0007, ADR-0006) | #8 |
+| What a failed gate's result shows (an ADR to write) | #88 |
 | Project trust (ADR-0004) | #9 |
 | Many agents (ADR-0006) | #10 |
+| Whether open TDD cycles expire (an ADR to write) | #99 |
 | Evidence slices and the pull request check (ADR-0003) | #11 |
+| `rules.toml` read from the base (part of #11) | #105 |
+| Writing, reading, and merging slices (part of #11) | #106 |
+| `check-pr` judging a pull request's final code (part of #11) | #107 |
+| The adoption report (part of #11) | #108 |
+| `ci install` and the pull request workflows (part of #11) | #109 |
 | `init`, `check-config`, and the git hooks | #12 |
 | Branch protection check and token guidance (ADR-0008) | #29 |
 | Signing the pull request check's result (ADR-0009) | #44 |
+| The key that signs chain heads (ADR-0010, to write) | #40 |
+| Signing with a project KMS key (ADR-0009, waiting for demand) | #42 |
+| Signing through GitHub's Sigstore instance (ADR-0009, a spike) | #45 |
+| Signing results for pull requests from forks (ADR-0009, waiting) | #47 |
 | Specification pages at `malefica-mcp.dev` (ADR-0009) | #46 |
 | The MCP tools and server instructions | #13 |
+| The traceability report, `malefica_trace_report` | #103 |
 | Host edit hooks, including Antigravity | #14 |
 | The skills | #15 |
 | The Trials (section 3, eval scenarios) | #16 |
@@ -29,6 +43,7 @@ The tracking issue is #3. Each area has its own issue:
 | Before-red edits in `#[cfg(test)]` (deferred) | #19 |
 | Hexward edits from its evidence export (later phase) | #20 |
 | Archiving TrueNorth (section 7) | #21 |
+| Deprecating `truenorth-mcp` on npm (section 7) | #101 |
 | Deleting this checklist | #22 |
 | Updating Hexward (section 6) | vixygrey/hexward-mcp#176 |
 Every item says what it is for, so you can judge it without opening the file.
@@ -44,7 +59,7 @@ Section 8 lists every themed name in one place.
 
 - [x] **License: `MIT OR Apache-2.0`, as in Hexward.** Authorship checked on 2026-12-12 against TrueNorth's full history: every runtime, adapter, npm, eval, compatibility, and certification file to be ported was written by Grey Vixfen alone. The only co-author trailer is the Oh My Pi agent, which is a tool, not a contributor. TrueNorth's workflows include commits by Daniel VM and Dependabot, so they are rewritten fresh rather than copied, as the fresh baseline already says.
 - [ ] **Executable and commands.** What people type and what hosts call. To match Hexward, the executable is `malefica`. Commands people run: `init` [`convene`], `check-config` [`examine`], `trust`, `record anchor`, `record verify`, `evidence commit` (ADR-0013), and `ci install`. Commands other programs call, with no themed alias (rule 5): `mcp` (the MCP server), `hook pre-commit`, `hook commit-msg`, `hook pre-push` (ADR-0013), `check-edit`, and `check-pr`. The npm package stays `malefica-mcp`, so `npx -y malefica-mcp mcp` works.
-- [ ] **Layout.** Makes the two sibling repositories familiar to anyone who knows one. Mirror Hexward: a Cargo workspace under `crates/` (start with `malefica` for the library and `malefica-cli` for the binary), `xtask/` for repository checks, `docs/decisions/`, `docs/vision.md`, and `AGENTS.md`.
+- [x] **Layout.** Makes the two sibling repositories familiar to anyone who knows one. Mirror Hexward: a Cargo workspace under `crates/` (start with `malefica` for the library and `malefica-cli` for the binary), `xtask/` for repository checks, `docs/decisions/`, `docs/vision.md`, and `AGENTS.md`.
 - [x] **ADR-0002, the evidence record [the Dossier] (accepted).** The record is the product's core, so its format is decided before any code writes it. A local, hash-chained log modeled on Hexward's logbook, with field-level selective disclosure and commit trailers.
 - [x] **ADR-0003, evidence slices (accepted).** How reviewers see the evidence behind each commit without leaking uncommitted files, and how settings and gate commands are protected from agents.
 - [x] **ADR-0004, project trust (accepted).** Malefica runs no command from `gates.toml` until the developer trusts it, so a cloned repository cannot use Malefica to get around the host's command approval.

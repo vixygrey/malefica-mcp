@@ -8,9 +8,10 @@
 # A macOS failure on main gets a bug issue and is fixed before the next release.
 #
 # No tool or toolchain version is written here. The Rust toolchain comes from
-# rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly from xtask/tools.toml, which Dependabot and
-# `cargo xtask outdated-tools` keep current. `cargo xtask check workflows`
-# fails if a version appears in this file.
+# rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly
+# from xtask/tools.toml, which Dependabot and `cargo xtask outdated-tools` keep
+# current. `cargo xtask check workflows` fails if a version appears in this
+# file.
 name: CI
 
 on:

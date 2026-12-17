@@ -3,7 +3,8 @@
 # Written for cargo-deny 0.22; the pinned version is in xtask/tools.toml.
 
 [graph]
-# The platforms Malefica ships for (ADR-0001, port checklist section 0).
+# The platforms Malefica ships for, set in section 0 of docs/port-checklist.md
+# until a decision record holds them (#22).
 targets = [
     "aarch64-apple-darwin",
     "x86_64-unknown-linux-musl",
