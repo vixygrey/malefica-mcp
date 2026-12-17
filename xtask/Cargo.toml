@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "Repository checks for Malefica: Markdown lint, internal links, and coverage. Not shipped."
+description = "Repository checks and tasks for Malefica: CI, Markdown lint, links, workflows, toolchain pins, tracked ignored files, coverage, fuzzing, and tool pins. Not shipped."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

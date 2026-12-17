@@ -73,9 +73,11 @@ Pull requests run it on Linux only, so they do not wait on macOS runners.
 Every push to `main`, a nightly run, and a manual run also run it on macOS arm64.
 A macOS failure on `main` gets a `bug` issue and is fixed before the next release.
 The `Checks` check must pass before a pull request can merge.
-It passes only when every `check` job, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
+It passes only when every `check` job, `commits`, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
+The `commits` job refuses a pull request that contains a merge commit.
 Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
-`cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
+`cargo xtask check` also runs Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
+The Trials, the eval suite, join it once [#16](https://github.com/vixygrey/malefica-mcp/issues/16) builds them.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
 Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.

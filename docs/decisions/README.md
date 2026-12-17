@@ -8,6 +8,7 @@ Each edict records one design decision: the context, the decision, and its conse
 Documents cite edicts by their plain id (for example "ADR-0002"), and file names stay as they are.
 An edict changes only through a new one that supersedes it.
 To add one, copy [0000-template.md](0000-template.md) to the next number and add a row below.
+Number 0010 is reserved for the decision on the key that signs chain heads, which [#40](https://github.com/vixygrey/malefica-mcp/issues/40) writes and [ADR-0009](0009-in-toto-evidence.md) already cites.
 
 | ADR | Decision | Status |
 | :--- | :--- | :--- |

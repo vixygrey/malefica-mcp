@@ -11,9 +11,11 @@ Malefica is a Rust MCP server, CLI, and host hook adapters that make agent-writt
 It runs a project's committed test commands itself, records what it observed in a hash-chained record that only it writes, blocks edits and commits that no observed test covers, and puts a redacted slice of its evidence beside every commit for reviewers.
 It is a verification and provenance layer, **not** a workflow framework ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
 
-**Current status: the port is in progress.** The accepted decisions are in [docs/decisions/](docs/decisions/).
-The workspace and its checks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, and project trust with the verify gate have landed, as library code with the `record` and `trust` commands.
-Nothing is wired to an agent host yet: the MCP tools, the hooks, `init`, evidence slices, and the pull request check are still to come.
+**Current status: the port is in progress.** The decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
+Landed: the workspace and its checks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, project trust with the verify gate, TDD cycles, the edit and commit checks, evidence slices, and the pull request check with its adoption report.
+The CLI has the `record`, `trust`, `check-pr`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
+Still to come: `init`, `check-config`, the git hooks and `evidence commit`, `check-edit` and the host edit adapters, `ci install`, `malefica_trace_report` ([#103](https://github.com/vixygrey/malefica-mcp/issues/103)), the skills and `malefica_get_skill` ([#15](https://github.com/vixygrey/malefica-mcp/issues/15)), releases ([#17](https://github.com/vixygrey/malefica-mcp/issues/17)), signing, and the eval suite, called the Trials ([#16](https://github.com/vixygrey/malefica-mcp/issues/16)).
+The edit and commit checks are library functions until `check-edit` and `hook pre-commit` call them.
 The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://github.com/vixygrey/malefica-mcp/issues/3), with [docs/port-checklist.md](docs/port-checklist.md) as their detailed reference. The checklist is deleted when the port is complete.
 
 ## Read before you change anything
