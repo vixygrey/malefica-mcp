@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn the_repository_pin_can_build_its_oldest_supported_release() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         assert!(check(root).unwrap().is_empty());
     }
 }

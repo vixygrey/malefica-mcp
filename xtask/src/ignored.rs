@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn the_repository_tracks_no_ignored_file() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = &crate::workspace_root().unwrap();
         let found = check(root).unwrap();
         assert!(found.is_empty(), "{found:?}");
     }

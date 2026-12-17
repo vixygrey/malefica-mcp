@@ -94,7 +94,8 @@ mod tests {
 
     #[test]
     fn steps_match_the_documented_checks() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let root = crate::workspace_root().unwrap();
+        let root = root.as_path();
         let steps = steps(root).unwrap();
         let labels: Vec<&str> = steps.iter().map(|step| step.label).collect();
         assert_eq!(
