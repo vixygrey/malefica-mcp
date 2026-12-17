@@ -2,7 +2,7 @@
 
 # ADR-0013: Colocated Jujutsu repositories are supported, with the commit check also at push time
 
-**Status:** Accepted
+**Status:** Accepted, partly superseded by [ADR-0020](0020-git-only.md): Malefica supports git only. Sections 2, 3, 4, and 8 stay, and section 3 commits with `git commit` only.
 **Date:** 2026-12-14, in UTC
 **Refs:** [#41](https://github.com/vixygrey/malefica-mcp/issues/41), [ADR-0002](0002-evidence-record.md), [ADR-0003](0003-evidence-slices.md), [ADR-0005](0005-identity.md), [ADR-0006](0006-many-agents.md), [ADR-0012](0012-settings-from-the-base.md), [Quickening ADR-0013](https://github.com/vixygrey/quickening/blob/main/docs/decisions/0013-secret-scanning.md)
 

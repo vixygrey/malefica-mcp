@@ -574,7 +574,7 @@ pub fn check<G: Fn() -> Command>(
         };
         if observed_by.is_none() {
             final_problems.push(format!(
-                "`{path}` at the head was not observed by a disclosed, passing run under the base's commands; rerun the verify gate on this content, then commit, or run `malefica evidence commit` under jj"
+                "`{path}` at the head was not observed by a disclosed, passing run under the base's commands; rerun the verify gate on this content, then commit, or run `malefica evidence commit`"
             ));
         }
         files.push(JudgedFile {

@@ -70,7 +70,6 @@ flowchart LR
     HOST -- MCP tools --> MCP[malefica mcp]
     HOST -- edit hooks --> EDIT[malefica check-edit]
     GIT[git commit or push] -- hooks --> HOOK[malefica hook]
-    JJ[jj push] -- pre-push --> HOOK
     MCP --> RECORD[(evidence record)]
     EDIT --> RECORD
     HOOK --> RECORD

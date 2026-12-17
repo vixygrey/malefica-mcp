@@ -12,8 +12,6 @@
 cargo-deny = "0.22.3"
 cargo-llvm-cov = "0.9.4"
 rumdl = "0.3.11"
-# The tests for colocated Jujutsu repositories run jj (ADR-0013); its binary is `jj`.
-jj-cli = "0.48.0"
 # The fuzz targets in fuzz/ run under cargo-fuzz (`cargo xtask fuzz`).
 cargo-fuzz = "0.13.2"
 

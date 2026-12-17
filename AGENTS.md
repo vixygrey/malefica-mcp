@@ -29,7 +29,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
-| Git hooks, jj repositories, or the push check | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md) |
+| Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
 
@@ -99,7 +99,7 @@ cargo xtask ci
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
 CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
 
-- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, and `jj-cli` for the Jujutsu tests), and the Go toolchain the tests run, are written only in `xtask/tools.toml`.
+- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`), and the Go toolchain the tests run, are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
 - Rust 2024 edition. `rust-toolchain.toml` pins the Rust release Malefica builds with, and Dependabot moves it to each new stable release.
   `Cargo.toml`'s `rust-version` is the oldest Rust Malefica supports; raise it only when the code needs a newer release.
@@ -125,64 +125,43 @@ The correct solution is the only acceptable solution, however much work it takes
 
 ## Version control
 
-Use [Jujutsu](https://jj-vcs.github.io/jj/) (`jj`) by default, and fall back to `git` only for what jj can't do.
-The repository is colocated: `.jj/` and `.git/` sit side by side, so GitHub and every git tool see an ordinary git repository, and jj picks up anything done with `git` on its next command.
-To make an existing clone colocated, run `jj git init --colocate` in it; this changes nothing on GitHub.
-The rules below hold whichever tool makes the commit.
+Use git.
+Malefica supports git only ([ADR-0020](docs/decisions/0020-git-only.md)), and this repository is developed with it.
 
 ### Commands
 
-| Step | jj (default) | git (fallback) |
-| :--- | :--- | :--- |
-| Start work from the latest `main` | `jj git fetch`, then `jj new main@origin` | `git fetch`, then `git switch -c <branch> origin/main` |
-| Write the commit message | `jj describe -m "<message>"` | `git commit -m "<message>"` |
-| Start the next commit | `jj new` | Stage and commit again |
-| Name the branch | `jj bookmark create <branch> -r <commit>` | Named when created, above |
-| Stay current with `main` | `jj git fetch`, then `jj rebase -o main@origin` | `git fetch`, then `git rebase origin/main` |
-| Fold a fix into an earlier commit | `jj absorb`, or `jj squash --into <commit>` | `git commit --fixup <commit>`, then `git rebase --autosquash origin/main` |
-| Push the branch | `jj push --bookmark <branch>` | `git push -u origin <branch>` |
-| Find the commit that broke something | `jj bisect run --range <good>..<bad> -- <test command>` | `git bisect run <test command>` |
+| Step | Command |
+| :--- | :--- |
+| Start work from the latest `main` | `git fetch`, then `git switch -c <branch> origin/main` |
+| Write a commit | `git commit -m "<message>"` |
+| Stay current with `main` | `git fetch`, then `git rebase origin/main` |
+| Fold a fix into an earlier commit | `git commit --fixup <commit>`, then `git rebase --autosquash origin/main` |
+| Push the branch | `git push -u origin <branch>`, and `git push --force-with-lease` after a rebase |
+| Find the commit that broke something | `git bisect run <test command>` |
 
-jj doesn't read git's configuration, so it needs your identity and signing key in its own (`jj config edit --user`):
+Sign every commit with a key on your GitHub account:
 
-```toml
-[user]
-name = "Your Name"
-email = "you@example.com"  # the email GitHub verifies your signatures against
-
-[signing]
-behavior = "drop"  # don't sign while working: jj rewrites commits on almost every command
-backend = "ssh"    # or "gpg"
-key = "/path/to/your-signing-key.pub"
-
-[revsets]
-git-sign-on-push = "~signed() & mine()"
-
-[working-copy]
-eol-conversion = "input"  # store text with LF line endings, as .gitattributes asks git to
+```sh
+git config commit.gpgsign true
+git config gpg.format ssh  # leave unset for gpg
+git config user.signingkey /path/to/your-signing-key.pub
 ```
 
-With this, `jj git push` signs every unsigned commit of yours before it leaves the machine, so every commit that reaches GitHub is signed.
-Signing matters most in this repository: the `protect-main` ruleset rejects unsigned and unverified commits, and `land-check` refuses a pull request that has one, so a jj commit pushed without this configuration cannot land.
-Commits made with git are signed by git's own settings, as before.
-To check signatures locally, set `signing.backends.ssh.allowed-signers` to the same allowed-signers file as git's `gpg.ssh.allowedSignersFile`.
-Push with `jj push`, never plain `jj git push`.
-`jj push` is the estate's alias: it runs this repository's pre-push hooks from `.pre-commit-config.yaml`, which scan the commits being pushed for secrets with gitleaks, and then runs `jj git push` with the same arguments.
-Hallow's jj configuration provides it; on a machine Hallow doesn't manage, copy it from Hallow's `dotfiles/.config/jj/conf.d/estate.toml`.
-With git, install the hooks once, so they scan staged changes before each commit and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
-`eol-conversion` applies only to files jj reads after it is set, so set it before creating or cloning a repository.
+With `commit.gpgsign` set, git also signs the commits a rebase rewrites.
+Signing matters most in this repository: the `protect-main` ruleset rejects unsigned and unverified commits, and `land-check` refuses a pull request that has one.
+To check signatures locally, set `gpg.ssh.allowedSignersFile` to a file that lists your key.
+Install the hooks once, so they scan staged changes for secrets with gitleaks before each commit, and the commits being pushed before each push: `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: it builds, every test, property test, and eval passes, and the docs are consistent.
-- All work happens on short-lived branches (bookmarks, in jj) cut from the latest `main`, merged back within a day or two.
+- All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
 - Every change lands through a pull request.
   Only the head commit of a pull request that `land-check` accepted reaches `main`, pushed by the `Land` workflow as a fast-forward, as [Pull requests](#pull-requests) describes.
-- Every commit is signed with a key on its author's GitHub account, whichever tool makes it.
+- Every commit is signed with a key on its author's GitHub account.
   The `protect-main` ruleset rejects unsigned and unverified commits.
-  jj signs only when configured to, as [Commands](#commands) shows.
 - Unfinished capabilities stay unwired from user-facing surfaces (not registered as tools, commands, or config keys) until they are done.
 
 ### Issue before code

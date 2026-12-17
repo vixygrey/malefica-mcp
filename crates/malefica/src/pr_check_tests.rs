@@ -724,6 +724,34 @@ fn the_per_commit_report_marks_each_commit() {
     assert!(text.contains("changes no judged file"), "{text}");
 }
 
+/// ADR-0013 section 3, kept by ADR-0020: a pull request whose code is in one
+/// commit made without a slice, and whose slice is in an evidence commit at its
+/// tip that holds only `.malefica/evidence/`, passes once its final code was
+/// observed. Writing that commit is what `malefica evidence commit` does (#12).
+#[test]
+fn a_pull_request_with_one_evidence_commit_at_its_tip_passes() {
+    let pr = Pr::new();
+    write(pr.root(), "src/lib.rs", "fn a() { 1; }\n");
+    pr.observe(&["src/lib.rs"]);
+    let code = pr.commit_bare("feat: change a");
+    pr.commit("chore: evidence");
+    let evidence_only = git_output(pr.root(), &["diff", "--name-only", &code, "HEAD"]);
+    assert!(
+        !evidence_only.is_empty()
+            && evidence_only
+                .lines()
+                .all(|path| path.starts_with(&format!("{EVIDENCE_DIR}/"))),
+        "{evidence_only}"
+    );
+    let judgement = pr.judge();
+    assert!(judgement.passed(), "{}", report(&judgement));
+    assert_eq!(judgement.files.len(), 1);
+    assert_eq!(judgement.commits.len(), 2);
+    // The code commit carries no slice, which the per-commit report shows is
+    // fine: its content was observed by the run the tip's slice holds.
+    assert!(judgement.commits[0].unobserved.is_empty());
+}
+
 #[test]
 fn too_much_evidence_is_refused_before_it_is_read() {
     let tree = |count: usize, size: u64| -> Tree {

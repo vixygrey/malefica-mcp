@@ -32,11 +32,10 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 1. Every change, including documentation, starts with a GitHub issue that states the problem, why it matters, the acceptance criteria, and the decisions it touches.
 2. Agree on the approach in the issue when the change involves a design choice.
 3. Branch from the latest `main` as `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record`.
-   Use Jujutsu (`jj`) colocated with git by default, or git; [AGENTS.md](AGENTS.md#commands) gives each step in both.
+   Use git, which is the only version control Malefica supports; [AGENTS.md](AGENTS.md#commands) gives each step.
 4. Write atomic [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer, and sign each one with a key on your GitHub account.
    `main` accepts only verified commits.
-   jj doesn't sign unless configured to: set it to sign on push, as [AGENTS.md](AGENTS.md#commands) shows, or a commit you push cannot land.
-   `.pre-commit-config.yaml` scans for secrets with gitleaks: with jj, push with the estate's `jj push`; with git, install the hooks once with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
+   `.pre-commit-config.yaml` scans for secrets with gitleaks: install the hooks once with `pre-commit install --hook-type pre-commit --hook-type pre-push`.
 5. Open a pull request that closes the issue, and keep it rebased on `main`.
 6. Once every required check passes, the maintainer lands it with the `Land` workflow, which checks every rule on `main` and pushes your branch's head commit as a fast-forward.
    Your commits land unchanged, with your signatures.
@@ -86,7 +85,7 @@ Every action in a workflow is pinned to a commit hash, and `cargo xtask check` f
 `xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
 Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
-`xtask/tools.toml` also pins `jj-cli`, whose `jj` the Jujutsu tests run from `target/xtask-tools`, and the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them.
+`xtask/tools.toml` also pins the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them.
 
 `fuzz/` holds fuzz targets for the parsers that read hostile input, starting with evidence slices.
 `cargo xtask fuzz` runs each for 60 seconds, or `cargo xtask fuzz <seconds>` for longer, with the `cargo-fuzz` and the nightly Rust that `xtask/tools.toml` pins; it installs the nightly with rustup, and nothing else builds with it.

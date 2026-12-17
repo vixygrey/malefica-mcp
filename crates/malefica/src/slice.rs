@@ -886,7 +886,7 @@ fn check_shape(shape: Shape, value: &Value) -> Result<(), String> {
 }
 
 /// Checks that `path` is repository-relative and normalized, with nothing under `.git`
-/// or `.jj` (ADR-0003, ADR-0013).
+/// or `.jj` (ADR-0003, ADR-0013, kept by ADR-0020).
 fn plain_path(path: &str) -> Result<(), String> {
     let escaped = path.escape_debug();
     if path.is_empty() || path.starts_with('/') {

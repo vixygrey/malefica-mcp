@@ -152,28 +152,18 @@ pub fn cargo() -> Command {
     Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
 }
 
+/// Where a pinned tool's binary is installed. Every pinned crate installs a
+/// binary named after itself.
+pub fn binary_path(root: &Path, name: &str) -> PathBuf {
+    install_root(root).join("bin").join(name)
+}
+
 /// A command that runs the copy of `name` that `install` put under
 /// `target/xtask-tools`, never one found on `PATH`.
 ///
 /// Tools named `cargo-<sub>` are Cargo subcommands. They are run by path with
 /// `<sub>` as the first argument, which is how Cargo itself calls them, so a
 /// global copy in `~/.cargo/bin` cannot be picked instead.
-/// Tools whose binary is not named after their crate.
-const BINARIES: &[(&str, &str)] = &[("jj-cli", "jj")];
-
-/// The binary a pinned crate installs.
-pub fn binary(name: &str) -> &str {
-    BINARIES
-        .iter()
-        .find(|(crate_name, _)| *crate_name == name)
-        .map_or(name, |(_, binary)| binary)
-}
-
-/// Where a pinned tool's binary is installed.
-pub fn binary_path(root: &Path, name: &str) -> PathBuf {
-    install_root(root).join("bin").join(binary(name))
-}
-
 fn command(root: &Path, name: &str) -> Command {
     let mut command = Command::new(binary_path(root, name));
     if let Some(subcommand) = name.strip_prefix("cargo-") {
@@ -196,7 +186,7 @@ fn installed_version(root: &Path, name: &str) -> Option<String> {
     if !output.status.success() {
         return None;
     }
-    parse_version_output(binary(name), &String::from_utf8_lossy(&output.stdout))
+    parse_version_output(name, &String::from_utf8_lossy(&output.stdout))
 }
 
 /// The pin for `name`.
@@ -416,9 +406,7 @@ mod tests {
     }
 
     #[test]
-    fn a_crate_names_its_binary() {
-        assert_eq!(binary("jj-cli"), "jj");
-        assert_eq!(binary("rumdl"), "rumdl");
-        assert!(binary_path(Path::new("/r"), "jj-cli").ends_with("target/xtask-tools/bin/jj"));
+    fn a_tool_runs_from_the_install_root() {
+        assert!(binary_path(Path::new("/r"), "rumdl").ends_with("target/xtask-tools/bin/rumdl"));
     }
 }
