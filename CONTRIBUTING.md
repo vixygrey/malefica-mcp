@@ -68,9 +68,12 @@ cargo deny --locked check
 cargo xtask check
 ```
 
-Continuous integration runs `cargo xtask ci` on every pull request and on `main`, on Linux and macOS arm64, and reports the dependency policy again as its own `deny` check.
+Continuous integration runs `cargo xtask ci` and reports the dependency policy again as its own `deny` check.
+Pull requests run it on Linux only, so they do not wait on macOS runners.
+Every push to `main`, a nightly run, and a manual run also run it on macOS arm64.
+A macOS failure on `main` gets a `bug` issue and is fixed before the next release.
 The `Checks` check must pass before a pull request can merge.
-It passes only when `check (ubuntu-latest)`, `check (macos-latest)`, `deny`, and `fuzz` all passed, so a new job is required as soon as `Checks` needs it.
+It passes only when every `check` job, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
 Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
 `cargo xtask check` also runs the Trials, the eval suite, Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.

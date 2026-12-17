@@ -1,6 +1,11 @@
-# Runs on every pull request and on main. The `Checks` job, which passes only
-# when every other job passed, is the one the protect-main ruleset requires.
-# Each runs `cargo xtask ci`, the one command that runs every check locally too.
+# Runs on every pull request, on every push to main, nightly, and by hand. The
+# `Checks` job, which passes only when every other job passed, is the one the
+# protect-main ruleset requires. Each `check` runs `cargo xtask ci`, the one
+# command that runs every check locally too.
+#
+# Pull requests run `check` on Ubuntu only, so they do not wait on macOS
+# runners. Everything else, including each push to main, also runs it on macOS.
+# A macOS failure on main gets a bug issue and is fixed before the next release.
 #
 # No tool or toolchain version is written here. The Rust toolchain comes from
 # rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly from xtask/tools.toml, which Dependabot and
@@ -12,13 +17,20 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Nightly, so a runner image change shows up on days nothing lands.
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. On main, runs are never
+# cancelled, and a scheduled or manual run never displaces a push's run, so
+# every commit on main gets a macOS result.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -31,8 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest is macOS arm64.
-        os: [ubuntu-latest, macos-latest]
+        # Ubuntu only on pull requests; macos-latest is macOS arm64.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
