@@ -31,3 +31,4 @@ Number 0010 is reserved for the decision on the key that signs chain heads, whic
 | [0018](0018-judge-what-the-pull-request-changed.md) | The pull request check judges the files the pull request changed, at its head | Accepted |
 | [0019](0019-disclose-runs-on-published-history.md) | A slice discloses a run whose HEAD is in the history it is committed on | Accepted |
 | [0020](0020-git-only.md) | Malefica supports git only, and Jujutsu repositories are not a supported setup | Accepted |
+| [0021](0021-supported-platforms.md) | Malefica ships for macOS arm64 and static musl Linux, and every platform passes CI before a release | Accepted |

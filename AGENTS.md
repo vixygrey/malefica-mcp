@@ -31,6 +31,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
+| Supported platforms, release targets, or what CI checks on each | [ADR-0021](docs/decisions/0021-supported-platforms.md) |
 | Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
@@ -157,7 +158,7 @@ Install the hooks once, so they scan staged changes for secrets with gitleaks be
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: it builds, every test, property test, and eval passes, and the docs are consistent.
-  Pull requests are checked on Linux, and macOS is checked after they land, so a release is cut only from a commit whose CI on `main` passed on both.
+  Pull requests are checked on Linux x64, and every platform [ADR-0021](docs/decisions/0021-supported-platforms.md) supports is checked after they land, so a release is cut only from a commit whose CI on `main` passed on all of them.
 - All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.
@@ -212,7 +213,7 @@ Refs: #<issue>
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`; the `protect-main` ruleset refuses a branch that is behind it, so the merge commit's tree is the tree CI tested.
-     Never use the **Update branch** button, which merges `main` into the branch.
+     Never use the **Update branch** button, in either form: merging `main` into the branch is refused by the `commits` job, and rebasing it on GitHub leaves the rewritten commits unsigned, which `protect-main` refuses.
   2. Wait for the `Checks` check to pass on the head commit.
   3. The maintainer merges with GitHub's default merge commit message.
      The branch's commits land unchanged, with their hashes and their authors' signatures, and GitHub signs the merge commit.
