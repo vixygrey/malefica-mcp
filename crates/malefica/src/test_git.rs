@@ -70,3 +70,18 @@ pub fn script_git(script: &Path) -> impl Fn() -> Command + Copy + '_ {
         command
     }
 }
+
+/// A `git` that answers each call starting with `prefix` with `answer`, and runs the
+/// real git for the rest, so each way git can fail a caller is reached through the
+/// caller itself. Run it with [`script_git`].
+pub fn faulty_git(dir: &Path, name: &str, prefix: &str, answer: &str) -> std::path::PathBuf {
+    let script = dir.join(name);
+    std::fs::write(
+        &script,
+        format!(
+            "#!/bin/sh\nexport GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1\ncase \"$*\" in\n  \"{prefix}\"*) {answer} ;;\n  *) exec git \"$@\" ;;\nesac\n"
+        ),
+    )
+    .unwrap();
+    script
+}

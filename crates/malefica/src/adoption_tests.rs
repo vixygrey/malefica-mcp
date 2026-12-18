@@ -309,3 +309,28 @@ proptest! {
         prop_assert!(!cannot_fail(&command), "{}", command);
     }
 }
+
+#[test]
+fn every_class_and_setting_value_has_its_written_name() {
+    assert_eq!(
+        [
+            class_name(FileClass::Implementation),
+            class_name(FileClass::Test),
+            class_name(FileClass::Build),
+            class_name(FileClass::Other),
+        ],
+        ["implementation", "test", "build", "other"]
+    );
+    assert_eq!(
+        [share(Share::Commit), share(Share::None)],
+        ["commit", "none"]
+    );
+    assert_eq!(
+        [time(Time::Date), time(Time::Full), time(Time::None)],
+        ["date", "full", "none"]
+    );
+    assert_eq!(
+        [refusals(Refusals::Reasons), refusals(Refusals::CheckOnly)],
+        ["reasons", "check-only"]
+    );
+}
