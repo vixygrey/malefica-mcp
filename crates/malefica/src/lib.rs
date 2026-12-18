@@ -15,6 +15,7 @@ pub mod commit_check;
 pub mod commit_hooks;
 pub mod committed_config;
 pub mod config;
+pub mod config_check;
 pub mod cycle;
 pub mod digest;
 pub mod edit_check;
