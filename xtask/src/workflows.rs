@@ -14,6 +14,11 @@
 //! Then the pinned actionlint checks every workflow's syntax, expressions, and
 //! job and step structure. Its shellcheck and pyflakes integrations are turned
 //! off, so its findings never depend on what else is installed.
+//!
+//! The templates `malefica ci install` writes into other projects get the same
+//! checks, filled in with a sample release. Every action they use must be pinned
+//! exactly as this repository's own workflows pin it, because Dependabot updates
+//! only those: a pin it moves here then fails the check until the templates follow.
 
 use std::path::{Path, PathBuf};
 
@@ -36,7 +41,134 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = line_findings(root, &files)?;
     let relative: Vec<PathBuf> = files.iter().map(|file| relative(root, file)).collect();
     findings.extend(actionlint(root, &relative)?);
+    findings.extend(check_templates(root, &root.join(TEMPLATES), &files)?);
     Ok(findings)
+}
+
+/// Where the templates `malefica ci install` writes live, relative to the root.
+const TEMPLATES: &str = "crates/malefica/templates";
+
+/// The placeholders the templates hold, with the sample release they are checked
+/// with. `ci_install.rs` fills in the same placeholders.
+const PLACEHOLDERS: &[(&str, &str)] = &[
+    ("@MALEFICA_VERSION@", "0.1.0"),
+    (
+        "@MALEFICA_SHA256@",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+    ),
+];
+
+/// Where filled-in copies of the templates are written for actionlint.
+const FILLED: &str = "target/xtask-templates";
+
+/// The checks for the templates in `dir`, which `malefica ci install` writes,
+/// against the pins in this repository's own `workflows`.
+fn check_templates(
+    root: &Path,
+    dir: &Path,
+    workflows: &[PathBuf],
+) -> Result<Vec<Finding>, XtaskError> {
+    let dir = dir.to_path_buf();
+    let mut templates = Vec::new();
+    let entries = std::fs::read_dir(&dir).map_err(|source| XtaskError::Read {
+        path: dir.clone(),
+        source,
+    })?;
+    for entry in entries {
+        let path = entry
+            .map_err(|source| XtaskError::Read {
+                path: dir.clone(),
+                source,
+            })?
+            .path();
+        if path.extension().is_some_and(|ext| ext == "yml") {
+            templates.push(path);
+        }
+    }
+    templates.sort();
+    let mut pins = std::collections::BTreeSet::new();
+    for file in workflows {
+        pins.extend(uses_lines(&read(file)?)?);
+    }
+    let filled_dir = root.join(FILLED).join(
+        dir.file_name()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("templates")),
+    );
+    std::fs::create_dir_all(&filled_dir).map_err(|source| XtaskError::CreateDir {
+        path: filled_dir.clone(),
+        source,
+    })?;
+    let mut findings = Vec::new();
+    let mut filled = Vec::new();
+    for template in &templates {
+        let location = relative(root, template);
+        let text = fill(&read(template)?);
+        if let Some(line) = text.lines().position(|line| line.contains("@MALEFICA_")) {
+            findings.push(Finding::new(
+                Check::Workflows,
+                format!("{}:{}", location.display(), line + 1),
+                "a placeholder is not one xtask fills in",
+                "use only the placeholders ci_install.rs fills in, and list them in xtask/src/workflows.rs",
+            ));
+        }
+        findings.extend(lint(&location, &text)?);
+        for (index, uses) in uses_lines(&text)?.iter().enumerate() {
+            if !pins.contains(uses) {
+                findings.push(Finding::new(
+                    Check::Workflows,
+                    location.display().to_string(),
+                    format!(
+                        "`{uses}` (use {} in the template) is not pinned as in .github/workflows",
+                        index + 1
+                    ),
+                    "pin the action exactly as this repository's workflows do, which Dependabot keeps current",
+                ));
+            }
+        }
+        let name = template
+            .file_name()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| location.clone());
+        let copy = filled_dir.join(&name);
+        std::fs::write(&copy, &text).map_err(|source| XtaskError::Write {
+            path: copy.clone(),
+            source,
+        })?;
+        filled.push((relative(root, &copy), location));
+    }
+    let copies: Vec<PathBuf> = filled.iter().map(|(copy, _)| copy.clone()).collect();
+    for mut finding in actionlint(root, &copies)? {
+        // Name the template, not its filled-in copy.
+        for (copy, template) in &filled {
+            let copy = copy.display().to_string();
+            if let Some(rest) = finding.location.strip_prefix(&copy) {
+                finding.location = format!("{}{rest}", template.display());
+            }
+        }
+        findings.push(finding);
+    }
+    Ok(findings)
+}
+
+/// `text` with every placeholder replaced by its sample value.
+fn fill(text: &str) -> String {
+    PLACEHOLDERS
+        .iter()
+        .fold(text.to_string(), |text, (placeholder, value)| {
+            text.replace(placeholder, value)
+        })
+}
+
+/// Every action a workflow uses, as `owner/repo@hash # vX.Y.Z`, in order.
+fn uses_lines(text: &str) -> Result<Vec<String>, XtaskError> {
+    let uses = pattern(r"^\s*(?:-\s+)?uses:\s*(?P<pin>\S+(?:\s+#.*)?)$")?;
+    Ok(text
+        .lines()
+        .filter_map(|line| uses.captures(line))
+        .map(|caps| caps["pin"].split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|pin| !pin.starts_with("./"))
+        .collect())
 }
 
 /// The `.yml` and `.yaml` files in `root`'s `.github/workflows`, sorted, or `None`
@@ -209,6 +341,81 @@ mod tests {
             .into_iter()
             .map(|f| format!("{} {}", f.location, f.problem))
             .collect()
+    }
+
+    #[test]
+    fn templates_are_filled_and_their_actions_read() {
+        assert_eq!(
+            fill("v @MALEFICA_VERSION@ s @MALEFICA_SHA256@"),
+            format!("v 0.1.0 s {}", "0".repeat(64))
+        );
+        let text = format!(
+            "steps:\n  - uses: actions/checkout@{HASH}   # v7.0.1\n  - uses: ./local\n    uses: a/b@{HASH}\n"
+        );
+        assert_eq!(
+            uses_lines(&text).unwrap(),
+            [
+                format!("actions/checkout@{HASH} # v7.0.1"),
+                format!("a/b@{HASH}")
+            ]
+        );
+    }
+
+    #[test]
+    fn the_repository_templates_pass() {
+        let root = crate::workspace_root().unwrap();
+        let workflows = workflow_files(&root).unwrap().unwrap();
+        let findings = check_templates(&root, &root.join(TEMPLATES), &workflows).unwrap();
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn a_template_that_breaks_a_rule_is_reported_by_its_own_name() {
+        let root = crate::workspace_root().unwrap();
+        let dir = tempfile::tempdir_in(root.join("target")).unwrap();
+        let stale = "0".repeat(40);
+        std::fs::write(
+            dir.path().join("bad.yml"),
+            format!(
+                "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@{stale} # v7.0.0\n      - uses: actions/checkout@v7\n      - run: echo ${{{{ github.nope }}}} @MALEFICA_OTHER@\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("notes.txt"), "uses: x@v1\n").unwrap();
+        let workflows = workflow_files(&root).unwrap().unwrap();
+        let findings = check_templates(&root, dir.path(), &workflows).unwrap();
+        let template = relative(&root, &dir.path().join("bad.yml"))
+            .display()
+            .to_string();
+        let problems: Vec<String> = findings
+            .iter()
+            .map(|f| format!("{} {}", f.location, f.problem))
+            .collect();
+        assert!(
+            findings.iter().all(|f| f.location.starts_with(&template)),
+            "{problems:#?}"
+        );
+        let has = |text: &str| problems.iter().any(|p| p.contains(text));
+        assert!(
+            has("a placeholder is not one xtask fills in"),
+            "{problems:#?}"
+        );
+        assert!(has("is not pinned to a full commit hash"), "{problems:#?}");
+        assert!(
+            has(&format!(
+                "`actions/checkout@{stale} # v7.0.0` (use 1 in the template) is not pinned as in .github/workflows"
+            )),
+            "{problems:#?}"
+        );
+        assert!(has("actionlint (expression)"), "{problems:#?}");
+    }
+
+    #[test]
+    fn a_missing_templates_directory_is_an_error() {
+        let root = crate::workspace_root().unwrap();
+        let error =
+            check_templates(&root, &root.join("target/no-such-templates"), &[]).unwrap_err();
+        assert!(matches!(error, XtaskError::Read { .. }), "{error}");
     }
 
     #[test]

@@ -94,7 +94,7 @@ Every action in a workflow is pinned to a commit hash, and `cargo xtask check` f
 `xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
 Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
-`xtask/tools.toml` also pins `actionlint`, which `cargo xtask check workflows` runs on every workflow with its shellcheck and pyflakes integrations off, so its findings never depend on what else is installed. `cargo xtask install-tools` builds it with `go install` and the `go` on `PATH`, so installing the tools needs Go.
+`xtask/tools.toml` also pins `actionlint`, which `cargo xtask check workflows` runs on every workflow and on the templates `malefica ci install` writes, with its shellcheck and pyflakes integrations off, so its findings never depend on what else is installed. `cargo xtask install-tools` builds it with `go install` and the `go` on `PATH`, so installing the tools needs Go.
 `xtask/tools.toml` also pins the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them.
 
 `fuzz/` holds fuzz targets for the parsers that read hostile input, starting with evidence slices.

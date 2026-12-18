@@ -47,3 +47,4 @@ It runs the base branch's verify commands on the pull request's head with `malef
 ## Keeping the pins current
 
 Every action in both workflows is pinned to a commit hash with its release in a comment, so Dependabot keeps a project's copies current once the project enables it for GitHub Actions.
+In this repository, `cargo xtask check workflows` checks the templates with `actionlint`, and fails when one pins an action differently from this repository's own workflows, which Dependabot updates.
