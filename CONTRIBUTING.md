@@ -107,6 +107,7 @@ When a target fails, it says where libFuzzer saved the input: copy it to `fuzz/r
 ## Tests and the Trials
 
 - Every tamper check and every hashing and disclosure rule has a `proptest` property with at least 256 cases.
+- Generated files, such as the workflows `malefica ci install` writes, have `insta` snapshot tests under `crates/malefica/src/snapshots/`. A change to a template fails its snapshot and writes a `.snap.new` file beside it: read it, and rename it over the `.snap` file when the change is the one you meant.
 - The Trials drive the real packaged binary the way an agent would. Each tamper scenario must show Malefica refusing a specific way of cheating, and the control scenario must show an honest agent getting through.
 - A change that weakens a check must come with the eval that proves the check still holds. Code never detects or bends around a test or an eval.
 

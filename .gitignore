@@ -33,3 +33,7 @@ tmp/
 
 # rumdl cache
 .rumdl_cache/
+
+# insta's snapshots awaiting review; accepted ones are .snap files
+*.snap.new
+*.pending-snap

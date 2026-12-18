@@ -19,7 +19,7 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 
 > **Status: pre-release.**
 > The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
-> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, `check-pr`, and `ci verify` commands, and `malefica mcp`, which serves six of the eight tools.
+> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, `check-pr`, `ci verify`, and `ci install` commands, and `malefica mcp`, which serves six of the eight tools.
 > The edit and commit checks exist as library code, but no hook calls them yet.
 > Everything else described here, including `init`, `ci install`, the git and host hooks, the skills, the eval suite, signing, and releases, is intended behavior.
 
@@ -145,6 +145,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/gates-format.md](docs/gates-format.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/rules-format.md](docs/rules-format.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
 - [docs/slice-format.md](docs/slice-format.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
+- [docs/pull-request-workflows.md](docs/pull-request-workflows.md): the evidence and test workflows that `malefica ci install` writes, for the people who review them.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
 - [AGENTS.md](AGENTS.md): the rules for coding agents, and the short version for anyone.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
