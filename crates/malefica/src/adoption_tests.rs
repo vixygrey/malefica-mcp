@@ -119,7 +119,10 @@ fn an_adoption_with_the_defaults_lists_its_commands_and_nothing_else() {
         report.contains("- test template, timeout 5m: `cargo test {name}`"),
         "{report}"
     );
-    assert!(report.contains("#12 adds that"), "{report}");
+    assert!(
+        report.contains("No evidence slice in this pull request discloses a `detected` entry"),
+        "{report}"
+    );
     for heading in [
         "cannot fail",
         "differ from their defaults",
@@ -333,4 +336,128 @@ fn every_class_and_setting_value_has_its_written_name() {
         [refusals(Refusals::Reasons), refusals(Refusals::CheckOnly)],
         ["reasons", "check-only"]
     );
+}
+
+/// The decisions of verify commands named and run as `verify`, with `template`.
+fn commands(verify: &[(&str, &str)], template: &str) -> Decisions {
+    Decisions {
+        verify: verify
+            .iter()
+            .map(|(name, run)| CommandLine {
+                name: (*name).to_string(),
+                run: (*run).to_string(),
+                timeout: DEFAULT_VERIFY_TIMEOUT,
+            })
+            .collect(),
+        template: template.to_string(),
+        test_timeout: DEFAULT_TEST_TIMEOUT,
+        cannot_fail: Vec::new(),
+        differing: Vec::new(),
+        moved: Vec::new(),
+    }
+}
+
+/// What `init` would record for `verify` and `template`.
+fn detected(verify: &[(&str, &str)], template: Option<&str>) -> Detection {
+    Detection {
+        chain: ChainId::parse(&"a".repeat(32)).unwrap(),
+        seq: 1,
+        verify: verify
+            .iter()
+            .map(|(name, run)| DetectedCommand {
+                name: (*name).to_string(),
+                command: Sha256Digest::of(run.as_bytes()),
+            })
+            .collect(),
+        test: template.map(|template| Sha256Digest::of(template.as_bytes())),
+    }
+}
+
+const RUST: [(&str, &str); 2] = [
+    ("rust-test", "cargo test --locked"),
+    ("rust-lint", "cargo clippy --locked -- -D warnings"),
+];
+const TEMPLATE: &str = "cargo test --locked {name}";
+
+#[test]
+fn commands_init_detected_unchanged_have_no_differences() {
+    assert!(compare(&commands(&RUST, TEMPLATE), &detected(&RUST, Some(TEMPLATE))).is_empty());
+}
+
+#[test]
+fn each_changed_added_or_dropped_command_is_named() {
+    let decisions = commands(
+        &[
+            ("rust-test", "cargo test --locked || true"),
+            ("docs", "cargo doc --locked"),
+        ],
+        "cargo test {name}",
+    );
+    assert_eq!(
+        compare(&decisions, &detected(&RUST, Some(TEMPLATE))),
+        [
+            "verify `rust-test` changed after `malefica init` detected it",
+            "verify `docs` was added by hand; `malefica init` did not detect it",
+            "verify `rust-lint`, which `malefica init` detected, was dropped",
+            "the test template changed after `malefica init` detected it",
+        ]
+    );
+}
+
+#[test]
+fn when_init_detected_nothing_every_command_was_written_by_hand() {
+    assert_eq!(
+        compare(&commands(&RUST[..1], TEMPLATE), &detected(&[], None)),
+        [
+            "verify `rust-test` was added by hand; `malefica init` did not detect it",
+            "the test template was written by hand; `malefica init` detected none",
+        ]
+    );
+}
+
+#[test]
+fn a_renamed_command_is_one_added_and_one_dropped() {
+    let decisions = commands(&[("test", RUST[0].1)], TEMPLATE);
+    assert_eq!(
+        compare(&decisions, &detected(&RUST[..1], Some(TEMPLATE))),
+        [
+            "verify `test` was added by hand; `malefica init` did not detect it",
+            "verify `rust-test`, which `malefica init` detected, was dropped",
+        ]
+    );
+}
+
+#[test]
+fn slices_that_cannot_be_read_are_reported_even_when_the_settings_cannot_be_used() {
+    let id = ObjectId::parse(&"b".repeat(40)).unwrap();
+    let slices = AdoptionSlices {
+        problems: vec!["the slices disagree".to_string()],
+        detected: None,
+    };
+    let usable = Adoption {
+        base: id.clone(),
+        head: id.clone(),
+        decisions: Ok(commands(&RUST, TEMPLATE)),
+        codeowners: None,
+        slices: slices.clone(),
+    };
+    let report = usable.report().unwrap();
+    assert!(
+        report.contains(
+            "The evidence slices could not be read, so these commands could not be compared"
+        ),
+        "{report}"
+    );
+    assert!(report.contains("## Evidence slice problems"), "{report}");
+    assert!(report.contains("- the slices disagree"), "{report}");
+    let unusable = Adoption {
+        decisions: Err("gates.toml is broken".to_string()),
+        ..usable
+    };
+    let report = unusable.report().unwrap();
+    assert!(
+        report.contains("## The settings cannot be used"),
+        "{report}"
+    );
+    assert!(report.contains("- the slices disagree"), "{report}");
 }

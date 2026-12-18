@@ -15,7 +15,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 use thiserror::Error;
 
-use crate::adoption::{self, Adoption, CODEOWNERS_PATHS, added_rules};
+use crate::adoption::{self, Adoption, AdoptionSlices, CODEOWNERS_PATHS, Detection, added_rules};
 use crate::command_set::CommandSet;
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, read_at};
 use crate::file_class::{FileClass, FileClasses};
@@ -761,12 +761,64 @@ fn adoption<G: Fn() -> Command>(
             added_rules(&head_text, base_text.as_deref()),
         ));
     }
+    let merge_tree = match reader.merge_base(&base, &head)? {
+        Some(commit) => Some(reader.tree(&commit)?),
+        None => None,
+    };
+    let (problems, merged) = read_slices(
+        reader,
+        &reader.tree(&base)?,
+        &head_tree,
+        merge_tree.as_ref(),
+    )?;
+    let slices = AdoptionSlices {
+        problems,
+        detected: merged.as_ref().map(detections),
+    };
     Ok(Verdict::Adoption(Box::new(Adoption {
         base,
         head,
         decisions,
         codeowners,
+        slices,
     })))
+}
+
+/// Each chain's newest disclosed `detected` entry (ADR-0023).
+fn detections(chains: &BTreeMap<ChainId, MergedChain>) -> Vec<Detection> {
+    chains
+        .iter()
+        .filter_map(|(chain, merged)| {
+            merged
+                .entries
+                .values()
+                .rev()
+                .find_map(|entry| detection(chain, entry))
+        })
+        .collect()
+}
+
+/// The detection a merged entry gives, when it is a `detected` entry with every field
+/// it needs disclosed. A slice Malefica cuts discloses every one (ADR-0023), so an
+/// entry that hides any is not read as a detection.
+fn detection(chain: &ChainId, entry: &Entry) -> Option<Detection> {
+    if disclosed(entry, "kind")?.as_str()? != "detected" {
+        return None;
+    }
+    let test = serde_json::from_value(disclosed(entry, "test")?.clone()).ok()?;
+    let mut verify = Vec::new();
+    for name in items(entry.fields(), "verify") {
+        let position: usize = name.split_once('.')?.1.parse().ok()?;
+        let command = serde_json::from_value(disclosed(entry, name)?.clone()).ok()?;
+        verify.push((position, command));
+    }
+    verify.sort_by_key(|(position, _)| *position);
+    Some(Detection {
+        chain: chain.clone(),
+        seq: entry.seq(),
+        verify: verify.into_iter().map(|(_, command)| command).collect(),
+        test,
+    })
 }
 
 /// Whether the base's classes judge `path`. A path the classes cannot read is judged.
