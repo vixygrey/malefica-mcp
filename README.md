@@ -134,7 +134,7 @@ Each phase ends at a gate that must pass before the next starts ([ADR-0001](docs
 ## Malefica and Hexward
 
 [Hexward](https://github.com/vixygrey/hexward-mcp), from the same author, helps the agent read and change code correctly.
-Malefica proves what happened.
+Malefica records what was tested.
 Each works on its own, and neither depends on the other.
 Used together, each installs its own hooks without disturbing the other's, and Malefica checks edits made through Hexward too ([hexward-mcp#176](https://github.com/vixygrey/hexward-mcp/issues/176)).
 

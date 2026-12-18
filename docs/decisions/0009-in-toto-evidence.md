@@ -182,7 +182,7 @@ It has three jobs, so the token that can write to the repository never sits in t
 - It treats the bundle as opaque bytes under a size cap and does not verify it, since gates do.
   Parsing it there would mean handling possibly hostile data while holding the write token.
 - It runs only the runner's own `git`, with no Malefica binary and no dependencies.
-- Rejected: one job, where an exploit would also get a write token, and a third job just for signing, which would sign whatever the parser reports and so protect nothing more.
+- Rejected: one job, where an exploit would also get a write token, and a third job only for signing, which would sign whatever the parser reports and so protect nothing more.
 - The parser's own defenses are ADR-0003's strict parsing and size limits, plus fuzz targets for the slice and head parsers (#11).
 - How the workflow's pinned Malefica version and checksum stay current, which Dependabot cannot update inside `run:` lines, is settled in #44.
 
