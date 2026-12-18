@@ -7,6 +7,7 @@ use std::process::{Command, ExitCode};
 
 use clap::{ArgGroup, Parser, Subcommand};
 use malefica::cancel::Cancel;
+use malefica::ci_install;
 use malefica::ci_verify;
 use malefica::config::repo_root;
 use malefica::fs_boundary::RepositoryFs;
@@ -79,6 +80,9 @@ enum Commands {
 
 #[derive(Debug, Subcommand)]
 enum CiCommand {
+    /// Write the evidence and test workflows into .github/workflows, pinned to this
+    /// release of Malefica by version and SHA-256. Never overwrites a file.
+    Install,
     /// Run the base commit's verify commands on this checkout, as the test workflow
     /// does, with no trust step and no evidence record. Prints a report; exits 0 when
     /// every command passes, 1 when one fails, and 2 when it cannot check.
@@ -165,6 +169,9 @@ fn main() -> ExitCode {
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
+        Commands::Ci {
+            command: CiCommand::Install,
+        } => run_ci_install(),
         Commands::Ci {
             command: CiCommand::Verify { base },
         } => run_ci_verify(&base),
@@ -279,6 +286,49 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
             Ok(0)
         }
     }
+}
+
+fn run_ci_install() -> Result<u8, String> {
+    let here = std::env::current_dir().map_err(|error| {
+        format!("cannot read the current directory: {error}; run Malefica from the repository's directory")
+    })?;
+    let root = repo_root(&here, git).map_err(|error| error.to_string())?;
+    let pin =
+        ci_install::pin(env!("CARGO_PKG_VERSION"), download).map_err(|error| error.to_string())?;
+    let installed = ci_install::install(&root, &pin).map_err(|error| error.to_string())?;
+    for line in installed.report() {
+        println!("{line}");
+    }
+    Ok(0)
+}
+
+/// The largest file `download` accepts: a release's `SHA256SUMS` is a few lines.
+const MAX_DOWNLOAD_BYTES: &str = "1048576";
+
+/// Downloads `url` with curl, over HTTPS only, redirects included.
+fn download(url: &str) -> Result<String, String> {
+    let output = Command::new("curl")
+        .args([
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--location",
+            "--proto",
+            "=https",
+            "--proto-redir",
+            "=https",
+            "--tlsv1.2",
+            "--max-filesize",
+            MAX_DOWNLOAD_BYTES,
+            "--",
+            url,
+        ])
+        .output()
+        .map_err(|error| format!("cannot run curl: {error}; install curl"))?;
+    if !output.status.success() {
+        return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
+    }
+    String::from_utf8(output.stdout).map_err(|_| "the file is not UTF-8 text".to_string())
 }
 
 fn run_ci_verify(base: &str) -> Result<u8, String> {

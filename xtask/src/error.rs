@@ -33,6 +33,11 @@ pub enum XtaskError {
         path: PathBuf,
         source: std::io::Error,
     },
+    #[error("cannot write {path:?}: {source}; check that the repository is writable")]
+    Write {
+        path: PathBuf,
+        source: std::io::Error,
+    },
     #[error("invalid tool pins in {path:?}: {reason}; fix xtask/tools.toml")]
     ToolPins { path: PathBuf, reason: String },
 

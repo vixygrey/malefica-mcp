@@ -1,0 +1,97 @@
+# Malefica's evidence workflow, written by `malefica ci install` @MALEFICA_VERSION@.
+#
+# It runs `malefica check-pr` on every pull request. GitHub runs the base
+# branch's copy of this file (`pull_request_target`), so a pull request cannot
+# change the check that judges it. The job reads the pull request's commits
+# only as git objects and never checks them out, holds no token while it reads
+# them, and runs only the Malefica release pinned below, after checking its
+# SHA-256. The evidence it judges is self-reported: the contributor's machine
+# wrote the slices, and nothing signs them yet.
+#
+# Make `malefica evidence` a required status check on the base branch.
+# Every project's copy of this file is the same apart from the release, so do
+# not edit it. To move to another release, delete it and run that release's
+# `malefica ci install`.
+name: Malefica evidence
+
+on:
+  pull_request_target:
+
+permissions: {}
+
+concurrency:
+  group: malefica-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MALEFICA_VERSION: "@MALEFICA_VERSION@"
+  MALEFICA_SHA256: "@MALEFICA_SHA256@"
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # The working tree is the base commit's, so no file from the pull request
+      # is ever on disk, and no credentials are stored.
+      - name: Check out the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Only this step gets the token, through its environment, and nothing
+      # writes it to disk. Fetching by commit ID works for forks too.
+      - name: Fetch the pull request's head as git objects
+        env:
+          TOKEN: ${{ github.token }}
+          SERVER: ${{ github.server_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0="http.$SERVER/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git fetch --no-tags --no-write-fetch-head origin "$HEAD_SHA"
+          git cat-file -e "$HEAD_SHA^{commit}"
+      - name: Download Malefica, and check its SHA-256
+        run: |
+          archive="malefica-$MALEFICA_VERSION-x86_64-unknown-linux-musl.tar.gz"
+          url="https://github.com/vixygrey/malefica-mcp/releases/download/v$MALEFICA_VERSION/$archive"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --tlsv1.2 --retry 3 --output "$RUNNER_TEMP/$archive" "$url"
+          (cd "$RUNNER_TEMP" && printf '%s  %s\n' "$MALEFICA_SHA256" "$archive" | sha256sum --check --strict)
+          mkdir "$RUNNER_TEMP/malefica"
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/malefica" malefica
+      - name: Judge the pull request
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          "$RUNNER_TEMP/malefica/malefica" check-pr --base "$GITHUB_SHA" --head "$HEAD_SHA" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The check branch protection requires. Its name stays the same when signing
+  # adds jobs beside `check`, so the protection never needs editing.
+  evidence:
+    name: malefica evidence
+    needs: [check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The check passed
+        env:
+          RESULT: ${{ needs.check.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "The check job ended as \`$RESULT\`; its log and summary say why."
+            exit 1
+          fi
+          echo "The check passed."

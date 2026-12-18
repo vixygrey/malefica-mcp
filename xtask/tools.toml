@@ -18,7 +18,8 @@ cargo-fuzz = "0.13.2"
 
 # Go programs, built with `go install` and the Go below, and checked by
 # `cargo xtask outdated-tools` against the Go module proxy. `cargo xtask check
-# workflows` lints every workflow with actionlint.
+# workflows` lints every workflow, and the templates `ci install` writes, with
+# actionlint.
 [go-tools]
 actionlint = "1.7.12"
 

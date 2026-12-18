@@ -14,6 +14,7 @@ repository = "https://github.com/vixygrey/malefica-mcp"
 clap = { version = "4.6", features = ["derive"] }
 getrandom = "0.4"
 globset = "0.4"
+insta = { version = "1.49", default-features = false }
 jiff = "1"
 jsonschema = { version = "0.65", default-features = false }
 proptest = "1.12"

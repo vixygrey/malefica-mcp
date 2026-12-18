@@ -26,6 +26,8 @@ toml = { workspace = true }
 # matching rules (docs/gates-format.md), so globset is a cross-check, never the
 # authority.
 globset = { workspace = true }
+# Snapshot tests of the workflows `ci install` writes (#109, decision 10).
+insta = { workspace = true }
 # Only to check that docs/gates.schema.json accepts every gates.toml Malefica accepts.
 jsonschema = { workspace = true }
 proptest = { workspace = true }
