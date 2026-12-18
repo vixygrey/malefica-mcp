@@ -5,7 +5,7 @@
 //! command takes one, so a gate cannot run before the check.
 //!
 //! [`grant`] records trust. It is called only by commands a person runs in a terminal
-//! (`malefica trust`, and `malefica init` in #12), never by an MCP tool: an agent that
+//! (`malefica trust` and `malefica init`), never by an MCP tool: an agent that
 //! wants trust has to run a shell command, which the host's approval shows the
 //! developer.
 
@@ -155,12 +155,31 @@ pub fn grant<G: Fn() -> Command>(
 ) -> Result<Granted, TrustError> {
     let commands = CommandSet::of(&settings.gates);
     let digest = commands.digest()?;
+    let context = context(settings, Some(&digest), None, None)?;
+    grant_commands(store, record, commands, &context, source, at)
+}
+
+/// Trusts `commands`, recording the grant under `context`, as [`grant`] does. Only
+/// `malefica init` calls it directly, for the commands it just wrote while the base has
+/// no settings yet, so they run once the adoption merges unchanged (decided on #144).
+///
+/// # Errors
+///
+/// Returns [`TrustError`] when the entry cannot be appended or trust cannot be kept.
+pub fn grant_commands<G: Fn() -> Command>(
+    store: &RepositoryStore<'_>,
+    record: &Record<'_, G>,
+    commands: CommandSet,
+    context: &Context,
+    source: TrustSource,
+    at: jiff::Timestamp,
+) -> Result<Granted, TrustError> {
+    let digest = commands.digest()?;
     if store.read()?.trust_for(&digest).is_some() {
         return Ok(Granted::Already);
     }
-    let context = context(settings, Some(&digest), None, None)?;
     record.append(
-        &context,
+        context,
         &Body::Trusted {
             granted: digest,
             source,

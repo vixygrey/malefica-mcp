@@ -109,7 +109,7 @@ fn choose_then_trust<G: Fn() -> Command + Copy>(
     if action == Action::ChooseBase || chosen.is_none() {
         choose_base(worktree, terminal)?;
     }
-    trust_base_commands(worktree, terminal, now)
+    trust_base_commands(worktree, terminal, now, TrustSource::Trust)
 }
 
 fn revoke_base_commands<G: Fn() -> Command + Copy>(
@@ -127,7 +127,7 @@ fn revoke_base_commands<G: Fn() -> Command + Copy>(
 }
 
 /// A failure while talking to the person.
-enum Problem {
+pub(crate) enum Problem {
     Io(io::Error),
     Message(String),
 }
@@ -144,7 +144,7 @@ fn message(error: impl std::fmt::Display) -> Problem {
 }
 
 /// Asks the person to choose the base, and keeps the choice.
-fn choose_base<G: Fn() -> Command + Copy>(
+pub(crate) fn choose_base<G: Fn() -> Command + Copy>(
     worktree: &Worktree<'_, G>,
     terminal: &mut impl Terminal,
 ) -> Result<(), Problem> {
@@ -211,11 +211,13 @@ fn choose_base<G: Fn() -> Command + Copy>(
         .map_err(message)
 }
 
-/// Shows the base's commands and, when the person agrees, trusts them.
-fn trust_base_commands<G: Fn() -> Command + Copy>(
+/// Shows the base's commands and, when the person agrees, trusts them, as granted
+/// through `granted_by`.
+pub(crate) fn trust_base_commands<G: Fn() -> Command + Copy>(
     worktree: &Worktree<'_, G>,
     terminal: &mut impl Terminal,
     now: jiff::Timestamp,
+    granted_by: TrustSource,
 ) -> Result<(), Problem> {
     let (resolved, settings) = settings(worktree)?;
     let commands = CommandSet::of(&settings.gates);
@@ -248,14 +250,8 @@ fn trust_base_commands<G: Fn() -> Command + Copy>(
         terminal.say("Not trusted, so nothing changed. Malefica will not run these commands.")?;
         return Ok(());
     }
-    let granted = grant(
-        worktree.store,
-        worktree.record,
-        &settings,
-        TrustSource::Trust,
-        now,
-    )
-    .map_err(message)?;
+    let granted =
+        grant(worktree.store, worktree.record, &settings, granted_by, now).map_err(message)?;
     terminal.say(&format!(
         "Trusted. A `trusted` entry for {} is in the evidence record.",
         short_id(digest.as_str())
@@ -329,7 +325,7 @@ fn source(resolved: &ResolvedBase, settings: &Settings) -> String {
     }
 }
 
-fn is_yes(answer: Option<&str>) -> bool {
+pub(crate) fn is_yes(answer: Option<&str>) -> bool {
     matches!(
         answer.map(str::trim),
         Some("y" | "Y" | "yes" | "Yes" | "YES")
@@ -337,7 +333,7 @@ fn is_yes(answer: Option<&str>) -> bool {
 }
 
 /// The first 12 characters of an ID, for people to read.
-fn short_id(id: &str) -> &str {
+pub(crate) fn short_id(id: &str) -> &str {
     id.get(..12).unwrap_or(id)
 }
 

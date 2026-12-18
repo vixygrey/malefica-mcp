@@ -19,10 +19,11 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 
 > **Status: pre-release.**
 > The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
-> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, and `check-config` commands, and `malefica mcp`, which serves six of the eight tools.
+> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, and `check-config` commands, and `malefica mcp`, which serves six of the eight tools.
 > The commit hooks run the commit check and put a slice in each commit, the push hook applies the pull request check before a push, and `evidence commit` commits evidence after a rebase; the edit check exists as library code, but no host hook calls it yet.
 > `ci install` refuses to run until there is a release to pin ([docs/pull-request-workflows.md](docs/pull-request-workflows.md)).
-> Everything else described here, including `init`, the host edit hooks, the skills, the eval suite, signing, and releases, is intended behavior.
+> `init` sets a repository up: it writes the detected commands, installs the git hooks, and asks for the base and trust.
+> Everything else described here, including the host edit hooks, the skills, the eval suite, signing, and releases, is intended behavior.
 
 ## What it looks like
 
@@ -30,17 +31,20 @@ Adopting Malefica in a project you already have:
 
 ```text
 $ malefica init
-
-  Detected test commands:
-    test   cargo test --locked
-    lint   cargo clippy --locked -- -D warnings
-    tdd    cargo test --locked {name}
-
-  Malefica will run these commands when your agent asks. Trust them? [y/N] y
-
-  Wrote .malefica/config/gates.toml and .malefica/config/rules.toml
-  Installed the pre-commit and commit-msg hooks
-  Commit .malefica/config/ first: Malefica reads its settings only from committed files.
+Ignore rule: added `.malefica/runtime/` to `.gitignore`, so the evidence record is never committed.
+Detected Rust (`Cargo.toml`). Malefica runs these commands only after a person trusts them:
+  verify rust-test: cargo test --locked
+  verify rust-lint: cargo clippy --locked -- -D warnings
+  test template: cargo test --locked {name}
+Settings: wrote `.malefica/config/gates.toml` and `.malefica/config/rules.toml`, with Malefica's default file classes and rules.
+Hooks: installed the pre-commit, commit-msg, post-commit, and pre-push hooks in /home/you/project/.git/malefica/hooks, and pointed `core.hooksPath` there.
+Base branch [origin/main]:
+Using origin/main at 3320e2213253 as the base.
+The base has no settings yet. Once the ones above are merged unchanged and fetched, Malefica will run these commands [...]
+Trust them? [y/N] y
+Trusted. A `trusted` entry for 111138dcb642 is in the evidence record.
+Evidence: wrote `.malefica/evidence/18ed69b1cc2538397536a92adc0ca308-0-2.jsonl`, which shows a reviewer what `malefica init` detected.
+Next: commit any change to `.gitignore` on its own, then commit `.malefica/config/` and `.malefica/evidence/` together, with nothing else, because a settings commit stands alone.
 ```
 
 What an agent sees when it skips the failing test:

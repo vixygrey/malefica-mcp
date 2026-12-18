@@ -1,65 +1,10 @@
 //! Tests for `malefica trust`, through a scripted terminal.
 
-use std::collections::VecDeque;
-
 use super::*;
 use crate::record_entry::Body;
 use crate::test_git::{git, hermetic_git, write};
 use crate::test_project::{MAIN, Project, gates};
-
-/// A terminal that answers from a script and keeps everything shown.
-struct Script {
-    interactive: bool,
-    answers: VecDeque<Option<&'static str>>,
-    shown: String,
-    broken: bool,
-}
-
-impl Script {
-    fn new(answers: &[Option<&'static str>]) -> Self {
-        Self {
-            interactive: true,
-            answers: answers.iter().copied().collect(),
-            shown: String::new(),
-            broken: false,
-        }
-    }
-
-    fn not_interactive() -> Self {
-        Self {
-            interactive: false,
-            ..Self::new(&[])
-        }
-    }
-}
-
-impl Terminal for Script {
-    fn is_interactive(&self) -> bool {
-        self.interactive
-    }
-
-    fn say(&mut self, text: &str) -> io::Result<()> {
-        if self.broken {
-            return Err(io::Error::other("the terminal went away"));
-        }
-        self.shown.push_str(text);
-        self.shown.push('\n');
-        Ok(())
-    }
-
-    fn ask(&mut self, question: &str) -> io::Result<Option<String>> {
-        self.shown.push_str(question);
-        let answer = self
-            .answers
-            .pop_front()
-            .expect("the script ran out of answers");
-        if let Some(answer) = answer {
-            self.shown.push_str(answer);
-        }
-        self.shown.push('\n');
-        Ok(answer.map(str::to_string))
-    }
-}
+use crate::test_terminal::Script;
 
 fn project() -> Project {
     Project::with_gates(&gates(&[("test", "cargo test")], "cargo test {name}"))

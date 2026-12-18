@@ -342,6 +342,22 @@ fn settings_lines<G: Fn() -> Command + Copy>(
 
 /// Whether git ignores the record, so it is never committed (ADR-0002).
 fn ignore_line<G: Fn() -> Command + Copy>(root: &Path, git: G) -> Result<Line, ConfigCheckError> {
+    Ok(if record_ignored(root, git)? {
+        Line::ok("ignore rule: git ignores `.malefica/runtime/`")
+    } else {
+        Line::missing(
+            "ignore rule: git does not ignore `.malefica/runtime/`, where the record lives, so it could be committed; run `malefica init`, or add `.malefica/runtime/` to `.gitignore`",
+        )
+    })
+}
+
+/// Whether git ignores the record's path, so the record is never committed
+/// (ADR-0002). `malefica init` asks before and after it adds the ignore rule.
+///
+/// # Errors
+///
+/// Returns [`ConfigCheckError::Git`] when git cannot answer.
+pub fn record_ignored<G: Fn() -> Command>(root: &Path, git: G) -> Result<bool, ConfigCheckError> {
     let args = ["check-ignore", "-q", "--no-index", RECORD_PATH];
     let output = git()
         .args(args)
@@ -349,10 +365,8 @@ fn ignore_line<G: Fn() -> Command + Copy>(root: &Path, git: G) -> Result<Line, C
         .output()
         .map_err(|error| failed(root, &args, error.to_string()))?;
     match output.status.code() {
-        Some(0) => Ok(Line::ok("ignore rule: git ignores `.malefica/runtime/`")),
-        Some(1) => Ok(Line::missing(
-            "ignore rule: git does not ignore `.malefica/runtime/`, where the record lives, so it could be committed; add `.malefica/runtime/` to `.gitignore`",
-        )),
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
         _ => Err(failed(
             root,
             &args,

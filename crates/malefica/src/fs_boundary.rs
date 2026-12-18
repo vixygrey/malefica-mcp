@@ -7,10 +7,16 @@
 //! step, so a link anywhere in a path is refused rather than followed, and a write lands
 //! in the directory that was checked.
 //!
-//! Malefica writes only under `.malefica/`. It never reads or writes `.malefica/config/`
-//! here: only a person changes the settings, and Malefica reads them only from a commit,
-//! through [`crate::committed_config::read_at`] (ADR-0001, ADR-0012). The settings name
-//! is compared without ASCII case, because macOS file systems usually ignore case.
+//! Malefica writes only under `.malefica/`. It never reads `.malefica/config/` here, and
+//! writes it only through [`RepositoryFs::write_new_setting`]: only a person changes the
+//! settings, and Malefica reads them only from a commit, through
+//! [`crate::committed_config::read_at`] (ADR-0001, ADR-0012). The settings name is
+//! compared without ASCII case, because macOS file systems usually ignore case.
+//!
+//! `malefica init`, which a person runs, makes the only two writes outside that rule
+//! (ADR-0003, ADR-0004, decided on #144): [`RepositoryFs::write_new_setting`] creates a
+//! settings file and never replaces one, and [`RepositoryFs::append_root_ignore`]
+//! appends the ignore rule to the root `.gitignore`.
 //! Writes are atomic: new content goes to a temporary file in the same directory, is
 //! synced, and is renamed or linked into place, and then the directory is synced.
 //! Appends, for the evidence record, refuse a file with other hard links, so they
@@ -353,8 +359,93 @@ impl RepositoryFs {
         }
     }
 
+    /// Writes a new file named `name` in `.malefica/config/`, creating the directories,
+    /// and fails with [`FsError::AlreadyExists`] if it is there. Only `malefica init`
+    /// calls this, with the settings it detected and the defaults; it never replaces a
+    /// file, so it never changes a setting a person wrote.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FsError`] when the name is not a plain file name, a link is in the
+    /// way, or the write fails.
+    pub fn write_new_setting(&self, name: &str, bytes: &[u8]) -> Result<(), FsError> {
+        let path = Path::new(WORKSPACE_DIR).join(SETTINGS_NAME).join(name);
+        let portable = !name.is_empty()
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'));
+        if !portable || name.starts_with('.') {
+            return Err(FsError::InvalidPath {
+                path,
+                reason: "a settings file Malefica writes is named with ASCII letters, digits, `.`, `_`, and `-` only, and does not start with `.`",
+            });
+        }
+        self.directory(path.parent().unwrap_or(&path), true, &path)?;
+        self.place(&path, bytes, false)
+    }
+
+    /// Appends `rule` as a line of its own to the root `.gitignore`, creating the file
+    /// when it is not there, and returns whether the file was created. A file that does
+    /// not end with a newline gets one first. Only `malefica init` calls this, to add
+    /// the rule that keeps the record out of commits (ADR-0002).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FsError`] when `.gitignore` is a link, not a regular file, or has
+    /// other hard links, or when it cannot be read or written.
+    pub fn append_root_ignore(&self, rule: &str) -> Result<bool, FsError> {
+        let path = Path::new(".gitignore");
+        let root = Directory::Root(self.root.as_fd());
+        let existed = match rustix::fs::statat(&root, path.as_os_str(), AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) if FileType::from_raw_mode(stat.st_mode) == FileType::RegularFile => true,
+            Ok(_) => {
+                return Err(FsError::NotRegular {
+                    path: path.to_path_buf(),
+                });
+            }
+            Err(Errno::NOENT) => false,
+            Err(errno) => return Err(errno_error(errno, "inspect", path)),
+        };
+        let mut file = File::from(open_or_create(
+            &root,
+            path.as_os_str(),
+            OFlags::RDWR | OFlags::APPEND | OFlags::NONBLOCK,
+            path,
+        )?);
+        let metadata = file.metadata().map_err(io_error("inspect", path))?;
+        if !metadata.is_file() {
+            return Err(FsError::NotRegular {
+                path: path.to_path_buf(),
+            });
+        }
+        if metadata.nlink() != 1 {
+            return Err(FsError::HardLinked {
+                path: path.to_path_buf(),
+            });
+        }
+        let mut existing = Vec::new();
+        file.read_to_end(&mut existing)
+            .map_err(io_error("read", path))?;
+        let mut text = Vec::new();
+        if !existing.is_empty() && !existing.ends_with(b"\n") {
+            text.push(b'\n');
+        }
+        text.extend_from_slice(rule.as_bytes());
+        text.push(b'\n');
+        file.write_all(&text)
+            .and_then(|()| file.sync_all())
+            .map_err(io_error("write", path))?;
+        Ok(!existed)
+    }
+
     fn write(&self, path: &Path, bytes: &[u8], replace: bool) -> Result<(), FsError> {
         require_writable(path)?;
+        self.place(path, bytes, replace)
+    }
+
+    /// Writes `bytes` to `path` through a temporary file, replacing what is there when
+    /// `replace` is set. The caller has checked that Malefica may write `path`.
+    fn place(&self, path: &Path, bytes: &[u8], replace: bool) -> Result<(), FsError> {
         let (parent, name) = self.parent(path)?;
         regular_target(&parent, name, true, path)?;
         let (mut temporary, temporary_name) = temporary_file(&parent, path)?;

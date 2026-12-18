@@ -86,7 +86,7 @@ impl HookStatus {
             HookState::Missing => String::new(),
         };
         Some(format!(
-            "Malefica's {name} hook does not run here{why}, so {lost}; add `malefica hook {name}` to the repository's {name} hook",
+            "Malefica's {name} hook does not run here{why}, so {lost}; run `malefica init`, which installs it or says what to add to your hook manager",
             name = self.name
         ))
     }

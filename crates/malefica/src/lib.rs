@@ -17,6 +17,7 @@ pub mod committed_config;
 pub mod config;
 pub mod config_check;
 pub mod cycle;
+pub mod detect;
 pub mod digest;
 pub mod edit_check;
 pub mod edit_payload;
@@ -30,7 +31,9 @@ pub mod gate_queue;
 pub mod gate_run;
 pub mod gate_runner;
 pub mod gates_config;
+pub mod hook_install;
 pub mod hook_status;
+pub mod init;
 pub mod pr_check;
 pub mod progress;
 pub mod push_check;
@@ -65,3 +68,5 @@ mod test_git;
 mod test_project;
 #[cfg(test)]
 mod test_tamper;
+#[cfg(test)]
+mod test_terminal;

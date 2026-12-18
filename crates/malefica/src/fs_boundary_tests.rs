@@ -700,3 +700,98 @@ fn every_refusal_says_what_to_do_next() {
     assert!(busy.to_string().contains("; "));
     assert!(busy.to_string().contains("5 ms"));
 }
+
+#[test]
+fn a_new_setting_is_written_once_and_never_replaced() {
+    let (root, filesystem) = repository();
+    filesystem
+        .write_new_setting("gates.toml", b"version = 1\n")
+        .unwrap();
+    assert_eq!(
+        fs::read(root.path().join(".malefica/config/gates.toml")).unwrap(),
+        b"version = 1\n"
+    );
+    assert!(matches!(
+        filesystem.write_new_setting("gates.toml", b"version = 2\n"),
+        Err(FsError::AlreadyExists { .. })
+    ));
+    assert_eq!(
+        fs::read(root.path().join(".malefica/config/gates.toml")).unwrap(),
+        b"version = 1\n"
+    );
+}
+
+#[test]
+fn a_setting_is_never_written_through_a_link_or_under_another_name() {
+    let (root, filesystem) = repository();
+    let elsewhere = tempdir().unwrap();
+    fs::create_dir_all(root.path().join(".malefica")).unwrap();
+    symlink(elsewhere.path(), root.path().join(".malefica/config")).unwrap();
+    assert!(matches!(
+        filesystem.write_new_setting("gates.toml", b"version = 1\n"),
+        Err(FsError::Link { .. })
+    ));
+    assert!(fs::read_dir(elsewhere.path()).unwrap().next().is_none());
+    for name in [
+        "",
+        "../gates.toml",
+        "keys/allowed_signers",
+        ".hidden",
+        "gätes.toml",
+    ] {
+        assert!(
+            matches!(
+                filesystem.write_new_setting(name, b""),
+                Err(FsError::InvalidPath { .. })
+            ),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_ignore_rule_is_appended_on_a_line_of_its_own() {
+    let (root, filesystem) = repository();
+    let ignore = root.path().join(".gitignore");
+    assert!(filesystem.append_root_ignore(".malefica/runtime/").unwrap());
+    assert_eq!(fs::read_to_string(&ignore).unwrap(), ".malefica/runtime/\n");
+    fs::write(&ignore, "target/").unwrap();
+    assert!(!filesystem.append_root_ignore(".malefica/runtime/").unwrap());
+    assert_eq!(
+        fs::read_to_string(&ignore).unwrap(),
+        "target/\n.malefica/runtime/\n"
+    );
+    fs::write(&ignore, "target/\n").unwrap();
+    filesystem.append_root_ignore(".malefica/runtime/").unwrap();
+    assert_eq!(
+        fs::read_to_string(&ignore).unwrap(),
+        "target/\n.malefica/runtime/\n"
+    );
+}
+
+#[test]
+fn the_ignore_rule_is_never_appended_through_a_link_or_a_second_name() {
+    let (root, filesystem) = repository();
+    let elsewhere = tempdir().unwrap();
+    let outside = elsewhere.path().join("outside");
+    fs::write(&outside, "keep\n").unwrap();
+    let ignore = root.path().join(".gitignore");
+    symlink(&outside, &ignore).unwrap();
+    assert!(matches!(
+        filesystem.append_root_ignore(".malefica/runtime/"),
+        Err(FsError::NotRegular { .. })
+    ));
+    fs::remove_file(&ignore).unwrap();
+    fs::hard_link(&outside, &ignore).unwrap();
+    assert!(matches!(
+        filesystem.append_root_ignore(".malefica/runtime/"),
+        Err(FsError::HardLinked { .. })
+    ));
+    fs::remove_file(&ignore).unwrap();
+    fs::create_dir(&ignore).unwrap();
+    assert!(matches!(
+        filesystem.append_root_ignore(".malefica/runtime/"),
+        Err(FsError::NotRegular { .. })
+    ));
+    assert_eq!(fs::read_to_string(&outside).unwrap(), "keep\n");
+}
