@@ -65,7 +65,8 @@ A file holding only `version = 1` is the same as no file.
   A pattern that can never match anything is refused too, because it would refuse every commit.
   The default matches a GitHub issue, such as `#12`, or a ticket, such as `PROJ-12`.
   A pattern may be set while `require_reference` is `false`.
-  Which part of a commit message the pattern must match is decided with the check that applies it, in [#12](https://github.com/vixygrey/malefica-mcp/issues/12).
+  The `commit-msg` hook matches it anywhere in the message as git will keep it, after `git stripspace --strip-comments`, so a reference in a comment line does not count ([#12](https://github.com/vixygrey/malefica-mcp/issues/12)).
+  A commit that changes only `.malefica/evidence/`, such as one `malefica evidence commit` makes, needs no reference.
   The schema cannot check that the pattern compiles or what it can match.
 
 ## Problems

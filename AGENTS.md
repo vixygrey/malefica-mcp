@@ -13,9 +13,9 @@ It is a verification and provenance layer, **not** a workflow framework ([ADR-00
 
 **Current status: the port is in progress.** The decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
 Landed: the workspace and its checks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, project trust with the verify gate, TDD cycles, the edit and commit checks, evidence slices, and the pull request check with its adoption report.
-The CLI has the `record`, `trust`, `check-pr`, `ci verify`, `ci install`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
-Still to come: `init`, `check-config`, the git hooks and `evidence commit`, `check-edit` and the host edit adapters, `malefica_trace_report` ([#103](https://github.com/vixygrey/malefica-mcp/issues/103)), the skills and `malefica_get_skill` ([#15](https://github.com/vixygrey/malefica-mcp/issues/15)), releases ([#17](https://github.com/vixygrey/malefica-mcp/issues/17)), signing, and the eval suite, called the Trials ([#16](https://github.com/vixygrey/malefica-mcp/issues/16)).
-The edit and commit checks are library functions until `check-edit` and `hook pre-commit` call them.
+The CLI has the `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook pre-commit`, `hook commit-msg`, `hook post-commit`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
+Still to come: `init`, which installs the hooks, `check-config`, `hook pre-push` and `evidence commit`, `check-edit` and the host edit adapters, `malefica_trace_report` ([#103](https://github.com/vixygrey/malefica-mcp/issues/103)), the skills and `malefica_get_skill` ([#15](https://github.com/vixygrey/malefica-mcp/issues/15)), releases ([#17](https://github.com/vixygrey/malefica-mcp/issues/17)), signing, and the eval suite, called the Trials ([#16](https://github.com/vixygrey/malefica-mcp/issues/16)).
+The edit check is a library function until `check-edit` calls it.
 The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://github.com/vixygrey/malefica-mcp/issues/3), with [docs/port-checklist.md](docs/port-checklist.md) as their detailed reference. The checklist is deleted when the port is complete.
 
 ## Read before you change anything
@@ -33,7 +33,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
 | Supported platforms, release targets, or what CI checks on each | [ADR-0021](docs/decisions/0021-supported-platforms.md) |
-| Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md) |
+| Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md), [ADR-0022](docs/decisions/0022-post-commit-keeps-slices.md) |
 | Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
 
