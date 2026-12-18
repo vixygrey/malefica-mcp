@@ -69,40 +69,9 @@ cargo deny --locked check
 cargo xtask check
 ```
 
-After moving the repository to another directory, run `cargo clean` once.
-Cargo reuses the builds from the old directory, and the integration tests' compiled-in path to `malefica` still names it, so they fail.
-
-Continuous integration runs `cargo xtask ci` and reports the dependency policy again as its own `deny` check.
-Pull requests run it on Linux x64 only, so they wait on no other runner.
-Every push to `main`, a nightly run, and a manual run also check every platform [ADR-0021](docs/decisions/0021-supported-platforms.md) supports: `cargo xtask ci` on macOS arm64, and `cargo test` as the static musl builds Linux users get, on x64 and arm64.
-A failure on `main` on any platform gets a `bug` issue and is fixed before the next release, which is cut only from a commit that passed on all of them.
-The `Checks` check must pass before a pull request can merge.
-It passes only when every `check` job, `commits`, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
-The `commits` job refuses a pull request that contains a merge commit.
-Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
-`cargo xtask check` also runs Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
-The Trials, the eval suite, join it once [#16](https://github.com/vixygrey/malefica-mcp/issues/16) builds them.
-`rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
-Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
-Test files (`*_tests.rs`, `*_prop_tests.rs`, and `tests/`) are left out of both figures, and inline `#[cfg(test)]` modules count as code.
-`cargo deny` applies `deny.toml`: no known vulnerabilities or yanked crates, only the MIT, Apache-2.0, and Unicode-3.0 licenses, apart from Zlib for `foldhash`, which reaches test builds alone, and crates.io as the only source.
-It fetches the advisory database, so it is a step of `cargo xtask ci` rather than of `cargo xtask check`.
-Every action in a workflow is pinned to a commit hash, and `cargo xtask check` fails if a workflow sets a tool version itself.
-`cargo xtask check` also fails when a tracked file matches an ignore rule, which means it is generated or private, and names the command that untracks it.
-`rust-toolchain.toml` pins the Rust release Malefica builds with, and `rust-version` in `Cargo.toml` is the oldest Rust it supports, raised only when the code needs a newer release.
-`cargo xtask check` fails when the pin is not an exact release, or when `rust-version` is newer than the pin, which could not build the code.
-`xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
-Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
-It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
-`xtask/tools.toml` also pins `actionlint`, which `cargo xtask check workflows` runs on every workflow and on the templates `malefica ci install` writes, with its shellcheck and pyflakes integrations off, so its findings never depend on what else is installed. `cargo xtask install-tools` builds it with `go install` and the `go` on `PATH`, so installing the tools needs Go.
-`xtask/tools.toml` also pins the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them.
-
-`fuzz/` holds fuzz targets for the parsers that read hostile input, starting with evidence slices.
-`cargo xtask fuzz` runs each for 60 seconds, or `cargo xtask fuzz <seconds>` for longer, with the `cargo-fuzz` and the nightly Rust that `xtask/tools.toml` pins; it installs the nightly with rustup, and nothing else builds with it.
-CI's `fuzz` job runs it on every pull request, and the weekly workflow for 15 minutes a target.
-When a target fails, it says where libFuzzer saved the input: copy it to `fuzz/regressions/<target>/`, fix the code, and commit both.
-`cargo test` replays every seed and regression input with the stable compiler, so a fixed failure stays fixed.
-`fuzz/` is its own workspace, so `cargo deny` and coverage do not cover it, and it ships nothing.
+After moving the repository to another directory, run `cargo clean` once, or the integration tests fail.
+Continuous integration runs the same command, and the `Checks` check must pass before a pull request can merge.
+[docs/tooling.md](docs/tooling.md) describes each check, the coverage and dependency rules, how tool versions are pinned, and how to run the fuzz targets.
 
 ## Tests and the Trials
 

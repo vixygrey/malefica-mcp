@@ -37,7 +37,7 @@ So a token without Administration stops an agent from removing protection, and s
 - The install guidance, `SECURITY.md`, and the output of `init` and `ci install` recommend running agents with a fine-grained personal access token or a GitHub App installation that has no Administration permission and no Actions write, and keeping an administrator token out of the agent's environment.
 - They recommend that no account an agent acts as, through a token, an SSH key, or any other git credential, is a bypass actor on the branch Malefica's evidence protects.
   Bypass belongs to something agents cannot act as, such as a deploy key held only by a workflow, or agents run as their own account or GitHub App with no bypass.
-- They name the permissions agents usually do need, such as Contents, Pull requests, and Issues, so the advice is usable rather than just restrictive.
+- They name the permissions agents usually do need, such as Contents, Pull requests, and Issues, so the advice is usable as well as restrictive.
 - Malefica never asks for or stores the agent's token, and the MCP server cannot see which token a host gives its agent.
   `check-config` uses only the GitHub credentials already available to the process that runs it, and reports what GitHub says about them.
 

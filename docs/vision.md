@@ -25,7 +25,7 @@ It keeps a record that only it writes, and it puts a redacted slice of that reco
 None of that gets better as models get smarter, because it is about what happened on the machine, not about the quality of the reasoning.
 
 Malefica's sibling, [Hexward](https://github.com/vixygrey/hexward-mcp), helps the agent change code correctly.
-Malefica proves what happened.
+Malefica records what was tested.
 Each works without the other, and they are better together.
 
 ## What We Believe

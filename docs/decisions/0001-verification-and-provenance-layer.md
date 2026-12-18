@@ -10,7 +10,7 @@
 Malefica continues [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp), by the same author, which is archived at its 2.0.1 release.
 TrueNorth was a general workflow runtime for coding agents: a six-phase lifecycle, methodology profiles, a domain ontology, skill tiers, a project cockpit, and a 70-skill library.
 
-A strategic review in December 2026 found the engineering sound and the positioning weak.
+A review of TrueNorth in December 2026 found the engineering sound and the positioning weak.
 Spec Kit, OpenSpec, BMAD, and GSD already cover planning and spec workflows for free.
 Agent Skills became a shared standard, so a skill library alone does not set a product apart.
 The part no workflow framework offered was evidence: TrueNorth's server ran the test command itself and observed the exit code, so the agent could not fake a passing gate.
