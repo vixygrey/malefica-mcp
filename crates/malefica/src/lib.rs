@@ -42,6 +42,7 @@ pub mod record_view;
 pub mod regex_util;
 pub mod repository_state;
 pub mod rules_config;
+pub mod settings_history;
 pub mod settings_signature;
 pub mod slice;
 pub mod state_dir;

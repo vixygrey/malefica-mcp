@@ -299,3 +299,77 @@ fn a_base_another_command_accepted_meanwhile_is_checked_again() {
     );
     assert!(calls.get() > 3, "the base was not checked again");
 }
+
+#[test]
+fn a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted() {
+    use crate::settings_signature::tests::{commit, ssh_key};
+
+    let f = fixture();
+    let keys = TempDir::new().unwrap();
+    let (approved, line) = ssh_key(keys.path(), "approved");
+    let config = |name: &str, body: &str| {
+        write(f.upstream.path(), &format!(".malefica/config/{name}"), body);
+    };
+    config(
+        "gates.toml",
+        "version = 1\n[[verify.command]]\nname = \"test\"\nrun = \"true\"\n[test]\ntemplate = \"true {name}\"\n",
+    );
+    config(
+        "rules.toml",
+        "version = 1\n[settings]\nsigned_by = \".malefica/config/allowed_signers\"\n",
+    );
+    config("allowed_signers", &format!("{line}\n"));
+    let configured = commit(f.upstream.path(), "chore: configure malefica", None);
+    git(&f.clone, &["fetch", "-q"]);
+    let store = RepositoryStore::open(&f.clone, &f.state, hermetic_git).unwrap();
+    choose(&store, configured.clone());
+
+    // A signed settings change is accepted.
+    config(
+        "gates.toml",
+        "version = 1\n[[verify.command]]\nname = \"test\"\nrun = \"true \"\n[test]\ntemplate = \"true {name}\"\n",
+    );
+    let signed = commit(f.upstream.path(), "chore: signed change", Some(&approved));
+    git(&f.clone, &["fetch", "-q"]);
+    assert_eq!(
+        current_base(&f.clone, &store, hermetic_git).unwrap(),
+        ResolvedBase::Ref {
+            name: MAIN.to_string(),
+            commit: signed.clone()
+        }
+    );
+
+    // An unsigned one is refused, the accepted base stays, and the refusal says why
+    // and what to do.
+    config(
+        "gates.toml",
+        "version = 1\n[[verify.command]]\nname = \"test\"\nrun = \"false\"\n[test]\ntemplate = \"true {name}\"\n",
+    );
+    let unsigned = commit(f.upstream.path(), "chore: unsigned change", None);
+    git(&f.clone, &["fetch", "-q"]);
+    let error = current_base(&f.clone, &store, hermetic_git).unwrap_err();
+    assert!(
+        matches!(&error, BaseError::UnsignedSettings { commit, problems, .. } if commit == &unsigned && problems.len() == 1),
+        "{error}"
+    );
+    let text = error.to_string();
+    assert!(
+        text.contains(&format!("settings commit {unsigned} is not signed")),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("The base stays at {signed}")),
+        "{text}"
+    );
+    assert!(
+        text.ends_with("confirm the new base with `malefica trust --base` in a terminal"),
+        "{text}"
+    );
+    assert_eq!(
+        store.read().unwrap().base,
+        Some(BaseChoice::Ref {
+            name: MAIN.to_string(),
+            accepted: signed
+        })
+    );
+}

@@ -19,6 +19,7 @@ use thiserror::Error;
 use crate::base_config::Base;
 use crate::record_entry::ObjectId;
 use crate::repository_state::{BaseChoice, REMOTE_REF_PREFIX, RepositoryStore, StateError};
+use crate::settings_history::{HistoryError, unsigned_settings_commits};
 
 /// The base to read settings from, resolved to a commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +82,19 @@ pub enum BaseError {
     )]
     AcceptedMissing { name: String, accepted: ObjectId },
     #[error(
+        "the base `{}` moved from {accepted} to {commit}, and its settings history does not hold: {}. The base stays at {accepted}, and nothing runs or is judged until this is settled: if a person made these settings changes, confirm the new base with `malefica trust --base` in a terminal",
+        short_name(name),
+        problems.join("; ")
+    )]
+    UnsignedSettings {
+        name: String,
+        accepted: ObjectId,
+        commit: ObjectId,
+        problems: Vec<String>,
+    },
+    #[error("{0}")]
+    History(#[from] HistoryError),
+    #[error(
         "`{name}` is not a remote-tracking ref; choose a ref under refs/remotes/, such as `origin/main`, because a branch the agent can commit or push to cannot be the base"
     )]
     NotRemote { name: String },
@@ -115,6 +129,16 @@ pub fn current_base(
     };
     let commit = check_forward(repo_root, &name, &accepted, &git)?;
     if commit != accepted {
+        // Signed settings protect the base locally too (ADR-0012, section 8).
+        let problems = unsigned_settings_commits(repo_root, &accepted, &commit, &git)?;
+        if !problems.is_empty() {
+            return Err(BaseError::UnsignedSettings {
+                name,
+                accepted,
+                commit,
+                problems,
+            });
+        }
         // Accept the new commit, unless another command changed the base meanwhile:
         // then check again from what it accepted.
         let changed = store.update(|state| match &state.base {
