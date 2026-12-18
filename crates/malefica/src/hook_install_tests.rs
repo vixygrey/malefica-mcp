@@ -146,44 +146,74 @@ fn another_hook_directory_or_hooks_in_gits_own_directory_are_managers() {
 #[test]
 fn the_lines_for_each_manager_name_every_missing_hook() {
     let husky = manager_lines(&Manager::Husky, &["commit-msg", "pre-push"]);
+    assert_eq!(husky.place, "in each file under `.husky/`, add its line");
     assert_eq!(
-        husky,
+        husky.lines,
         [
-            "in `.husky/commit-msg`: malefica hook commit-msg \"$1\"",
-            "in `.husky/pre-push`: malefica hook pre-push \"$@\"",
+            ".husky/commit-msg: malefica hook commit-msg \"$1\"",
+            ".husky/pre-push: malefica hook pre-push \"$@\"",
         ]
     );
+    assert!(husky.notes.is_empty());
     let dir = PathBuf::from("/repo/tools/hooks");
     let plain = manager_lines(&Manager::HooksPath { dir }, &["post-commit", "pre-push"]);
     assert_eq!(
-        plain[0],
-        "in /repo/tools/hooks/post-commit: malefica hook post-commit || exit $?"
+        plain.place,
+        "in each hook script in /repo/tools/hooks, add its line"
     );
-    assert!(plain[2].contains("reads the refs git is pushing from standard input"));
+    assert_eq!(
+        plain.lines[0],
+        "post-commit: malefica hook post-commit || exit $?"
+    );
+    assert!(plain.notes[0].contains("reads the refs git is pushing from standard input"));
+    let quiet = manager_lines(
+        &Manager::GitHooks {
+            dir: PathBuf::from("/g"),
+            hooks: vec!["pre-commit".to_string()],
+        },
+        &["pre-commit"],
+    );
+    assert!(quiet.notes.is_empty());
     let lefthook = manager_lines(
         &Manager::Lefthook {
             file: "lefthook.yml",
         },
         &HOOKS,
-    )
-    .join("\n");
+    );
+    assert_eq!(lefthook.place, "in `lefthook.yml`, add");
+    let yaml = lefthook.lines.join("\n");
     for line in [
         "run: malefica hook pre-commit",
         "run: malefica hook commit-msg {1}",
         "run: malefica hook post-commit",
         "run: malefica hook pre-push {1} {2}\n      use_stdin: true",
     ] {
-        assert!(lefthook.contains(line), "{line}: {lefthook}");
+        assert!(yaml.contains(line), "{line}: {yaml}");
     }
-    let pre_commit = manager_lines(&Manager::PreCommit, &HOOKS).join("\n");
+    assert_eq!(
+        lefthook.notes,
+        ["Then run `lefthook install`, so lefthook installs these hooks."]
+    );
+    let pre_commit = manager_lines(&Manager::PreCommit, &HOOKS);
+    assert_eq!(
+        pre_commit.place,
+        "in `.pre-commit-config.yaml`, add under `repos:`"
+    );
+    let yaml = pre_commit.lines.join("\n");
     for line in [
         "      - id: malefica-pre-commit\n        name: malefica pre-commit\n        entry: malefica hook pre-commit\n        language: system\n        pass_filenames: false\n        always_run: true\n        stages: [pre-commit]",
         "      - id: malefica-commit-msg\n        name: malefica commit-msg\n        entry: malefica hook commit-msg\n        language: system\n        stages: [commit-msg]",
-        "entry: sh -c 'exec malefica hook pre-push --to \"$PRE_COMMIT_TO_REF\" --from \"$PRE_COMMIT_FROM_REF\"'",
-        "`pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type post-commit --hook-type pre-push`",
+        "entry: sh -c 'exec malefica hook pre-push --to \"${PRE_COMMIT_TO_REF:-$PRE_COMMIT_LOCAL_BRANCH}\" ${PRE_COMMIT_FROM_REF:+--from \"$PRE_COMMIT_FROM_REF\"}'",
     ] {
-        assert!(pre_commit.contains(line), "{line}: {pre_commit}");
+        assert!(yaml.contains(line), "{line}: {yaml}");
     }
+    assert_eq!(
+        pre_commit.notes[0],
+        "Then run `pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type post-commit --hook-type pre-push`, so the framework installs these stages."
+    );
+    assert!(pre_commit.notes[1].contains("push one branch at a time"));
+    let without_push = manager_lines(&Manager::PreCommit, &["pre-commit"]);
+    assert_eq!(without_push.notes.len(), 1);
     for manager in [
         Manager::Husky,
         Manager::PreCommit,

@@ -229,10 +229,13 @@ fn a_hook_manager_is_left_alone_and_told_what_to_add() {
     assert_eq!(init(&project, &mut script), Ok(false));
     let shown = &script.shown;
     assert!(
-        shown.contains("Hooks: this repository runs its hooks through the pre-commit framework (`.pre-commit-config.yaml`), so `malefica init` changes nothing there. Add these lines so Malefica's pre-commit, commit-msg, post-commit, pre-push hooks run:"),
+        shown.contains("Hooks: this repository runs its hooks through the pre-commit framework (`.pre-commit-config.yaml`), so `malefica init` changes nothing there. Add these lines so Malefica's pre-commit, commit-msg, post-commit, pre-push hooks run.\nIn `.pre-commit-config.yaml`, add under `repos:`:\n      - repo: local\n"),
         "{shown}"
     );
-    assert!(shown.contains("  in `.pre-commit-config.yaml`, under `repos:`:"));
+    assert!(
+        shown.contains("\nThen run `pre-commit install --hook-type pre-commit"),
+        "{shown}"
+    );
     let hooks_path = hermetic_git()
         .args(["config", "--get", "core.hooksPath"])
         .current_dir(project.root())
@@ -484,16 +487,12 @@ fn hooks_that_already_run_through_a_manager_need_nothing_and_several_managers_ea
     write(both.root(), ".husky/pre-commit", "npm test\n");
     let mut script = Script::not_interactive();
     init(&both, &mut script).unwrap();
-    assert!(
-        script.shown.contains("For husky (`.husky/`):"),
-        "{}",
-        script.shown
-    );
-    assert!(
-        script
-            .shown
-            .contains("For the pre-commit framework (`.pre-commit-config.yaml`):")
-    );
+    for line in [
+        "For husky (`.husky/`), in each file under `.husky/`, add its line:",
+        "For the pre-commit framework (`.pre-commit-config.yaml`), in `.pre-commit-config.yaml`, add under `repos:`:",
+    ] {
+        assert!(script.shown.contains(line), "{line}: {}", script.shown);
+    }
 }
 
 #[test]
