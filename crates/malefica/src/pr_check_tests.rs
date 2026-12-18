@@ -678,6 +678,101 @@ fn a_base_without_settings_is_an_adoption() {
     );
 }
 
+/// Appends a `detected` entry for `verify` and `template`, as `init` would.
+fn record_detected(pr: &Pr, verify: &[(&str, &str)], template: Option<&str>) {
+    let context = Context {
+        config: None,
+        commands: None,
+        base: None,
+        session: None,
+        client: None,
+    };
+    let body = Body::Detected {
+        verify: verify
+            .iter()
+            .map(|(name, run)| crate::record_entry::DetectedCommand {
+                name: (*name).to_string(),
+                command: Sha256Digest::of(run.as_bytes()),
+            })
+            .collect(),
+        test: template.map(|template| Sha256Digest::of(template.as_bytes())),
+    };
+    pr.project.record().append(&context, &body).unwrap();
+}
+
+fn adoption(pr: &Pr) -> Adoption {
+    match check(pr.root(), &pr.base, "HEAD", hermetic_git).unwrap() {
+        Verdict::Adoption(adoption) => *adoption,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn an_adoption_compares_its_commands_with_the_newest_detected_entry() {
+    let pr = Pr::with(&[]);
+    record_detected(&pr, &[("test", "make test")], Some("make {name}"));
+    record_detected(&pr, &[("test", "true")], Some("true {name}"));
+    write(pr.root(), ".malefica/config/gates.toml", GATES);
+    pr.commit("chore: adopt");
+    let adoption = adoption(&pr);
+    assert!(
+        adoption.slices.problems.is_empty(),
+        "{:?}",
+        adoption.slices.problems
+    );
+    let detected = adoption.slices.detected.as_ref().unwrap();
+    assert_eq!(detected.len(), 1);
+    assert_eq!(detected[0].seq, 2);
+    assert_eq!(detected[0].verify[0].name, "test");
+    let report = adoption.report().unwrap();
+    assert!(
+        report.contains("Every command matches what `malefica init` detected (record "),
+        "{report}"
+    );
+    assert!(!report.contains("Evidence slice problems"), "{report}");
+}
+
+#[test]
+fn an_adoption_warns_about_commands_that_differ_from_what_init_detected() {
+    let pr = Pr::with(&[]);
+    record_detected(
+        &pr,
+        &[("test", "cargo test --locked"), ("lint", "cargo clippy")],
+        Some("cargo test {name}"),
+    );
+    write(pr.root(), ".malefica/config/gates.toml", GATES);
+    pr.commit("chore: adopt");
+    let report = adoption(&pr).report().unwrap();
+    for line in [
+        "Warning: these differ from what `malefica init` detected (record ",
+        "- verify `test` changed after `malefica init` detected it",
+        "- verify `lint`, which `malefica init` detected, was dropped",
+        "- the test template changed after `malefica init` detected it",
+    ] {
+        assert!(report.contains(line), "{line}: {report}");
+    }
+}
+
+#[test]
+fn an_adoption_without_a_detected_entry_or_with_bad_slices_says_so() {
+    let pr = Pr::with(&[]);
+    write(pr.root(), ".malefica/config/gates.toml", GATES);
+    write(pr.root(), &format!("{EVIDENCE_DIR}/notes.txt"), "hello\n");
+    pr.commit_bare("chore: adopt");
+    let adoption = adoption(&pr);
+    assert_eq!(adoption.slices.detected.as_deref(), Some(&[][..]));
+    let report = adoption.report().unwrap();
+    assert!(
+        report.contains("No evidence slice in this pull request discloses a `detected` entry"),
+        "{report}"
+    );
+    assert!(report.contains("## Evidence slice problems"), "{report}");
+    assert!(
+        report.contains("`.malefica/evidence/notes.txt` is not an evidence slice"),
+        "{report}"
+    );
+}
+
 #[test]
 fn unknown_commits_and_option_like_names_are_refused() {
     let pr = Pr::new();

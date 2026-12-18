@@ -382,6 +382,13 @@ fn every_kind_is_shown_with_the_fields_of_its_kind() {
 }
 
 #[test]
+fn every_entry_kind_the_record_holds_can_be_shown() {
+    for kind in malefica::record_view::KINDS {
+        assert_eq!(kind_of(kind).map(EntryKind::as_str), Some(*kind), "{kind}");
+    }
+}
+
+#[test]
 fn status_reports_the_base_trust_cycles_and_session() {
     let project = TestPlace::untrusted();
     let untrusted = status(&project.place, &caller());

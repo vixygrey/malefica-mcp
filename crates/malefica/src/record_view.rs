@@ -24,6 +24,7 @@ pub const KINDS: &[&str] = &[
     "task",
     "bug",
     "trusted",
+    "detected",
 ];
 
 /// What to read.

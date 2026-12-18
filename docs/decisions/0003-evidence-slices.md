@@ -8,6 +8,7 @@ It is also partly superseded by [ADR-0011](0011-file-classes.md): the pull reque
 So does [ADR-0013](0013-jujutsu-repositories.md): the hooks gain `hook pre-push`, `evidence commit` adds slices under jj, and slice paths under `.jj/` are rejected.
 [ADR-0020](0020-git-only.md) partly supersedes it too: `evidence commit` commits with git, and `init` prints no guidance for jj repositories.
 [ADR-0022](0022-post-commit-keeps-slices.md) partly supersedes it too: the hooks gain `hook post-commit`, which keeps a partial commit's slices in the index.
+[ADR-0023](0023-detected-entry.md) partly supersedes "Adoption": `init` records what it detected in a `detected` entry, not the `opened` entry, and writes the first slice itself.
 [ADR-0015](0015-malefica-directory-protected.md) partly supersedes rule 4: the edit check protects all of `.malefica/`, not only `config/` and `evidence/`.
 [ADR-0017](0017-slices-disclose-committed-paths.md) partly supersedes "What a slice shows": an entry is disclosed when it bears on a path the slice's commit or the base publishes, not only a file in the commit, and every value that holds a path follows the same rule.
 [ADR-0018](0018-judge-what-the-pull-request-changed.md) partly supersedes "The pull request check": it judges the files the pull request changed, those that differ at the head from both the base tip and the merge base.

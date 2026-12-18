@@ -1,12 +1,13 @@
 //! The adoption report: what a pull request that adopts Malefica decides, for a
-//! reviewer to check before it takes effect (ADR-0003, ADR-0007, ADR-0009, decided on
-//! #108).
+//! reviewer to check before it takes effect (ADR-0003, ADR-0007, ADR-0009, ADR-0023,
+//! decided on #108).
 //!
 //! A base with no `.malefica/config/` has no rules to judge by, so nothing is judged
-//! and no result is produced. The report lists every command in full, warns about
-//! commands that cannot fail, lists every setting that differs from its default and
-//! every path the classes move out of implementation compared with Malefica's
-//! defaults, and lists the CODEOWNERS rules the pull request adds.
+//! and no result is produced. The report lists every command in full, warns where they
+//! differ from what `malefica init` detected and about commands that cannot fail, lists
+//! every setting that differs from its default and every path the classes move out of
+//! implementation compared with Malefica's defaults, lists the CODEOWNERS rules the
+//! pull request adds, and names any problem in the pull request's evidence slices.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -17,7 +18,8 @@ use crate::gate_environment::GateEnvironment;
 use crate::gates_config::{
     DEFAULT_MAX_WAIT, DEFAULT_TEST_TIMEOUT, DEFAULT_VERIFY_TIMEOUT, GatesConfig,
 };
-use crate::record_entry::ObjectId;
+use crate::record_entry::{ChainId, DetectedCommand, ObjectId};
+use crate::record_hash::Sha256Digest;
 use crate::rules_config::{Refusals, RulesConfig, Share, Time};
 
 /// Where GitHub looks for CODEOWNERS, in the order it looks.
@@ -49,6 +51,28 @@ pub struct Decisions {
     pub moved: Vec<(String, FileClass)>,
 }
 
+/// What `malefica init` detected, as one chain's newest disclosed `detected` entry
+/// records it (ADR-0023).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detection {
+    pub chain: ChainId,
+    pub seq: u64,
+    /// Each verify command it detected, in the order it wrote them.
+    pub verify: Vec<DetectedCommand>,
+    /// The digest of the test template it detected, or `None` when it detected nothing.
+    pub test: Option<Sha256Digest>,
+}
+
+/// What the pull request's evidence slices hold for the report.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdoptionSlices {
+    /// Every problem found in the slices.
+    pub problems: Vec<String>,
+    /// Each chain's newest disclosed `detected` entry, or `None` when the slices could
+    /// not be merged, so nothing could be read from them.
+    pub detected: Option<Vec<Detection>>,
+}
+
 /// The adoption report.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Adoption {
@@ -58,6 +82,8 @@ pub struct Adoption {
     pub decisions: Result<Decisions, String>,
     /// The CODEOWNERS file GitHub would read at the head, and the rules it adds.
     pub codeowners: Option<(String, Vec<String>)>,
+    /// What the pull request's evidence slices hold.
+    pub slices: AdoptionSlices,
 }
 
 impl Adoption {
@@ -87,6 +113,7 @@ impl Adoption {
                     out,
                     "## The settings cannot be used\n\n{reason}\n\nAfter this merges, every gate and check would refuse to run until the settings are fixed, so fix them in this pull request."
                 )?;
+                self.slice_problems(&mut out)?;
                 return Ok(out);
             }
         };
@@ -109,10 +136,7 @@ impl Adoption {
             duration(decisions.test_timeout),
             decisions.template
         )?;
-        writeln!(
-            out,
-            "\nThis report cannot yet compare these with the commands `malefica init` detects; #12 adds that."
-        )?;
+        self.comparison(&mut out, decisions)?;
         if !decisions.cannot_fail.is_empty() {
             writeln!(out, "\n## Commands that cannot fail\n")?;
             let lines: Vec<String> = decisions
@@ -156,8 +180,102 @@ impl Adoption {
             let lines: Vec<String> = added.iter().map(|rule| format!("`{rule}`")).collect();
             list(&mut out, &lines)?;
         }
+        self.slice_problems(&mut out)?;
         Ok(out)
     }
+
+    /// The commands compared with what `malefica init` detected (ADR-0023).
+    fn comparison(&self, out: &mut String, decisions: &Decisions) -> std::fmt::Result {
+        writeln!(out, "\n## Compared with what `malefica init` detected\n")?;
+        let Some(detected) = &self.slices.detected else {
+            return writeln!(
+                out,
+                "The evidence slices could not be read, so these commands could not be compared with what `malefica init` detected; see the slice problems below."
+            );
+        };
+        if detected.is_empty() {
+            return writeln!(
+                out,
+                "No evidence slice in this pull request discloses a `detected` entry, so these commands could not be compared with what `malefica init` detected. That happens when the settings were written by hand or `init`'s slice was not committed, so check every command above yourself."
+            );
+        }
+        for detection in detected {
+            let differences = compare(decisions, detection);
+            let source = format!("record {}, entry {}", detection.chain, detection.seq);
+            if differences.is_empty() {
+                writeln!(
+                    out,
+                    "Every command matches what `malefica init` detected ({source})."
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "Warning: these differ from what `malefica init` detected ({source}), so check that each change is intended:\n"
+                )?;
+                list(out, &differences)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The problems found in the pull request's evidence slices, when there are any.
+    fn slice_problems(&self, out: &mut String) -> std::fmt::Result {
+        if self.slices.problems.is_empty() {
+            return Ok(());
+        }
+        writeln!(
+            out,
+            "\n## Evidence slice problems\n\nSlices never change once merged, so fix these in this pull request.\n"
+        )?;
+        list(out, &self.slices.problems)
+    }
+}
+
+/// How the commands `decisions` holds differ from what `detection` records, one line
+/// for each verify command that changed, was added by hand, or was dropped, and one
+/// for a test template that differs. Empty when everything matches.
+pub fn compare(decisions: &Decisions, detection: &Detection) -> Vec<String> {
+    let digest = |command: &str| Sha256Digest::of(command.as_bytes());
+    let mut lines = Vec::new();
+    for command in &decisions.verify {
+        match detection
+            .verify
+            .iter()
+            .find(|detected| detected.name == command.name)
+        {
+            Some(detected) if detected.command == digest(&command.run) => {}
+            Some(_) => lines.push(format!(
+                "verify `{}` changed after `malefica init` detected it",
+                command.name
+            )),
+            None => lines.push(format!(
+                "verify `{}` was added by hand; `malefica init` did not detect it",
+                command.name
+            )),
+        }
+    }
+    for detected in &detection.verify {
+        if !decisions
+            .verify
+            .iter()
+            .any(|command| command.name == detected.name)
+        {
+            lines.push(format!(
+                "verify `{}`, which `malefica init` detected, was dropped",
+                detected.name
+            ));
+        }
+    }
+    match &detection.test {
+        Some(test) if *test == digest(&decisions.template) => {}
+        Some(_) => {
+            lines.push("the test template changed after `malefica init` detected it".to_string());
+        }
+        None => lines.push(
+            "the test template was written by hand; `malefica init` detected none".to_string(),
+        ),
+    }
+    lines
 }
 
 fn list(out: &mut String, lines: &[String]) -> std::fmt::Result {

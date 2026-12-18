@@ -215,6 +215,50 @@ fn a_trust_grant_is_always_disclosed() {
 }
 
 #[test]
+fn a_detected_entry_is_always_disclosed_and_reads_back() {
+    let (_project, entries) = record_of(&[Body::Detected {
+        verify: vec![DetectedCommand {
+            name: "rust-test".to_string(),
+            command: Sha256Digest::parse(&"8".repeat(64)).unwrap(),
+        }],
+        test: Some(Sha256Digest::parse(&"7".repeat(64)).unwrap()),
+    }]);
+    let slice = only(slices_of(
+        &entries,
+        0,
+        &published(&[]),
+        &Evidence::default(),
+    ));
+    assert!(slice.entries().iter().all(|entry| !is_stub(entry)));
+    let read = parse(&slice.file_name(), &slice.to_bytes().unwrap()).unwrap();
+    assert_eq!(
+        read.entries()[1].value("verify.0"),
+        entries[1].0.value("verify.0")
+    );
+}
+
+#[test]
+fn a_detected_entry_must_hold_digests_in_their_shape() {
+    let slice = sample();
+    let detected = serde_json::json!({
+        "v": 1, "kind": "detected", "date": "2026-12-18", "time": "10:00:00Z",
+        "config": null, "commands": null, "base": null, "session": null, "client": null,
+        "test": null,
+    });
+    let refuse =
+        |fields: Value| refusal(&slice, &with_line(&slice, 1, &entry_line(0, None, fields)));
+    let mut text = detected.clone();
+    text["verify.0"] = serde_json::json!({"name": "rust-test", "command": "cargo test"});
+    assert!(refuse(text).contains("`verify.0` is not in its shape"));
+    let mut template = detected.clone();
+    template["test"] = Value::from("cargo test {name}");
+    assert!(refuse(template).contains("`test` is not in its shape"));
+    let mut missing = detected;
+    missing.as_object_mut().unwrap().remove("test");
+    assert!(refuse(missing).contains("lacks the field `test`"));
+}
+
+#[test]
 fn within_a_disclosed_entry_every_unpublished_path_is_hidden() {
     let (_project, entries) = record_of(&[red("invoice", &["scratch/b.rs", "src/a.rs"])]);
     let slice = only(slices_of(

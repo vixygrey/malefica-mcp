@@ -1,7 +1,7 @@
 //! The evidence record's entry kinds and the fields every entry carries.
 //!
-//! ADR-0002 lists the kinds in phase 1, ADR-0004 adds `trusted`, and ADR-0012 adds
-//! `base`. Each entry is turned into named fields for [`crate::record_hash`]: every
+//! ADR-0002 lists the kinds in phase 1, ADR-0004 adds `trusted`, ADR-0012 adds
+//! `base`, and ADR-0023 adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
 //! entry has the shared fields below, and each kind adds its own. A list becomes one
 //! field per item, named by position (`files.0`, `files.1`), so a slice can hide one
 //! item without hiding the rest (ADR-0003). `docs/record-format.md` lists every field.
@@ -358,6 +358,17 @@ pub enum TrustSource {
     Trust,
 }
 
+/// One verify command `malefica init` detected (ADR-0023). The command itself is never
+/// recorded, only its digest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DetectedCommand {
+    /// The name `init` gave it in `gates.toml`.
+    pub name: String,
+    /// The SHA-256 of the command.
+    pub command: Sha256Digest,
+}
+
 /// What an entry records, by kind.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -452,6 +463,15 @@ pub enum Body {
         /// How trust was given.
         source: TrustSource,
     },
+    /// `malefica init` detected the project's commands (ADR-0023).
+    Detected {
+        /// Each verify command it detected, in the order it wrote them.
+        #[serde(default)]
+        verify: Vec<DetectedCommand>,
+        /// The SHA-256 of the test template it detected, or `None` when it detected
+        /// nothing.
+        test: Option<Sha256Digest>,
+    },
 }
 
 impl Body {
@@ -465,6 +485,7 @@ impl Body {
             Self::Task { .. } => "task",
             Self::Bug { .. } => "bug",
             Self::Trusted { .. } => "trusted",
+            Self::Detected { .. } => "detected",
         }
     }
 }

@@ -48,7 +48,7 @@ An entry is disclosed when:
 - it is a `tdd_step` or `verify_gate` entry whose tested content, at start or end, includes a published path, or whose `head` is the commit the slice is committed on top of or an ancestor of it, so its view of every unchanged file is published ([ADR-0019](decisions/0019-disclose-runs-on-published-history.md));
 - it is a `refused` entry with a published path among its `paths`;
 - it is a `task` entry with the key of a disclosed `tdd_step` entry, or a `bug` entry whose `red` is a disclosed `tdd_step` entry;
-- it is an `opened` or `trusted` entry, which is always disclosed.
+- it is an `opened`, `trusted`, or `detected` entry, which is always disclosed ([ADR-0023](decisions/0023-detected-entry.md)).
 
 Every other entry is a stub.
 

@@ -122,6 +122,8 @@ pub enum EntryKind {
     Bug,
     /// A person trusted a set of commands.
     Trusted,
+    /// `malefica init` detected the project's commands.
+    Detected,
 }
 
 impl EntryKind {
@@ -135,6 +137,7 @@ impl EntryKind {
             Self::Task => "task",
             Self::Bug => "bug",
             Self::Trusted => "trusted",
+            Self::Detected => "detected",
         }
     }
 }

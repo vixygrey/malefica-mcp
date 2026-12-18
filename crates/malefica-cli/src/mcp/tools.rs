@@ -358,6 +358,7 @@ fn kind_of(name: &str) -> Option<EntryKind> {
         EntryKind::Task,
         EntryKind::Bug,
         EntryKind::Trusted,
+        EntryKind::Detected,
     ]
     .into_iter()
     .find(|kind| kind.as_str() == name)
