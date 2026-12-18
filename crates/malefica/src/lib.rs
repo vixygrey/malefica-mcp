@@ -65,3 +65,5 @@ mod test_git;
 mod test_project;
 #[cfg(test)]
 mod test_tamper;
+#[cfg(test)]
+mod test_terminal;
