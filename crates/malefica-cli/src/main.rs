@@ -1,7 +1,7 @@
 //! The `malefica` executable.
 
 mod mcp;
-use std::io::{self, BufRead, IsTerminal, Write};
+use std::io::{self, BufRead, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
@@ -11,8 +11,10 @@ use malefica::ci_install;
 use malefica::ci_verify;
 use malefica::commit_hooks;
 use malefica::config::repo_root;
+use malefica::evidence_commit;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::pr_check::{Verdict, check};
+use malefica::push_check;
 use malefica::record_store::{Head, RECORD_PATH, Record};
 use malefica::record_verify::{anchor, verify};
 use malefica::repository_state::RepositoryStore;
@@ -74,6 +76,12 @@ enum Commands {
         #[command(subcommand)]
         command: HookCommand,
     },
+    /// Commit this worktree's evidence: after a rebase, or after committing first and
+    /// verifying after.
+    Evidence {
+        #[command(subcommand)]
+        command: EvidenceCommand,
+    },
     /// Commands the pull request workflows run in CI.
     Ci {
         #[command(subcommand)]
@@ -104,6 +112,36 @@ enum HookCommand {
     /// dropped them. git ignores this hook's exit code, so a failure says what to run.
     #[command(name = "post-commit")]
     PostCommit,
+    /// Judge the commits being pushed by the pull request check's rules, from the refs
+    /// git writes to standard input. Exits 0 to let the push go ahead, 1 when it is
+    /// refused, and 2 when it cannot judge.
+    #[command(name = "pre-push")]
+    PrePush {
+        /// The remote's name, which git passes and the check does not need.
+        remote: Option<String>,
+        /// The remote's URL, which git passes and the check does not need.
+        url: Option<String>,
+        /// Judge this commit instead of reading standard input, as the pre-commit
+        /// framework's `pre-push` stage needs (`$PRE_COMMIT_TO_REF`).
+        #[arg(long, value_name = "COMMIT")]
+        to: Option<String>,
+        /// With `--to`, the commit the remote has (`$PRE_COMMIT_FROM_REF`), for a
+        /// repository with no base chosen.
+        #[arg(long, value_name = "COMMIT", requires = "to")]
+        from: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum EvidenceCommand {
+    /// Slice every record entry no committed slice holds yet, and commit only
+    /// .malefica/evidence/, with the trailer when the base asks for one. Other staged
+    /// changes stay staged and out of the commit.
+    Commit {
+        /// The commit message, instead of "chore: add Malefica evidence slices".
+        #[arg(long, short = 'm', value_name = "TEXT")]
+        message: Option<String>,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -205,6 +243,11 @@ fn main() -> ExitCode {
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::Hook { command } => {
             Worktree::find().and_then(|worktree| run_hook(&worktree, &command))
+        }
+        Commands::Evidence {
+            command: EvidenceCommand::Commit { message },
+        } => {
+            Worktree::find().and_then(|worktree| run_evidence_commit(&worktree, message.as_deref()))
         }
         Commands::Ci {
             command: CiCommand::Install { codeowners },
@@ -354,6 +397,43 @@ fn run_hook(worktree: &Worktree, command: &HookCommand) -> Result<u8, String> {
                 }
             }
         }
+        HookCommand::PrePush { to, from, .. } => {
+            let pushes = match to {
+                Some(to) => vec![push_check::Push {
+                    local_ref: "refs/heads/HEAD".to_string(),
+                    local: commit_id(&worktree.root, to)?,
+                    remote_ref: "the pushed branch".to_string(),
+                    remote: match from {
+                        Some(from) => commit_id(&worktree.root, from)?,
+                        None => "0".repeat(40),
+                    },
+                }],
+                None => {
+                    let mut input = String::new();
+                    io::stdin().read_to_string(&mut input).map_err(|error| {
+                        format!("cannot read the refs git is pushing from standard input: {error}; run the hook only from git")
+                    })?;
+                    push_check::parse_pushes(&input).map_err(|error| error.to_string())?
+                }
+            };
+            match push_check::check_pushes(&worktree.root, store.as_ref(), &pushes, git)
+                .map_err(|error| error.to_string())?
+            {
+                push_check::PushVerdict::Allowed { notes } => {
+                    for note in notes {
+                        eprintln!("malefica: {note}");
+                    }
+                    Ok(0)
+                }
+                push_check::PushVerdict::Refused { reports } => {
+                    for report in reports {
+                        eprintln!("{report}");
+                    }
+                    eprintln!("malefica: {}", push_check::NEXT_STEP);
+                    Ok(REFUSED)
+                }
+            }
+        }
         HookCommand::PostCommit => match commit_hooks::post_commit(&repo) {
             Ok(restored) => {
                 for path in restored {
@@ -375,6 +455,56 @@ fn run_hook(worktree: &Worktree, command: &HookCommand) -> Result<u8, String> {
             }
         }
     }
+}
+
+/// The full commit ID `spec` names, for `hook pre-push --to` and `--from`.
+fn commit_id(root: &Path, spec: &str) -> Result<String, String> {
+    let unknown =
+        || format!("`{spec}` is not a commit in this repository; pass the commit being pushed");
+    if spec.is_empty() || spec.starts_with('-') {
+        return Err(unknown());
+    }
+    let output = git()
+        .args([
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("{spec}^{{commit}}"),
+        ])
+        .current_dir(root)
+        .output()
+        .map_err(|error| {
+            format!("cannot run git: {error}; check that git is installed and on PATH")
+        })?;
+    if !output.status.success() {
+        return Err(unknown());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn run_evidence_commit(worktree: &Worktree, message: Option<&str>) -> Result<u8, String> {
+    let store = commit_hooks::open_store(&worktree.root, &worktree.state, git)
+        .map_err(|error| error.to_string())?;
+    let record = worktree.record();
+    let repo = commit_hooks::Repository {
+        root: &worktree.root,
+        fs: &worktree.fs,
+        store: store.as_ref(),
+        record: &record,
+        git,
+    };
+    match evidence_commit::evidence_commit(&repo, message).map_err(|error| error.to_string())? {
+        evidence_commit::EvidenceCommit::Committed { commit, slices } => {
+            for path in slices {
+                println!("Sliced {path}.");
+            }
+            println!("Committed the evidence as {commit}.");
+        }
+        evidence_commit::EvidenceCommit::Nothing { reason } => {
+            println!("Nothing to commit: {reason}.");
+        }
+    }
+    Ok(0)
 }
 
 fn run_ci_install(codeowners: Option<&[String]>) -> Result<u8, String> {

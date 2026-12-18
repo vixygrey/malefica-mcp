@@ -1,6 +1,7 @@
-//! The commit hooks as git runs them: real `git commit`, with `pre-commit`,
-//! `commit-msg`, and `post-commit` scripts in `.git/hooks` that call the real
-//! executable, and then `malefica check-pr` judging the commits they made.
+//! The hooks as git runs them: real `git commit` and `git push`, with `pre-commit`,
+//! `commit-msg`, `post-commit`, and `pre-push` scripts in `.git/hooks` that call the
+//! real executable, `malefica evidence commit`, and then `malefica check-pr` judging the
+//! commits they made.
 
 // Test code, where AGENTS.md allows `unwrap()`. Clippy reads `allow-unwrap-in-tests`
 // only inside `cfg(test)`, and an integration test's helpers are outside `#[test]`.
@@ -73,6 +74,7 @@ impl Project {
             ("pre-commit", "pre-commit"),
             ("commit-msg", "commit-msg \"$1\""),
             ("post-commit", "post-commit"),
+            ("pre-push", "pre-push \"$@\""),
         ] {
             let path = project.root().join(".git/hooks").join(hook);
             fs::write(&path, format!("#!/bin/sh\nexec '{bin}' hook {args}\n")).unwrap();
@@ -154,6 +156,35 @@ impl Project {
         };
         let lookup = |name: &str| (name == "PATH").then(|| OsString::from("/usr/bin:/bin"));
         assert!(verify(&worktree, &settings, lookup).unwrap().passed());
+    }
+
+    /// Adds a bare repository as `origin`, and pushes `main` to it.
+    fn with_remote(self) -> (Self, TempDir) {
+        let remote = TempDir::new().unwrap();
+        let ok = Command::new("git")
+            .args(["init", "-q", "--bare"])
+            .envs(self.env())
+            .current_dir(remote.path())
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok);
+        self.git(&["remote", "add", "origin", remote.path().to_str().unwrap()]);
+        self.git(&["push", "-q", "origin", "main"]);
+        (self, remote)
+    }
+
+    fn malefica(&self, args: &[&str]) -> Output {
+        Command::new(env!("CARGO_BIN_EXE_malefica"))
+            .args(args)
+            .envs(self.env())
+            .env("GIT_AUTHOR_NAME", "T")
+            .env("GIT_AUTHOR_EMAIL", "t@e.st")
+            .env("GIT_COMMITTER_NAME", "T")
+            .env("GIT_COMMITTER_EMAIL", "t@e.st")
+            .current_dir(self.root())
+            .output()
+            .unwrap()
     }
 
     fn check_pr(&self) -> Output {
@@ -259,4 +290,86 @@ fn a_commit_made_without_the_hooks_fails_the_pull_request_check() {
     let message = project.git(&["log", "-1", "--format=%B"]);
     assert!(!message.contains("Malefica-Record"), "{message}");
     assert_eq!(project.check_pr().status.code(), Some(1));
+}
+
+#[test]
+fn a_push_of_code_committed_without_the_hooks_is_refused_until_its_evidence_is_committed() {
+    let (project, _remote) = Project::new().with_remote();
+    project.write("src/a.rs", "fn a() { 4; }\n");
+    project.git(&["add", "src/a.rs"]);
+    project.git(&["commit", "-q", "--no-verify", "-m", "feat: change a"]);
+
+    let output = project.run_git(&["push", "-q", "origin", "main"]);
+    assert!(!output.status.success());
+    let text = stderr(&output);
+    assert!(
+        text.contains("# Malefica pull request check failed"),
+        "{text}"
+    );
+    assert!(text.contains("`src/a.rs`"), "{text}");
+    assert!(
+        text.contains(
+            "malefica: The push is refused, because the pull request check would fail it."
+        ),
+        "{text}"
+    );
+    assert_eq!(project.git(&["rev-parse", "origin/main"]), project.base);
+
+    // Verify after committing, then commit the evidence: the push goes through, and
+    // the pull request's code in one commit is observed by the slice at its tip.
+    project.verify();
+    let output = project.malefica(&["evidence", "commit"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("Committed the evidence as "), "{stdout}");
+    assert!(
+        project
+            .changed_in_head()
+            .iter()
+            .all(|path| path.starts_with(".malefica/evidence/")),
+        "{:?}",
+        project.changed_in_head()
+    );
+    let message = project.git(&["log", "-1", "--format=%B"]);
+    assert!(
+        message.starts_with("chore: add Malefica evidence slices"),
+        "{message}"
+    );
+    assert_eq!(message.matches("Malefica-Record: ").count(), 1, "{message}");
+    let output = project.run_git(&["push", "-q", "origin", "main"]);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(project.check_pr().status.code(), Some(0));
+
+    // Nothing new: no second evidence commit.
+    let output = project.malefica(&["evidence", "commit"]);
+    assert!(
+        String::from_utf8_lossy(&output.stdout).starts_with("Nothing to commit: "),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn the_push_check_judges_one_commit_for_the_pre_commit_framework() {
+    let (project, _remote) = Project::new().with_remote();
+    project.write("src/a.rs", "fn a() { 5; }\n");
+    project.git(&["add", "src/a.rs"]);
+    project.git(&["commit", "-q", "--no-verify", "-m", "feat: change a"]);
+    let refused = project.malefica(&["hook", "pre-push", "--to", "HEAD", "--from", "origin/main"]);
+    assert_eq!(refused.status.code(), Some(1), "{}", stderr(&refused));
+    // Without `--from` and no base chosen, there is nothing to judge against.
+    let noted = project.malefica(&["hook", "pre-push", "--to", "HEAD"]);
+    assert_eq!(noted.status.code(), Some(0));
+    assert!(
+        stderr(&noted).contains("is a new branch on the remote"),
+        "{}",
+        stderr(&noted)
+    );
+    let unknown = project.malefica(&["hook", "pre-push", "--to", "no-such-commit"]);
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(
+        stderr(&unknown).contains("`no-such-commit` is not a commit in this repository"),
+        "{}",
+        stderr(&unknown)
+    );
 }
