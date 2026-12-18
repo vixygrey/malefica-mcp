@@ -278,3 +278,42 @@ fn every_error_says_what_to_do() {
         assert!(error.to_string().contains("; "), "{error}");
     }
 }
+
+#[test]
+fn each_git_answer_tested_content_cannot_trust_is_an_error() {
+    use crate::test_git::faulty_git;
+
+    let repo = committed_repo(&[("src/a.rs", "fn a() {}\n")]);
+    write(repo.path(), "src/a.rs", "fn a() { 1; }\n");
+    let dir = TempDir::new().unwrap();
+    for (name, prefix, answer, expected) in [
+        (
+            "count",
+            "hash-object --stdin-paths",
+            "echo 0123456789abcdef0123456789abcdef01234567; echo 0123456789abcdef0123456789abcdef01234567",
+            "printed 2 IDs for 1 paths",
+        ),
+        (
+            "non-utf8",
+            "ls-files --others",
+            "printf 'src/\\377.rs\\0'",
+            "",
+        ),
+        (
+            "failing",
+            "diff --name-only",
+            "echo broken >&2; exit 128",
+            "broken",
+        ),
+    ] {
+        let script = faulty_git(dir.path(), name, prefix, answer);
+        let error = tested_content(repo.path(), script_git(&script)).unwrap_err();
+        match name {
+            "non-utf8" => assert!(matches!(error, ContentError::NonUtf8Path { .. }), "{error}"),
+            _ => {
+                assert!(matches!(error, ContentError::Git { .. }), "{name}: {error}");
+                assert!(error.to_string().contains(expected), "{name}: {error}");
+            }
+        }
+    }
+}

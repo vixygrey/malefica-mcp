@@ -1117,3 +1117,64 @@ fn a_run_before_the_first_commit_has_no_head_to_fall_back_on() {
     hidden.hide("head").unwrap();
     assert!(!observation(&chain, &hidden, &commands).unwrap().complete);
 }
+
+#[test]
+fn each_git_answer_the_check_cannot_read_is_an_error() {
+    let pr = Pr::new();
+    write(pr.root(), "src/lib.rs", "fn a() { 1; }\n");
+    git(pr.root(), &["commit", "-q", "-am", "feat: a"]);
+    let dir = tempfile::tempdir().unwrap();
+    for (name, prefix, answer, expected) in [
+        (
+            "merge-base",
+            "merge-base",
+            "echo broken >&2; exit 2",
+            "`git merge-base` failed: broken",
+        ),
+        (
+            "ls-tree",
+            "ls-tree -r -z -l --full-tree",
+            "printf 'garbage\\0'",
+            "it printed something that is not a tree entry",
+        ),
+        (
+            "rev-list",
+            "rev-list",
+            "echo not-a-commit",
+            "it printed something that is not a commit ID",
+        ),
+        (
+            "diff-tree",
+            "diff-tree",
+            "printf 'garbage\\0'",
+            "it printed something that is not a raw diff",
+        ),
+    ] {
+        let script = crate::test_git::faulty_git(dir.path(), name, prefix, answer);
+        let error = check(
+            pr.root(),
+            &pr.base,
+            "HEAD",
+            crate::test_git::script_git(&script),
+        )
+        .unwrap_err();
+        assert!(matches!(error, CheckError::Git { .. }), "{name}: {error}");
+        assert!(error.to_string().contains(expected), "{name}: {error}");
+        assert!(
+            error
+                .to_string()
+                .ends_with("check that the clone holds both commits and git works"),
+            "{name}: {error}"
+        );
+    }
+}
+
+#[test]
+fn git_that_cannot_start_is_an_error() {
+    let pr = Pr::new();
+    let error = check(pr.root(), &pr.base, "HEAD", || {
+        std::process::Command::new("/nonexistent/git")
+    })
+    .unwrap_err();
+    assert!(matches!(error, CheckError::Git { .. }), "{error}");
+}

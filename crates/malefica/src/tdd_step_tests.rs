@@ -508,3 +508,48 @@ fn two_servers_run_cycles_for_different_keys_in_one_worktree() {
         );
     }
 }
+
+/// A step result as `run_step` would build it, for the summary's wording alone.
+fn stepped(step: TddStep, status: GateStatus, exit_code: Option<i32>) -> Stepped {
+    Stepped {
+        link: crate::record_hash::Link {
+            seq: 7,
+            hash: crate::record_hash::Sha256Digest::parse(&"e".repeat(64)).unwrap(),
+        },
+        step,
+        receipt: GateReceipt {
+            name: "test".to_string(),
+            status,
+            expectation: GateExpectation::Zero,
+            exit_code,
+            duration_ms: 1,
+            waited_ms: 0,
+            command: crate::record_hash::Sha256Digest::parse(&"e".repeat(64)).unwrap(),
+        },
+        diagnostic: None,
+        changed: Vec::new(),
+        test_file: None,
+        overlapping: Vec::new(),
+        pending: Pending::None,
+    }
+}
+
+#[test]
+fn a_summary_says_how_the_test_ended_and_what_waits() {
+    let timed_out = stepped(TddStep::Green, GateStatus::Timeout, None).summary();
+    assert_eq!(
+        timed_out[0],
+        "green failed: entry 7, the test timed out and was stopped, and this step needs the test to pass; the cycle is unchanged"
+    );
+    let killed = stepped(TddStep::Refactor, GateStatus::Failure, None).summary();
+    assert!(
+        killed[0].contains("the test was ended by a signal"),
+        "{killed:?}"
+    );
+    let mut pending = stepped(TddStep::Red, GateStatus::Failure, Some(1));
+    pending.pending = Pending::Differs;
+    assert_eq!(
+        pending.summary().last().unwrap(),
+        "HEAD has settings changes that are not applied until they are merged into the base and fetched"
+    );
+}

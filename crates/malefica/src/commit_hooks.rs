@@ -165,14 +165,28 @@ pub fn pre_commit<G: Fn() -> Command + Copy>(
     if settings.rules.evidence().share != Share::Commit {
         return Ok(PreCommit::Allowed { staged: Vec::new() });
     }
+    let staged = stage_slices(repo, &settings)?;
+    Ok(PreCommit::Allowed { staged })
+}
+
+/// Writes a slice of every entry no staged slice holds yet, under the base's
+/// disclosure rules, and stages it. Returns the paths staged, none when nothing is new.
+///
+/// # Errors
+///
+/// Returns [`HookError`] when the record or git fails, or a slice cannot be written.
+pub(crate) fn stage_slices<G: Fn() -> Command + Copy>(
+    repo: &Repository<'_, G>,
+    settings: &Settings,
+) -> Result<Vec<String>, HookError> {
     let entries = repo.record.read_entries()?;
     let Some(chain) = chain_of(&entries) else {
-        return Ok(PreCommit::Allowed { staged: Vec::new() });
+        return Ok(Vec::new());
     };
     let names = staged_slice_names(repo)?;
     let from = slice::next_from(&chain, names.iter().map(String::as_str));
     if entries.last().is_none_or(|(entry, _)| entry.seq() < from) {
-        return Ok(PreCommit::Allowed { staged: Vec::new() });
+        return Ok(Vec::new());
     }
     let tree = git_text(repo, &["write-tree"])?;
     let head = head_commit(repo.root, repo.git)?;
@@ -213,7 +227,7 @@ pub fn pre_commit<G: Fn() -> Command + Copy>(
         git_text(repo, &["add", "--", &relative])?;
         staged.push(relative);
     }
-    Ok(PreCommit::Allowed { staged })
+    Ok(staged)
 }
 
 /// Checks the message in `message` for a reference, then adds the trailer to it.
@@ -315,7 +329,7 @@ pub fn post_commit<G: Fn() -> Command + Copy>(
 }
 
 /// The settings at the base, or `None` before the base has any.
-fn settings<G: Fn() -> Command + Copy>(
+pub(crate) fn settings<G: Fn() -> Command + Copy>(
     repo: &Repository<'_, G>,
     store: &RepositoryStore<'_>,
 ) -> Result<Option<Settings>, HookError> {
@@ -337,7 +351,7 @@ fn chain_of(entries: &[(Entry, RecordEntry)]) -> Option<ChainId> {
 
 /// The head the trailer names: the last entry the staged slices of this record hold,
 /// or, when the base shares no slices, the record's last entry.
-fn trailer_head<G: Fn() -> Command + Copy>(
+pub(crate) fn trailer_head<G: Fn() -> Command + Copy>(
     repo: &Repository<'_, G>,
     entries: &[(Entry, RecordEntry)],
     share: Share,
@@ -436,14 +450,14 @@ fn stripped<G: Fn() -> Command + Copy>(
 
 /// The UTF-8 paths in a NUL-separated listing. A path that is not UTF-8 cannot be a
 /// slice Malefica wrote, so it is skipped.
-fn paths(listing: &[u8]) -> impl Iterator<Item = &str> {
+pub(crate) fn paths(listing: &[u8]) -> impl Iterator<Item = &str> {
     listing
         .split(|byte| *byte == 0)
         .filter(|name| !name.is_empty())
         .filter_map(|name| std::str::from_utf8(name).ok())
 }
 
-fn git_bytes<G: Fn() -> Command + Copy>(
+pub(crate) fn git_bytes<G: Fn() -> Command + Copy>(
     repo: &Repository<'_, G>,
     args: &[&str],
 ) -> Result<Vec<u8>, HookError> {

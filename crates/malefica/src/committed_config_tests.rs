@@ -236,3 +236,59 @@ fn unreadable_tree_listings_are_errors() {
         );
     }
 }
+
+#[test]
+fn each_git_answer_read_at_cannot_trust_is_an_error() {
+    use crate::test_git::{faulty_git, script_git};
+
+    let repo = committed_repo(&[(".malefica/config/gates.toml", "version = 1\n")]);
+    let commit = git_output(repo.path(), &["rev-parse", "HEAD"]);
+    let blob = git_output(
+        repo.path(),
+        &["rev-parse", "HEAD:.malefica/config/gates.toml"],
+    );
+    let dir = tempfile::tempdir().unwrap();
+    for (name, prefix, answer, expected) in [
+        (
+            "outside",
+            "ls-tree -r -l -z --full-tree",
+            format!("printf '100644 blob {blob}      12\\t.other/gates.toml\\0'"),
+            "is outside .malefica/config",
+        ),
+        (
+            "sizeless",
+            "ls-tree -r -l -z --full-tree",
+            format!("printf '100644 blob {blob}       -\\t.malefica/config/gates.toml\\0'"),
+            "has no size",
+        ),
+        (
+            "tree",
+            "rev-parse --verify ",
+            "case \"$3\" in *:.malefica/config) echo not-a-tree ;; *) exec git \"$@\" ;; esac"
+                .to_string(),
+            "is not a tree ID",
+        ),
+        (
+            "resolve",
+            "rev-parse --verify --quiet",
+            "echo not-a-commit".to_string(),
+            "is not a commit ID",
+        ),
+    ] {
+        let script = faulty_git(dir.path(), name, prefix, &answer);
+        let error = read_at(repo.path(), &commit, script_git(&script)).unwrap_err();
+        assert!(
+            matches!(error, ConfigReadError::UnexpectedGitOutput { .. }),
+            "{name}: {error}"
+        );
+        assert!(error.to_string().contains(expected), "{name}: {error}");
+    }
+    let script = faulty_git(
+        dir.path(),
+        "head",
+        "rev-parse --verify --quiet HEAD",
+        "echo not-a-commit",
+    );
+    let error = head_commit(repo.path(), script_git(&script)).unwrap_err();
+    assert!(error.to_string().contains("is not a commit ID"), "{error}");
+}

@@ -506,3 +506,37 @@ fn the_setup_steps_name_the_required_check_and_the_token_advice() {
     assert!(steps.contains("no Administration and no Actions write permission"));
     assert!(steps.contains("(ADR-0008, proposed)"));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_directory_that_cannot_be_created_or_read_is_an_error() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let restore =
+        |path: &Path| fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+    // `.github` cannot be created in a repository that is not writable.
+    let dir = tempfile::tempdir().unwrap();
+    fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o500)).unwrap();
+    let workflows = install(dir.path(), &release());
+    let owners_result = add_codeowners(dir.path(), &owners(&["@alice"]));
+    restore(dir.path());
+    assert!(
+        matches!(workflows, Err(InstallError::Write { .. })),
+        "{workflows:?}"
+    );
+    assert!(
+        matches!(owners_result, Err(InstallError::Write { .. })),
+        "{owners_result:?}"
+    );
+
+    // `.github/workflows` cannot be looked at inside a `.github` that cannot be searched.
+    let dir = tempfile::tempdir().unwrap();
+    let github = dir.path().join(".github");
+    fs::create_dir(&github).unwrap();
+    fs::set_permissions(&github, fs::Permissions::from_mode(0o000)).unwrap();
+    let result = install(dir.path(), &release());
+    restore(&github);
+    let error = result.unwrap_err();
+    assert!(matches!(error, InstallError::Write { .. }), "{error}");
+    assert!(error.to_string().contains(".github/workflows"), "{error}");
+}
