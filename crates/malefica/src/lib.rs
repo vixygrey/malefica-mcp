@@ -29,6 +29,7 @@ pub mod gate_queue;
 pub mod gate_run;
 pub mod gate_runner;
 pub mod gates_config;
+pub mod hook_status;
 pub mod pr_check;
 pub mod progress;
 pub mod push_check;

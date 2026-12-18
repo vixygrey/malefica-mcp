@@ -11,4 +11,4 @@ Malefica records what the project's tests did when Malefica ran them itself. A r
 4. When the test passes, call `malefica_tdd_cycle` with step `green` and the same test, then `refactor` after cleaning up.
 5. Before committing, call `malefica_verify_gate`. A commit is refused unless a passing run observed exactly the content being committed. If files change while a run is in progress, run it again.
 
-Malefica runs only commands a person has trusted with `malefica trust` in a terminal; no tool call can trust them. Settings come from the base branch, so a settings change applies only after it is merged and fetched. `malefica_status` shows trust, open cycles, and the gate queue, and `malefica_read_record` shows recorded entries. Every refusal says what to do next.";
+Malefica runs only commands a person has trusted with `malefica trust` in a terminal; no tool call can trust them. Settings come from the base branch, so a settings change applies only after it is merged and fetched. `malefica_status` shows trust, open cycles, the gate queue, and whether Malefica's git hooks run, and `malefica_read_record` shows recorded entries. Every refusal says what to do next.";
