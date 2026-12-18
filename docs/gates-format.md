@@ -157,6 +157,24 @@ These rules leave out negation, character classes, brace alternation, and escape
 List each alternative as its own pattern.
 A file name that contains a reserved character, such as a route file `app/[id]/page.tsx`, is matched with `?` or `*` in that position, as in `app/?id?/page.tsx` or `app/*/page.tsx`.
 
+## What `malefica init` writes
+
+When `.malefica/config/` does not exist, `malefica init` writes `gates.toml` from the files at the repository root, and never replaces a file (decided on [#12](https://github.com/vixygrey/malefica-mcp/issues/12) and [#144](https://github.com/vixygrey/malefica-mcp/issues/144)).
+It only reads those files and runs nothing, so detecting commands never runs a project's code ([ADR-0004](decisions/0004-project-trust.md)).
+
+| Language | Found by | Verify commands | Test template |
+| :--- | :--- | :--- | :--- |
+| Rust | `Cargo.toml` | `rust-test`: `cargo test --locked`; `rust-lint`: `cargo clippy --locked -- -D warnings` | `cargo test --locked {name}` |
+| Go | `go.mod` | `go-test`: `go test ./...` | `go test ./... -run {name}` |
+| Python | `pytest.ini`, `pyproject.toml` with `[tool.pytest.ini_options]`, `setup.cfg` with `[tool:pytest]`, `tox.ini` with `[pytest]`, or `conftest.py` | `python-test`: `python3 -m pytest` | `python3 -m pytest {file}::{name}` |
+| JavaScript | `package.json` with a `test` script other than the one `npm init` writes | `javascript-test`: `npm test` | `npm test -- {file}` |
+
+Each language found adds its verify commands, in the order of the table, and the first one found gives the test template.
+The JavaScript template is the weakest, because test runners select tests differently, so check it, and the adoption report shows it in full.
+`init` also writes the default file classes below, and `rules.toml` with every default ([rules-format.md](rules-format.md)).
+It records the SHA-256 of each command it wrote in a `detected` entry ([ADR-0023](decisions/0023-detected-entry.md)), so the adoption report warns about each command a person changed before the adoption merged.
+When it finds none of these files, it writes no settings and says to write `gates.toml` by hand.
+
 ## Default file classes
 
 These are the lists Malefica uses for each list a project leaves out, and the lists `malefica init` writes.

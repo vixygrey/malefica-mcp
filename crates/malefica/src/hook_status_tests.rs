@@ -41,14 +41,18 @@ fn with_no_hooks_every_one_is_missing_and_says_what_is_lost() {
     let warning = statuses[0].warning().unwrap();
     assert_eq!(
         warning,
-        "Malefica's pre-commit hook does not run here, so commits are not checked and carry no evidence slice; add `malefica hook pre-commit` to the repository's pre-commit hook"
+        "Malefica's pre-commit hook does not run here, so commits are not checked and carry no evidence slice; run `malefica init`, which installs it or says what to add to your hook manager"
     );
     for status in &statuses[1..] {
+        let warning = status.warning().unwrap();
         assert!(
-            status
-                .warning()
-                .unwrap()
-                .contains(&format!("add `malefica hook {}`", status.name))
+            warning.starts_with(&format!(
+                "Malefica's {} hook does not run here",
+                status.name
+            )) && warning.ends_with(
+                "run `malefica init`, which installs it or says what to add to your hook manager"
+            ),
+            "{warning}"
         );
     }
 }
@@ -198,7 +202,7 @@ fn an_inactive_hook_s_warning_says_why() {
     };
     assert_eq!(
         status.warning().unwrap(),
-        "Malefica's pre-push hook does not run here (it is installed in a, but git runs hooks from b), so pushes are not checked before they leave the machine; add `malefica hook pre-push` to the repository's pre-push hook"
+        "Malefica's pre-push hook does not run here (it is installed in a, but git runs hooks from b), so pushes are not checked before they leave the machine; run `malefica init`, which installs it or says what to add to your hook manager"
     );
 }
 

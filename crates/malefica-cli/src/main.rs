@@ -14,6 +14,7 @@ use malefica::config::repo_root;
 use malefica::config_check::check_config;
 use malefica::evidence_commit;
 use malefica::fs_boundary::RepositoryFs;
+use malefica::init;
 use malefica::pr_check::{Verdict, check};
 use malefica::push_check;
 use malefica::record_store::{Head, RECORD_PATH, Record};
@@ -38,6 +39,14 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
+    /// Set Malefica up in this repository: add the ignore rule, detect the test
+    /// commands and write the settings when there are none, install the git hooks or
+    /// say what to add to the hook manager in use, then, in an interactive terminal,
+    /// choose the base and trust the commands. Never overwrites a file it does not
+    /// own. Exits 0 when everything is in place, 1 when something is left to do, and 2
+    /// when it cannot set up.
+    #[command(visible_alias = "convene")]
+    Init,
     /// Read and check the evidence record (the Dossier) of this worktree.
     Record {
         #[command(subcommand)]
@@ -247,6 +256,7 @@ fn main() -> ExitCode {
             };
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
+        Commands::Init => Worktree::find().and_then(|worktree| run_init(&worktree)),
         Commands::CheckConfig => Worktree::find().and_then(|worktree| run_check_config(&worktree)),
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::Hook { command } => {
@@ -513,6 +523,24 @@ fn run_evidence_commit(worktree: &Worktree, message: Option<&str>) -> Result<u8,
         }
     }
     Ok(0)
+}
+
+/// The exit code when `init` left something for a person to do.
+const INCOMPLETE: u8 = 1;
+
+fn run_init(worktree: &Worktree) -> Result<u8, String> {
+    let store = commit_hooks::open_store(&worktree.root, &worktree.state, git)
+        .map_err(|error| error.to_string())?;
+    let record = worktree.record();
+    let setup = init::Setup {
+        root: &worktree.root,
+        fs: &worktree.fs,
+        store: store.as_ref(),
+        record: &record,
+        git,
+    };
+    let complete = init::run(&setup, &mut StandardTerminal, jiff::Timestamp::now())?;
+    Ok(if complete { 0 } else { INCOMPLETE })
 }
 
 fn run_check_config(worktree: &Worktree) -> Result<u8, String> {

@@ -502,7 +502,7 @@ fn the_gate_tools_and_status_say_which_hooks_do_not_run() {
         json!(["pre-commit", "commit-msg", "post-commit", "pre-push"])
     );
     assert!(
-        summary.contains("Malefica's pre-commit hook does not run here, so commits are not checked and carry no evidence slice; add `malefica hook pre-commit` to the repository's pre-commit hook"),
+        summary.contains("Malefica's pre-commit hook does not run here, so commits are not checked and carry no evidence slice; run `malefica init`, which installs it or says what to add to your hook manager"),
         "{summary}"
     );
     let reply = status(&project.place, &caller());
