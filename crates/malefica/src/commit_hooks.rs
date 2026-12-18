@@ -433,9 +433,14 @@ fn stripped<G: Fn() -> Command + Copy>(
         .spawn()
         .map_err(|error| failed(error.to_string()))?;
     if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(text.as_bytes())
-            .map_err(|error| failed(error.to_string()))?;
+        match stdin.write_all(text.as_bytes()) {
+            Ok(()) => {}
+            // git closed its input before reading all of it, as a git that fails
+            // early does, so its exit status and error below say what happened
+            // (#155).
+            Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {}
+            Err(error) => return Err(failed(error.to_string())),
+        }
     }
     let output = child
         .wait_with_output()

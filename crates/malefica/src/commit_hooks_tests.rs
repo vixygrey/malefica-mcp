@@ -385,6 +385,39 @@ fn an_unreadable_message_or_failing_git_is_an_error() {
     assert!(commit_msg(&broken, &project.root().join("x")).is_err());
 }
 
+#[test]
+fn a_git_that_stops_reading_the_message_is_judged_by_its_answer() {
+    let project = project_with(&[(RULES, REQUIRED)]);
+    write(project.root(), "README.md", "# changed\n");
+    git(project.root(), &["add", "README.md"]);
+    // More text than a pipe holds, so the write fails with a broken pipe every time.
+    let message = project.root().join("message");
+    std::fs::write(&message, "x".repeat(256 * 1024)).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let script = crate::test_git::faulty_git(
+        dir.path(),
+        "closed",
+        "stripspace",
+        "exec 0<&-; echo 'fatal: out of memory' >&2; exit 128",
+    );
+    let git = crate::test_git::script_git(&script);
+    let store = project.store();
+    let record = crate::record_store::Record::new(project.root(), &project.fs, &project.state, git);
+    let repo = Repository {
+        root: project.root(),
+        fs: &project.fs,
+        store: Some(&store),
+        record: &record,
+        git,
+    };
+    let error = commit_msg(&repo, &message).unwrap_err();
+    assert!(matches!(error, HookError::Git { .. }), "{error}");
+    assert!(
+        error.to_string().contains("fatal: out of memory"),
+        "{error}"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn a_slice_that_cannot_be_written_is_an_error() {

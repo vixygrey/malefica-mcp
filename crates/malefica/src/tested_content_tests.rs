@@ -317,3 +317,28 @@ fn each_git_answer_tested_content_cannot_trust_is_an_error() {
         }
     }
 }
+
+#[test]
+fn a_git_that_stops_reading_its_input_is_judged_by_its_answer() {
+    use crate::test_git::faulty_git;
+    let repo = committed_repo(&[("src/a.rs", "fn a() {}\n")]);
+    // More path bytes than a pipe holds, so the write is still going on when git
+    // closes its input, and fails with a broken pipe every time.
+    let long = "x".repeat(200);
+    for n in 0..400 {
+        write(repo.path(), &format!("new/{long}{n}.rs"), "fn n() {}\n");
+    }
+    let dir = TempDir::new().unwrap();
+    let script = faulty_git(
+        dir.path(),
+        "closed",
+        "hash-object --stdin-paths",
+        "exec 0<&-; echo 'fatal: out of memory' >&2; exit 128",
+    );
+    let error = tested_content(repo.path(), script_git(&script)).unwrap_err();
+    assert!(matches!(error, ContentError::Git { .. }), "{error}");
+    assert!(
+        error.to_string().contains("fatal: out of memory"),
+        "{error}"
+    );
+}
