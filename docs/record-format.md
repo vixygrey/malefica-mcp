@@ -78,6 +78,10 @@ An empty list has no fields.
 | `task` | `name`. `key`: the task's grouping key. `tracker`: the tracker reference, or `null`. `requirements` (list): the requirement IDs. |
 | `bug` | `bug`: the bug ID. `link`: the tracker link, or `null`. `red`: the `seq` of the regression test's red step. |
 | `trusted` | `granted`: the SHA-256 of the trusted command set. `source`: `init` or `trust`. |
+| `detected` | What `malefica init` detected ([ADR-0023](decisions/0023-detected-entry.md)). `verify` (list): `{"command": <SHA-256 of the command>, "name": <its name in gates.toml>}` for each verify command, in the order `init` wrote them. `test`: the SHA-256 of the test template, or `null` when `init` detected nothing. |
+
+Each digest in a `detected` entry is the SHA-256 of the command's UTF-8 text, exactly as `gates.toml` holds it, as a gate receipt's `command` is, so the adoption report can compare them with the commands a pull request adds.
+The commands themselves are never recorded.
 
 A **gate receipt** is an object: `name`, the command's name in `gates.toml`; `status`, `pass`, `failure`, or `timeout`; `expectation`, `zero` or `nonzero`, where `nonzero` passes on any exit code except 0, 126, and 127, the codes the shell gives a command it could not run; `exit_code`, or `null` when the command was killed; `duration_ms`; `waited_ms`, the time spent waiting for the gate queue; and `command`, the SHA-256 of the exact command.
 The command itself is never recorded.

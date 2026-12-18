@@ -137,9 +137,9 @@ fn an_unknown_kind_lists_the_kinds() {
         }
     );
     assert!(
-        error
-            .to_string()
-            .ends_with("use one of opened, tdd_step, verify_gate, refused, task, bug, trusted"),
+        error.to_string().ends_with(
+            "use one of opened, tdd_step, verify_gate, refused, task, bug, trusted, detected"
+        ),
         "{error}"
     );
 }
@@ -169,7 +169,15 @@ fn a_limit_out_of_range_or_a_reversed_range_is_refused() {
 
 #[test]
 fn every_kind_a_body_writes_can_be_filtered_on() {
-    let bodies = [task(0, "k").body, refused(1).body, bug(2).body];
+    let bodies = [
+        task(0, "k").body,
+        refused(1).body,
+        bug(2).body,
+        Body::Detected {
+            verify: Vec::new(),
+            test: None,
+        },
+    ];
     for body in &bodies {
         assert!(KINDS.contains(&body.kind()), "{}", body.kind());
     }

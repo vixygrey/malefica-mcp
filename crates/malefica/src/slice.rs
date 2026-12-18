@@ -20,8 +20,8 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::record_entry::{
-    Body, ChainId, Check, GateReceipt, MarkerCount, ObjectId, RecordEntry, RedSelector, TestedFile,
-    TrustSource,
+    Body, ChainId, Check, DetectedCommand, GateReceipt, MarkerCount, ObjectId, RecordEntry,
+    RedSelector, TestedFile, TrustSource,
 };
 use crate::record_hash::{
     ChainError, ChainStart, EncodingError, Entry, Field, Sha256Digest, verify_chain,
@@ -476,7 +476,7 @@ fn disclosed_seqs(
                         .any(|file| is_published(&file.path))
             }
             Body::Refused { paths, .. } => paths.iter().any(|path| is_published(path)),
-            Body::Opened { .. } | Body::Trusted { .. } => true,
+            Body::Opened { .. } | Body::Trusted { .. } | Body::Detected { .. } => true,
             Body::Task { .. } | Body::Bug { .. } => false,
         };
         if bears {
@@ -705,6 +705,7 @@ enum Shape {
     Pattern,
     Selector,
     TestFile,
+    Detected,
 }
 
 /// A kind's own fields: the name, whether it is a list, and its shape.
@@ -754,6 +755,10 @@ fn kind_fields(kind: &str) -> Option<&'static [(&'static str, bool, Shape)]> {
         "trusted" => &[
             ("granted", false, Shape::Digest),
             ("source", false, Shape::Source),
+        ],
+        "detected" => &[
+            ("verify", true, Shape::Detected),
+            ("test", false, Shape::OptionalDigest),
         ],
         _ => return None,
     })
@@ -866,6 +871,7 @@ fn check_shape(shape: Shape, value: &Value) -> Result<(), String> {
         Shape::Check => typed::<Check>(value).map(drop),
         Shape::Source => typed::<TrustSource>(value).map(drop),
         Shape::Receipt => typed::<GateReceipt>(value).map(drop),
+        Shape::Detected => typed::<DetectedCommand>(value).map(drop),
         Shape::Tested => plain_path(&typed::<TestedFile>(value)?.path),
         Shape::Marker => plain_path(&typed::<MarkerCount>(value)?.path),
         Shape::Path => plain_path(&typed::<String>(value)?),

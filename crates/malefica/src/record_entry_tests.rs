@@ -110,6 +110,23 @@ fn bodies() -> Vec<Body> {
             granted: digest('d'),
             source: TrustSource::Init,
         },
+        Body::Detected {
+            verify: vec![
+                DetectedCommand {
+                    name: "rust-test".to_string(),
+                    command: digest('a'),
+                },
+                DetectedCommand {
+                    name: "rust-lint".to_string(),
+                    command: digest('b'),
+                },
+            ],
+            test: Some(digest('c')),
+        },
+        Body::Detected {
+            verify: Vec::new(),
+            test: None,
+        },
         Body::TddStep {
             step: TddStep::Red,
             key: "record".to_string(),

@@ -14,8 +14,8 @@ Number 0010 is reserved for the decision on the key that signs chain heads, whic
 | ADR | Decision | Status |
 | :--- | :--- | :--- |
 | [0001](0001-verification-and-provenance-layer.md) | Malefica is a verification and provenance layer, not a workflow framework | Accepted |
-| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011, ADR-0012, ADR-0013, ADR-0016 |
-| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018, ADR-0020, ADR-0022 |
+| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011, ADR-0012, ADR-0013, ADR-0016, ADR-0023 |
+| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018, ADR-0020, ADR-0022, ADR-0023 |
 | [0004](0004-project-trust.md) | Malefica runs no project command until the developer trusts it | Accepted, partly superseded by ADR-0012 |
 | [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted, partly superseded by ADR-0013 |
 | [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
@@ -34,3 +34,4 @@ Number 0010 is reserved for the decision on the key that signs chain heads, whic
 | [0020](0020-git-only.md) | Malefica supports git only, and Jujutsu repositories are not a supported setup | Accepted |
 | [0021](0021-supported-platforms.md) | Malefica ships for macOS arm64 and static musl Linux, and every platform passes CI before a release | Accepted |
 | [0022](0022-post-commit-keeps-slices.md) | A post-commit hook keeps a partial commit's slices in the index | Accepted |
+| [0023](0023-detected-entry.md) | `init` records the digests of the commands it detected in a `detected` entry | Accepted |
