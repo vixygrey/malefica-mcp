@@ -2,6 +2,10 @@
 //!
 //! That file is the only place a tool version is written. This module reads it,
 //! installs the pinned versions, and reports which version is installed.
+//!
+//! `[tools]` pins crates, which `cargo install` builds. `[go-tools]` pins the Go
+//! programs xtask knows, which `go install` builds with the Go on `PATH`, the one
+//! `[toolchains]` pins in CI.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -13,6 +17,77 @@ use crate::error::{XtaskError, pattern, read};
 pub struct Tool {
     pub name: String,
     pub version: String,
+}
+
+/// A Go program `[go-tools]` may pin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoTool {
+    /// Its name in `[go-tools]`, and the name of the binary it installs.
+    pub name: &'static str,
+    /// The module whose versions the Go module proxy publishes.
+    pub module: &'static str,
+    /// The package `go install` builds.
+    pub package: &'static str,
+}
+
+/// The Go programs `[go-tools]` may pin.
+pub const GO_TOOLS: &[GoTool] = &[GoTool {
+    name: "actionlint",
+    module: "github.com/rhysd/actionlint",
+    package: "github.com/rhysd/actionlint/cmd/actionlint",
+}];
+
+/// The Go program `name` names, if xtask knows it.
+pub fn go_tool(name: &str) -> Option<&'static GoTool> {
+    GO_TOOLS.iter().find(|tool| tool.name == name)
+}
+
+/// Reads the `[go-tools]` pins from `xtask/tools.toml`.
+pub fn go_pins(root: &Path) -> Result<Vec<Tool>, XtaskError> {
+    let path = pins_path(root);
+    parse_go_pins(&read(&path)?, &path)
+}
+
+/// Parses the `[go-tools]` table of `tools.toml`, which may be absent. Names must
+/// be programs xtask knows, and versions must be exact.
+pub fn parse_go_pins(text: &str, path: &Path) -> Result<Vec<Tool>, XtaskError> {
+    let invalid = |reason: String| XtaskError::ToolPins {
+        path: path.to_path_buf(),
+        reason,
+    };
+    let table: toml::Table = text
+        .parse()
+        .map_err(|error: toml::de::Error| invalid(error.to_string()))?;
+    let Some(value) = table.get("go-tools") else {
+        return Ok(Vec::new());
+    };
+    let tools = value
+        .as_table()
+        .ok_or_else(|| invalid("[go-tools] is not a table".to_string()))?;
+    let release = pattern(r"^\d+\.\d+\.\d+$")?;
+    let mut pins = Vec::new();
+    for (name, value) in tools {
+        if go_tool(name).is_none() {
+            let known: Vec<&str> = GO_TOOLS.iter().map(|tool| tool.name).collect();
+            return Err(invalid(format!(
+                "`{name}` is not a Go program xtask can install; the known ones are {}",
+                known.join(", ")
+            )));
+        }
+        let version = value
+            .as_str()
+            .ok_or_else(|| invalid(format!("the version of `{name}` is not a string")))?;
+        if !release.is_match(version) {
+            return Err(invalid(format!(
+                "`{name}` is pinned to `{version}`, which is not an exact version like 1.2.3"
+            )));
+        }
+        pins.push(Tool {
+            name: name.clone(),
+            version: version.to_string(),
+        });
+    }
+    Ok(pins)
 }
 
 /// The language toolchains `[toolchains]` may pin.
@@ -172,26 +247,53 @@ fn command(root: &Path, name: &str) -> Command {
     command
 }
 
-/// The version in the output of `<tool> --version`, which every pinned tool
+/// The version in the output of `<tool> --version`, which every pinned crate
 /// prints as `<name> <version>`.
 pub fn parse_version_output(name: &str, output: &str) -> Option<String> {
     let mut words = output.split_whitespace();
     (words.next()? == name).then(|| words.next().map(str::to_string))?
 }
 
+/// The version in the output of `<tool> -version`, which a Go program built from a
+/// module release prints alone on its first line, as `v<version>`.
+pub fn parse_go_version_output(output: &str) -> Option<String> {
+    let version = output.lines().next()?.trim().strip_prefix('v')?;
+    pattern(r"^\d+\.\d+\.\d+$")
+        .ok()?
+        .is_match(version)
+        .then(|| version.to_string())
+}
+
 /// The installed version of `name`, or `None` if it is missing or prints
 /// something unexpected.
 fn installed_version(root: &Path, name: &str) -> Option<String> {
-    let output = command(root, name).arg("--version").output().ok()?;
+    let flag = if go_tool(name).is_some() {
+        "-version"
+    } else {
+        "--version"
+    };
+    let output = command(root, name).arg(flag).output().ok()?;
     if !output.status.success() {
         return None;
     }
-    parse_version_output(name, &String::from_utf8_lossy(&output.stdout))
+    let text = String::from_utf8_lossy(&output.stdout);
+    if go_tool(name).is_some() {
+        parse_go_version_output(&text)
+    } else {
+        parse_version_output(name, &text)
+    }
+}
+
+/// Every pin, crates first, then Go programs.
+fn all_pins(root: &Path) -> Result<Vec<Tool>, XtaskError> {
+    let mut all = pins(root)?;
+    all.extend(go_pins(root)?);
+    Ok(all)
 }
 
 /// The pin for `name`.
 fn pin(root: &Path, name: &str) -> Result<Tool, XtaskError> {
-    pins(root)?
+    all_pins(root)?
         .into_iter()
         .find(|tool| tool.name == name)
         .ok_or_else(|| XtaskError::ToolPins {
@@ -220,10 +322,11 @@ pub fn require(root: &Path, name: &str) -> Result<Command, XtaskError> {
 
 /// Installs the pinned tools named in `only`, or every pinned tool when `only`
 /// is empty, that are missing or at a different version. They go under
-/// `target/xtask-tools`, and `cargo install` replaces a copy at another version.
+/// `target/xtask-tools`, and `cargo install` or `go install` replaces a copy at
+/// another version.
 pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
     let selected = match only {
-        [] => pins(root)?,
+        [] => all_pins(root)?,
         names => names
             .iter()
             .map(|name| pin(root, name))
@@ -239,6 +342,21 @@ pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
             "installing {} {} into target/xtask-tools; this builds it from source",
             tool.name, tool.version
         );
+        if let Some(go) = go_tool(&tool.name) {
+            let target = format!("{}@v{}", go.package, tool.version);
+            // GOTOOLCHAIN=local builds with the Go on PATH, the one CI installs from
+            // `[toolchains]`, instead of one go.mod could ask Go to download.
+            let mut install = Command::new("go");
+            install
+                .args(["install", &target])
+                .env("GOBIN", install_root.join("bin"))
+                .env("GOTOOLCHAIN", "local");
+            crate::steps::run(
+                &format!("GOBIN=target/xtask-tools/bin GOTOOLCHAIN=local go install {target}"),
+                &mut install,
+            )?;
+            continue;
+        }
         // `--quiet` drops Cargo's advice to add the install root to PATH,
         // which does not apply: xtask runs these copies by path.
         let mut install = cargo();
@@ -403,6 +521,59 @@ mod tests {
         assert!(toolchain_version(root, "node").is_err());
         let nightly = toolchain_version(root, "rust-nightly").unwrap();
         assert!(nightly.parse::<jiff::civil::Date>().is_ok(), "{nightly}");
+    }
+
+    #[test]
+    fn go_tool_pins_are_read_and_checked() {
+        let path = Path::new("tools.toml");
+        let pins = parse_go_pins("[tools]\n[go-tools]\nactionlint = \"1.7.12\"\n", path).unwrap();
+        assert_eq!(
+            pins,
+            [Tool {
+                name: "actionlint".to_string(),
+                version: "1.7.12".to_string()
+            }]
+        );
+        assert!(parse_go_pins("[tools]\n", path).unwrap().is_empty());
+        for (text, reason) in [
+            (
+                "[go-tools]\nshellcheck = \"0.10.0\"\n",
+                "not a Go program xtask can install",
+            ),
+            (
+                "[go-tools]\nactionlint = \"v1.7.12\"\n",
+                "not an exact version",
+            ),
+            ("[go-tools]\nactionlint = 1\n", "is not a string"),
+            ("go-tools = 1\n", "is not a table"),
+            ("[go-tools\n", "invalid tool pins"),
+        ] {
+            let error = parse_go_pins(text, path).unwrap_err().to_string();
+            assert!(error.contains(reason), "{text}: {error}");
+        }
+    }
+
+    #[test]
+    fn go_version_output_starts_with_the_release() {
+        assert_eq!(
+            parse_go_version_output("v1.7.12\ninstalled by building from source\n").as_deref(),
+            Some("1.7.12")
+        );
+        for output in ["1.7.12\n", "v1.7\n", "(devel)\n", "", "vx.y.z"] {
+            assert_eq!(parse_go_version_output(output), None, "{output:?}");
+        }
+    }
+
+    #[test]
+    fn the_repository_pins_actionlint_as_a_go_tool() {
+        let root = &crate::workspace_root().unwrap();
+        let go = go_pins(root).unwrap();
+        assert_eq!(
+            go.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(),
+            ["actionlint"]
+        );
+        assert!(pin(root, "actionlint").is_ok());
+        assert!(go_tool("actionlint").is_some_and(|tool| tool.package.starts_with(tool.module)));
     }
 
     #[test]

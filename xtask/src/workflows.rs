@@ -10,16 +10,20 @@
 //!
 //! The check reads the files line by line and does not parse YAML. It looks for
 //! the patterns below, so it catches the usual mistakes and is not a proof.
+//!
+//! Then the pinned actionlint checks every workflow's syntax, expressions, and
+//! job and step structure. Its shellcheck and pyflakes integrations are turned
+//! off, so its findings never depend on what else is installed.
 
 use std::path::{Path, PathBuf};
 
 use crate::error::{XtaskError, pattern, read};
 use crate::finding::{Check, Finding};
+use crate::tools;
 
 /// Checks every workflow under `root`.
 pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
-    let dir = root.join(".github").join("workflows");
-    if !dir.is_dir() {
+    let Some(files) = workflow_files(root)? else {
         // CI runs from these files, so their absence means a wrong root or a
         // deleted directory, never a repository with nothing to check.
         return Ok(vec![Finding::new(
@@ -28,6 +32,19 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
             "the directory is missing, so no workflow was checked",
             "run xtask through `cargo xtask` from the repository root, or restore .github/workflows",
         )]);
+    };
+    let mut findings = line_findings(root, &files)?;
+    let relative: Vec<PathBuf> = files.iter().map(|file| relative(root, file)).collect();
+    findings.extend(actionlint(root, &relative)?);
+    Ok(findings)
+}
+
+/// The `.yml` and `.yaml` files in `root`'s `.github/workflows`, sorted, or `None`
+/// when the directory is missing.
+fn workflow_files(root: &Path) -> Result<Option<Vec<PathBuf>>, XtaskError> {
+    let dir = root.join(".github").join("workflows");
+    if !dir.is_dir() {
+        return Ok(None);
     }
     let mut files = Vec::new();
     let entries = std::fs::read_dir(&dir).map_err(|source| XtaskError::Read {
@@ -49,8 +66,13 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
         }
     }
     files.sort();
+    Ok(Some(files))
+}
+
+/// The line-by-line findings for `files`, located relative to `root`.
+fn line_findings(root: &Path, files: &[PathBuf]) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = Vec::new();
-    for file in &files {
+    for file in files {
         findings.extend(lint(&relative(root, file), &read(file)?)?);
     }
     Ok(findings)
@@ -58,6 +80,72 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
 
 fn relative(root: &Path, file: &Path) -> PathBuf {
     file.strip_prefix(root).unwrap_or(file).to_path_buf()
+}
+
+/// One problem as actionlint reports it with `-format '{{json .}}'`.
+#[derive(Debug, serde::Deserialize)]
+struct ActionlintError {
+    message: String,
+    filepath: String,
+    line: u64,
+    column: u64,
+    kind: String,
+}
+
+/// The pinned actionlint's findings for `files`, given relative to `root`.
+pub fn actionlint(root: &Path, files: &[PathBuf]) -> Result<Vec<Finding>, XtaskError> {
+    if files.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut command = tools::require(root, "actionlint")?;
+    command
+        .args([
+            "-no-color",
+            "-shellcheck=",
+            "-pyflakes=",
+            "-format",
+            "{{json .}}",
+        ])
+        .args(files)
+        .current_dir(root);
+    let label = "actionlint";
+    let output = command.output().map_err(|source| XtaskError::Spawn {
+        command: label.to_string(),
+        source,
+    })?;
+    // 0 means no problems and 1 means problems were found; anything else means
+    // actionlint could not check.
+    if !matches!(output.status.code(), Some(0 | 1)) {
+        return Err(XtaskError::CommandFailed {
+            command: label.to_string(),
+            status: format!(
+                "{}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        });
+    }
+    parse_actionlint(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Findings from actionlint's JSON output.
+fn parse_actionlint(stdout: &str) -> Result<Vec<Finding>, XtaskError> {
+    let errors: Vec<ActionlintError> =
+        serde_json::from_str(stdout).map_err(|error| XtaskError::UnreadableOutput {
+            command: "actionlint".to_string(),
+            output: format!("{error}: {}", stdout.trim()),
+        })?;
+    Ok(errors
+        .into_iter()
+        .map(|error| {
+            Finding::new(
+                Check::Workflows,
+                format!("{}:{}:{}", error.filepath, error.line, error.column),
+                format!("actionlint ({}): {}", error.kind, error.message),
+                "fix the workflow, then run `cargo xtask check workflows`",
+            )
+        })
+        .collect())
 }
 
 /// Findings for the text of one workflow.
@@ -121,6 +209,53 @@ mod tests {
             .into_iter()
             .map(|f| format!("{} {}", f.location, f.problem))
             .collect()
+    }
+
+    #[test]
+    fn actionlint_output_becomes_findings() {
+        let findings = parse_actionlint(
+            r#"[{"message":"property \"nope\" is not defined","filepath":".github/workflows/a.yml","line":6,"column":23,"kind":"expression","snippet":"x","end_column":33}]"#,
+        )
+        .unwrap();
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].location, ".github/workflows/a.yml:6:23");
+        assert_eq!(
+            findings[0].problem,
+            "actionlint (expression): property \"nope\" is not defined"
+        );
+        assert!(parse_actionlint("[]").unwrap().is_empty());
+        for unreadable in ["", "not json", "[{}]"] {
+            let error = parse_actionlint(unreadable).unwrap_err();
+            assert!(
+                matches!(error, XtaskError::UnreadableOutput { .. }),
+                "{unreadable:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn no_files_need_no_actionlint() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(actionlint(dir.path(), &[]).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_pinned_actionlint_reports_a_broken_workflow() {
+        let root = crate::workspace_root().unwrap();
+        let dir = tempfile::tempdir_in(root.join("target")).unwrap();
+        let file = dir.path().join("broken.yml");
+        std::fs::write(
+            &file,
+            "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ${{ github.nope }}\n",
+        )
+        .unwrap();
+        let relative = file.strip_prefix(&root).unwrap().to_path_buf();
+        let findings = actionlint(&root, &[relative]).unwrap();
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(
+            findings[0].problem.starts_with("actionlint (expression): "),
+            "{findings:?}"
+        );
     }
 
     #[test]
@@ -203,7 +338,8 @@ mod tests {
         std::fs::write(workflows.join("a.yml"), "  - uses: actions/checkout@v7\n").unwrap();
         std::fs::write(workflows.join("b.yaml"), "  - run: cargo install x\n").unwrap();
         std::fs::write(workflows.join("notes.txt"), "uses: x@v1\n").unwrap();
-        let findings = check(dir.path()).unwrap();
+        let files = workflow_files(dir.path()).unwrap().unwrap();
+        let findings = line_findings(dir.path(), &files).unwrap();
         let places: Vec<String> = findings.iter().map(|f| f.location.clone()).collect();
         assert_eq!(
             places,
