@@ -81,8 +81,14 @@ enum Commands {
 #[derive(Debug, Subcommand)]
 enum CiCommand {
     /// Write the evidence and test workflows into .github/workflows, pinned to this
-    /// release of Malefica by version and SHA-256. Never overwrites a file.
-    Install,
+    /// release of Malefica by version and SHA-256, then print the branch protection
+    /// steps for a person to follow. Never overwrites a file.
+    Install {
+        /// Also give these owners Malefica's settings and the workflows in CODEOWNERS,
+        /// as @name, @org/team, or an email address.
+        #[arg(long, num_args = 1.., value_name = "OWNER")]
+        codeowners: Option<Vec<String>>,
+    },
     /// Run the base commit's verify commands on this checkout, as the test workflow
     /// does, with no trust step and no evidence record. Prints a report; exits 0 when
     /// every command passes, 1 when one fails, and 2 when it cannot check.
@@ -170,8 +176,8 @@ fn main() -> ExitCode {
         }
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::Ci {
-            command: CiCommand::Install,
-        } => run_ci_install(),
+            command: CiCommand::Install { codeowners },
+        } => run_ci_install(codeowners.as_deref()),
         Commands::Ci {
             command: CiCommand::Verify { base },
         } => run_ci_verify(&base),
@@ -288,7 +294,12 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
     }
 }
 
-fn run_ci_install() -> Result<u8, String> {
+fn run_ci_install(codeowners: Option<&[String]>) -> Result<u8, String> {
+    // Owners are checked first, so a typo writes nothing.
+    let owners = codeowners
+        .map(ci_install::Owners::parse)
+        .transpose()
+        .map_err(|error| error.to_string())?;
     let here = std::env::current_dir().map_err(|error| {
         format!("cannot read the current directory: {error}; run Malefica from the repository's directory")
     })?;
@@ -296,7 +307,14 @@ fn run_ci_install() -> Result<u8, String> {
     let pin =
         ci_install::pin(env!("CARGO_PKG_VERSION"), download).map_err(|error| error.to_string())?;
     let installed = ci_install::install(&root, &pin).map_err(|error| error.to_string())?;
-    for line in installed.report() {
+    let mut lines = installed.report();
+    if let Some(owners) = &owners {
+        let added = ci_install::add_codeowners(&root, owners).map_err(|error| error.to_string())?;
+        lines.extend(added.report());
+    }
+    lines.push(String::new());
+    lines.extend(ci_install::setup_steps());
+    for line in lines {
         println!("{line}");
     }
     Ok(0)

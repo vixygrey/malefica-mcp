@@ -39,3 +39,33 @@ fn a_development_build_refuses_and_writes_nothing() {
     assert!(output.stdout.is_empty());
     assert!(!dir.path().join(".github").exists());
 }
+
+/// An owner CODEOWNERS cannot hold is refused before anything else, so a typo writes
+/// nothing.
+#[test]
+fn an_unusable_owner_is_refused_before_anything_is_written() {
+    let dir = TempDir::new().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_malefica"))
+        .args(["ci", "install", "--codeowners", "@alice", "not-an-owner"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.starts_with("malefica: `not-an-owner` is not a CODEOWNERS owner"),
+        "{stderr}"
+    );
+    assert!(!dir.path().join(".github").exists());
+
+    let output = Command::new(env!("CARGO_BIN_EXE_malefica"))
+        .args(["ci", "install", "--codeowners"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "clap refuses a flag with no owner"
+    );
+}
