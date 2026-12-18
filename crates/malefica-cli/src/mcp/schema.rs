@@ -5,6 +5,7 @@
 use malefica::base_config::Pending;
 use malefica::base_ref::Standing;
 use malefica::gate_diagnostics::DiagnosticExcerpt;
+use malefica::hook_status::{HookState, HookStatus};
 use malefica::record_entry::{GateExpectation, GateReceipt, GateStatus, RecordEntry};
 use malefica::record_hash::Link;
 use malefica::record_query::CycleState;
@@ -301,6 +302,9 @@ pub struct TddCycleOutput {
     /// Whether HEAD has settings changes that apply only after they are merged into the
     /// base and fetched.
     pub settings_pending: bool,
+    /// Malefica's git hooks that do not run in this repository, so its commits or
+    /// pushes go unchecked; the summary says what each one loses and what to do.
+    pub hooks_not_running: Vec<String>,
     /// When the step did not pass, the end of the test command's standard error.
     pub diagnostic: Option<Diagnostic>,
 }
@@ -331,6 +335,9 @@ pub struct VerifyGateOutput {
     /// Whether HEAD has settings changes that apply only after they are merged into the
     /// base and fetched.
     pub settings_pending: bool,
+    /// Malefica's git hooks that do not run in this repository, so its commits or
+    /// pushes go unchecked; the summary says what each one loses and what to do.
+    pub hooks_not_running: Vec<String>,
 }
 
 /// The result of recording a task.
@@ -622,6 +629,52 @@ impl From<&CycleState> for OpenCycle {
     }
 }
 
+/// Whether git runs one of Malefica's hooks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HookRun {
+    /// The hook git runs calls Malefica itself.
+    Active,
+    /// The hook git runs starts a hook manager whose configuration calls Malefica.
+    ThroughManager,
+    /// The hook is installed or configured, but git does not run it.
+    Inactive,
+    /// Nothing calls it.
+    Missing,
+}
+
+/// One of Malefica's git hooks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct HookView {
+    /// The hook: `pre-commit`, `commit-msg`, `post-commit`, or `pre-push`.
+    pub name: String,
+    /// Whether git runs it.
+    pub state: HookRun,
+    /// The hook manager that calls it, when one does.
+    pub manager: Option<String>,
+    /// What is lost while it does not run, and what to do, or null when it runs.
+    pub warning: Option<String>,
+}
+
+impl From<&HookStatus> for HookView {
+    fn from(hook: &HookStatus) -> Self {
+        let (state, manager) = match &hook.state {
+            HookState::Active => (HookRun::Active, None),
+            HookState::ThroughManager { manager } => {
+                (HookRun::ThroughManager, Some((*manager).to_string()))
+            }
+            HookState::Inactive { .. } => (HookRun::Inactive, None),
+            HookState::Missing => (HookRun::Missing, None),
+        };
+        Self {
+            name: hook.name.to_string(),
+            state,
+            manager,
+            warning: hook.warning(),
+        }
+    }
+}
+
 /// Malefica's state in this worktree.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
 pub struct StatusOutput {
@@ -637,6 +690,8 @@ pub struct StatusOutput {
     pub queued: usize,
     /// The record's last `seq`, or null before its first entry.
     pub head_seq: Option<u64>,
+    /// Each of Malefica's git hooks, and whether git runs it.
+    pub hooks: Vec<HookView>,
 }
 
 impl StatusOutput {
@@ -648,6 +703,7 @@ impl StatusOutput {
             open_cycles: status.open_cycles.iter().map(OpenCycle::from).collect(),
             queued: status.queued,
             head_seq: status.head_seq,
+            hooks: status.hooks.iter().map(HookView::from).collect(),
         }
     }
 }

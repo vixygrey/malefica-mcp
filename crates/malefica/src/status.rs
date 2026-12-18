@@ -1,9 +1,9 @@
 //! One call's orientation for an agent: trust, the base, pending settings, open cycles,
-//! and the gate queue (ADR-0001, decided on #13).
+//! the gate queue, and whether Malefica's git hooks run (ADR-0001 and ADR-0003 rule 4,
+//! decided on #13 and #12).
 //!
 //! Status only reads. It does not accept a base that moved forward, as a run would, and
-//! it does not clear abandoned queue tickets. Whether Malefica's hooks are active is
-//! added by #12, which defines the hooks.
+//! it does not clear abandoned queue tickets.
 
 use std::path::Path;
 use std::process::Command;
@@ -15,6 +15,7 @@ use crate::base_ref::{BaseError, Standing, short_name, standing};
 use crate::command_set::{CommandSet, CommandSetError};
 use crate::fs_boundary::RepositoryFs;
 use crate::gate_queue::{QueueError, held};
+use crate::hook_status::{HookStatus, HookStatusError, hook_status};
 use crate::record_entry::ObjectId;
 use crate::record_hash::Sha256Digest;
 use crate::record_query::{CycleState, open_cycles};
@@ -68,6 +69,8 @@ pub struct Status {
     pub queued: usize,
     /// The record's last `seq`, or `None` before its first entry.
     pub head_seq: Option<u64>,
+    /// Each of Malefica's git hooks, and whether git runs it.
+    pub hooks: Vec<HookStatus>,
 }
 
 /// A status Malefica cannot read.
@@ -83,6 +86,8 @@ pub enum StatusError {
     Queue(#[from] QueueError),
     #[error("{0}")]
     Commands(#[from] CommandSetError),
+    #[error("{0}")]
+    Hooks(#[from] HookStatusError),
 }
 
 /// Reads the status of the worktree at `root`.
@@ -146,6 +151,7 @@ pub fn status<G: Fn() -> Command + Copy>(
         open_cycles: open_cycles(&entries),
         queued: held(fs)?,
         head_seq: entries.last().map(|entry| entry.seq),
+        hooks: hook_status(root, git)?,
     })
 }
 

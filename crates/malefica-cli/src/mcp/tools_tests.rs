@@ -470,3 +470,60 @@ fn a_repository_without_commits_is_refused_by_every_tool() {
         assert!(refusal(reply).contains("commit"), "{reply:?}");
     }
 }
+
+/// Installs `malefica hook <name>` for every hook where git runs hooks from.
+fn install_hooks(project: &TestPlace) {
+    use std::os::unix::fs::PermissionsExt;
+    for name in malefica::hook_status::HOOKS {
+        let path = project.root().join(".git/hooks").join(name);
+        std::fs::write(
+            &path,
+            format!("#!/bin/sh\nexec malefica hook {name} \"$@\"\n"),
+        )
+        .unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+#[test]
+fn the_gate_tools_and_status_say_which_hooks_do_not_run() {
+    let project = TestPlace::trusted();
+    let reply = verify_gate(&project.place, &caller(), &Cancel::new(), &Progress::none());
+    let (output, summary, _) = output_of::<VerifyGateOutput>(&reply);
+    assert_eq!(
+        output["hooks_not_running"],
+        json!(["pre-commit", "commit-msg", "post-commit", "pre-push"])
+    );
+    assert!(
+        summary.contains("Malefica's pre-commit hook does not run here, so commits are not checked and carry no evidence slice; add `malefica hook pre-commit` to the repository's pre-commit hook"),
+        "{summary}"
+    );
+    let reply = status(&project.place, &caller());
+    let (output, summary, _) = output_of::<StatusOutput>(&reply);
+    assert_eq!(output["hooks"][0]["name"], "pre-commit");
+    assert_eq!(output["hooks"][0]["state"], "missing");
+    assert!(
+        output["hooks"][0]["warning"]
+            .as_str()
+            .unwrap()
+            .starts_with("Malefica's pre-commit hook")
+    );
+    assert!(
+        summary.contains("Malefica's pre-push hook does not run here"),
+        "{summary}"
+    );
+
+    install_hooks(&project);
+    let reply = cycle(&project, &step(Step::Red, Some(&["src/a.txt"])));
+    let (output, summary, _) = output_of::<TddCycleOutput>(&reply);
+    assert_eq!(output["hooks_not_running"], json!([]));
+    assert!(!summary.contains("hook does not run"), "{summary}");
+    let reply = status(&project.place, &caller());
+    let (output, summary, _) = output_of::<StatusOutput>(&reply);
+    assert_eq!(output["hooks"][3]["state"], "active");
+    assert_eq!(output["hooks"][3]["warning"], json!(null));
+    assert!(
+        summary.contains("hooks: all of Malefica's git hooks run"),
+        "{summary}"
+    );
+}

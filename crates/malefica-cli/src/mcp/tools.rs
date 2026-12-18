@@ -14,6 +14,7 @@ use malefica::cancel::Cancel;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::gate_queue::QueueError;
 use malefica::gate_runner::RunError;
+use malefica::hook_status::{HookStatus, hook_status};
 use malefica::progress::Progress;
 use malefica::record_store::Record;
 use malefica::record_view::{self, Query};
@@ -86,6 +87,10 @@ pub fn tdd_cycle(
         Ok(settings) => settings,
         Err(message) => return Reply::Refusal(message),
     };
+    let hooks = match hook_status(&place.root, git) {
+        Ok(hooks) => hooks,
+        Err(error) => return Reply::Refusal(error.to_string()),
+    };
     let record = place.record();
     let worktree = Worktree {
         root: &place.root,
@@ -120,12 +125,14 @@ pub fn tdd_cycle(
                 test_file: stepped.test_file.as_ref().map(TestFileCheck::from),
                 overlapping: stepped.overlapping.clone(),
                 settings_pending: stepped.pending != Pending::None,
+                hooks_not_running: not_running(&hooks),
                 diagnostic: stepped
                     .diagnostic
                     .as_ref()
                     .map(|excerpt| Diagnostic::of(excerpt, false)),
             };
-            Reply::answer(&output, stepped.summary().join("\n"), !passed)
+            let summary = with_hook_warnings(stepped.summary(), &hooks);
+            Reply::answer(&output, summary, !passed)
         }
         Err(StepError::Untrusted { message, link }) => Reply::Refusal(format!(
             "{message} The refusal is recorded as entry {}.",
@@ -147,6 +154,10 @@ pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel, progress: &P
     let settings = match place.settings(&store) {
         Ok(settings) => settings,
         Err(message) => return Reply::Refusal(message),
+    };
+    let hooks = match hook_status(&place.root, git) {
+        Ok(hooks) => hooks,
+        Err(error) => return Reply::Refusal(error.to_string()),
     };
     let record = place.record();
     let worktree = Worktree {
@@ -177,8 +188,10 @@ pub fn verify_gate(place: &Place, caller: &Caller, cancel: &Cancel, progress: &P
                     })
                     .collect(),
                 settings_pending: verified.pending != Pending::None,
+                hooks_not_running: not_running(&hooks),
             };
-            Reply::answer(&output, verified.summary().join("\n"), !passed)
+            let summary = with_hook_warnings(verified.summary(), &hooks);
+            Reply::answer(&output, summary, !passed)
         }
         Err(VerifyError::Untrusted { message, link }) => Reply::Refusal(format!(
             "{message} The refusal is recorded as entry {}.",
@@ -365,6 +378,21 @@ pub fn status(place: &Place, caller: &Caller) -> Reply {
     }
 }
 
+/// The names of the hooks git does not run.
+fn not_running(hooks: &[HookStatus]) -> Vec<String> {
+    hooks
+        .iter()
+        .filter(|hook| !hook.runs())
+        .map(|hook| hook.name.to_string())
+        .collect()
+}
+
+/// `lines`, then a warning for each hook git does not run, joined into a summary.
+fn with_hook_warnings(mut lines: Vec<String>, hooks: &[HookStatus]) -> String {
+    lines.extend(hooks.iter().filter_map(HookStatus::warning));
+    lines.join("\n")
+}
+
 fn status_summary(status: &StatusOutput) -> String {
     let mut lines = Vec::new();
     lines.push(match status.base.kind {
@@ -403,6 +431,10 @@ fn status_summary(status: &StatusOutput) -> String {
             cycle.seq
         ));
     }
+    if status.hooks.iter().all(|hook| hook.warning.is_none()) {
+        lines.push("hooks: all of Malefica's git hooks run".to_string());
+    }
+    lines.extend(status.hooks.iter().filter_map(|hook| hook.warning.clone()));
     lines.push(format!("runs in the gate queue: {}", status.queued));
     lines.push(match status.head_seq {
         Some(seq) => format!("record: last entry {seq}"),
