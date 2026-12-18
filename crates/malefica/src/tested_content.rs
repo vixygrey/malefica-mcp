@@ -205,10 +205,18 @@ impl<G: Fn() -> Command> Runner<'_, G> {
             let input = input.to_vec();
             let writer = std::thread::spawn(move || stdin.write_all(&input));
             let output = child.wait_with_output().map_err(spawn_error)?;
-            writer
+            let written = writer
                 .join()
-                .map_err(|_| spawn_error(io::Error::other("the stdin writer panicked")))?
-                .map_err(spawn_error)?;
+                .map_err(|_| spawn_error(io::Error::other("the stdin writer panicked")))?;
+            match written {
+                Ok(()) => {}
+                // git closed its input before reading all of it, as a git that fails
+                // early does. Its exit status and output say what happened, and every
+                // caller judges both, so the closed pipe is not an error of its own
+                // (#155).
+                Err(error) if error.kind() == io::ErrorKind::BrokenPipe => {}
+                Err(error) => return Err(spawn_error(error)),
+            }
             return Ok(output);
         }
         child.wait_with_output().map_err(spawn_error)
