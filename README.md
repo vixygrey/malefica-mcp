@@ -19,7 +19,7 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 
 > **Status: pre-release.**
 > The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
-> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, and `evidence commit` commands, and `malefica mcp`, which serves six of the eight tools.
+> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, and `check-config` commands, and `malefica mcp`, which serves six of the eight tools.
 > The commit hooks run the commit check and put a slice in each commit, the push hook applies the pull request check before a push, and `evidence commit` commits evidence after a rebase; the edit check exists as library code, but no host hook calls it yet.
 > `ci install` refuses to run until there is a release to pin ([docs/pull-request-workflows.md](docs/pull-request-workflows.md)).
 > Everything else described here, including `init`, the host edit hooks, the skills, the eval suite, signing, and releases, is intended behavior.

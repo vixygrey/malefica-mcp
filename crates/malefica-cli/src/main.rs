@@ -11,6 +11,7 @@ use malefica::ci_install;
 use malefica::ci_verify;
 use malefica::commit_hooks;
 use malefica::config::repo_root;
+use malefica::config_check::check_config;
 use malefica::evidence_commit;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::pr_check::{Verdict, check};
@@ -56,6 +57,12 @@ enum Commands {
         #[arg(long)]
         base: bool,
     },
+    /// Report everything Malefica needs here: the base and when it was last fetched, the
+    /// settings and their trust, pending settings, the git hooks, the ignore rule, and the
+    /// pull request workflows, each missing piece with what to do. Exits 0 when all are in
+    /// place, 1 when one is missing, and 2 when it cannot check.
+    #[command(name = "check-config", visible_alias = "examine")]
+    CheckConfig,
     /// Judge a pull request's head against the base commit's rules, from its commits
     /// and evidence slices, as the evidence workflow does. Prints a report; exits 0
     /// when it passes, 1 when a required check fails, and 2 when it cannot check.
@@ -240,6 +247,7 @@ fn main() -> ExitCode {
             };
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
+        Commands::CheckConfig => Worktree::find().and_then(|worktree| run_check_config(&worktree)),
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::Hook { command } => {
             Worktree::find().and_then(|worktree| run_hook(&worktree, &command))
@@ -505,6 +513,21 @@ fn run_evidence_commit(worktree: &Worktree, message: Option<&str>) -> Result<u8,
         }
     }
     Ok(0)
+}
+
+fn run_check_config(worktree: &Worktree) -> Result<u8, String> {
+    let store = RepositoryStore::open(&worktree.root, &worktree.state, git)
+        .map_err(|error| error.to_string())?;
+    let report = check_config(
+        &worktree.root,
+        &worktree.fs,
+        &store,
+        &worktree.record(),
+        git,
+    )
+    .map_err(|error| error.to_string())?;
+    print!("{}", report.render());
+    Ok(if report.passed() { 0 } else { CHECK_FAILED })
 }
 
 fn run_ci_install(codeowners: Option<&[String]>) -> Result<u8, String> {
