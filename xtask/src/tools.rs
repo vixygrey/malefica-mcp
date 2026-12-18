@@ -5,7 +5,9 @@
 //!
 //! `[tools]` pins crates, which `cargo install` builds. `[go-tools]` pins the Go
 //! programs xtask knows, which `go install` builds with the Go on `PATH`, the one
-//! `[toolchains]` pins in CI.
+//! `[toolchains]` pins in CI. `[downloads]` pins release files xtask knows, each by
+//! version and SHA-256; xtask fetches them with curl over HTTPS only and keeps them
+//! only when the digest matches.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -28,14 +30,30 @@ pub struct GoTool {
     pub module: &'static str,
     /// The package `go install` builds.
     pub package: &'static str,
+    /// The flag that prints the version.
+    pub version_flag: &'static str,
+    /// What the first line of that output is, with `{}` where the version goes.
+    pub version_line: &'static str,
 }
 
-/// The Go programs `[go-tools]` may pin.
-pub const GO_TOOLS: &[GoTool] = &[GoTool {
-    name: "actionlint",
-    module: "github.com/rhysd/actionlint",
-    package: "github.com/rhysd/actionlint/cmd/actionlint",
-}];
+/// The Go programs `[go-tools]` may pin. lefthook runs the hook manager tests
+/// (#144).
+pub const GO_TOOLS: &[GoTool] = &[
+    GoTool {
+        name: "actionlint",
+        module: "github.com/rhysd/actionlint",
+        package: "github.com/rhysd/actionlint/cmd/actionlint",
+        version_flag: "-version",
+        version_line: "v{}",
+    },
+    GoTool {
+        name: "lefthook",
+        module: "github.com/evilmartians/lefthook/v2",
+        package: "github.com/evilmartians/lefthook/v2",
+        version_flag: "--version",
+        version_line: "lefthook version {}",
+    },
+];
 
 /// The Go program `name` names, if xtask knows it.
 pub fn go_tool(name: &str) -> Option<&'static GoTool> {
@@ -88,6 +106,262 @@ pub fn parse_go_pins(text: &str, path: &Path) -> Result<Vec<Tool>, XtaskError> {
         });
     }
     Ok(pins)
+}
+
+/// How a release file is kept once its digest matches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kept {
+    /// An npm package tarball, unpacked into `target/xtask-tools/<name>/`, which then
+    /// holds `package/`.
+    NpmPackage,
+    /// A Python zip application, kept as `target/xtask-tools/<name>.pyz`.
+    PythonZipapp,
+}
+
+/// Where a release file's versions are published, for `cargo xtask outdated-tools`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Releases {
+    /// The npm registry's record of the package.
+    Npm { package: &'static str },
+    /// A GitHub repository's releases that carry the file, named with `{}` for the
+    /// version.
+    GitHub {
+        repository: &'static str,
+        asset: &'static str,
+    },
+}
+
+/// A release file `[downloads]` may pin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Download {
+    /// Its name in `[downloads]`.
+    pub name: &'static str,
+    /// Where the file is, with `{}` for each place the version goes.
+    pub url: &'static str,
+    /// How it is kept.
+    pub kept: Kept,
+    /// Where its versions are published.
+    pub releases: Releases,
+}
+
+/// The release files `[downloads]` may pin, for the hook manager tests (#144). husky
+/// has no dependencies, and pre-commit's zip application bundles its own, so each
+/// file is the whole tool.
+pub const DOWNLOADS: &[Download] = &[
+    Download {
+        name: "husky",
+        url: "https://registry.npmjs.org/husky/-/husky-{}.tgz",
+        kept: Kept::NpmPackage,
+        releases: Releases::Npm { package: "husky" },
+    },
+    Download {
+        name: "pre-commit",
+        url: "https://github.com/pre-commit/pre-commit/releases/download/v{}/pre-commit-{}.pyz",
+        kept: Kept::PythonZipapp,
+        releases: Releases::GitHub {
+            repository: "pre-commit/pre-commit",
+            asset: "pre-commit-{}.pyz",
+        },
+    },
+];
+
+/// The release file `name` names, if xtask knows it.
+pub fn download(name: &str) -> Option<&'static Download> {
+    DOWNLOADS.iter().find(|download| download.name == name)
+}
+
+/// One release file pinned to an exact version and the SHA-256 of its bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DownloadPin {
+    pub name: String,
+    pub version: String,
+    pub sha256: String,
+}
+
+/// Reads the `[downloads]` pins from `xtask/tools.toml`.
+pub fn download_pins(root: &Path) -> Result<Vec<DownloadPin>, XtaskError> {
+    let path = pins_path(root);
+    parse_download_pins(&read(&path)?, &path)
+}
+
+/// Parses the `[downloads]` table of `tools.toml`, which may be absent. Names must
+/// be files xtask knows, versions must be exact, and digests must be SHA-256.
+pub fn parse_download_pins(text: &str, path: &Path) -> Result<Vec<DownloadPin>, XtaskError> {
+    let invalid = |reason: String| XtaskError::ToolPins {
+        path: path.to_path_buf(),
+        reason,
+    };
+    let table: toml::Table = text
+        .parse()
+        .map_err(|error: toml::de::Error| invalid(error.to_string()))?;
+    let Some(value) = table.get("downloads") else {
+        return Ok(Vec::new());
+    };
+    let downloads = value
+        .as_table()
+        .ok_or_else(|| invalid("[downloads] is not a table".to_string()))?;
+    let release = pattern(r"^\d+\.\d+\.\d+$")?;
+    let digest = pattern(r"^[0-9a-f]{64}$")?;
+    let mut pins = Vec::new();
+    for (name, value) in downloads {
+        if download(name).is_none() {
+            let known: Vec<&str> = DOWNLOADS.iter().map(|download| download.name).collect();
+            return Err(invalid(format!(
+                "`{name}` is not a release file xtask can fetch; the known ones are {}",
+                known.join(", ")
+            )));
+        }
+        let entry = value
+            .as_table()
+            .ok_or_else(|| invalid(format!("[downloads.{name}] is not a table")))?;
+        if let Some(key) = entry
+            .keys()
+            .find(|key| !matches!(key.as_str(), "version" | "sha256"))
+        {
+            return Err(invalid(format!(
+                "[downloads.{name}] has `{key}`, but only `version` and `sha256` belong there"
+            )));
+        }
+        let field = |key: &str| {
+            entry
+                .get(key)
+                .and_then(toml::Value::as_str)
+                .ok_or_else(|| invalid(format!("[downloads.{name}] has no `{key}` string")))
+        };
+        let version = field("version")?;
+        if !release.is_match(version) {
+            return Err(invalid(format!(
+                "`{name}` is pinned to `{version}`, which is not an exact version like 1.2.3"
+            )));
+        }
+        let sha256 = field("sha256")?;
+        if !digest.is_match(sha256) {
+            return Err(invalid(format!(
+                "the `sha256` of `{name}` is not 64 lowercase hexadecimal characters"
+            )));
+        }
+        pins.push(DownloadPin {
+            name: name.clone(),
+            version: version.to_string(),
+            sha256: sha256.to_string(),
+        });
+    }
+    Ok(pins)
+}
+
+/// The URL of `download` at `version`.
+pub fn download_url(download: &Download, version: &str) -> String {
+    download.url.replace("{}", version)
+}
+
+/// Where `install` keeps the release file `download`: the unpacked npm package's
+/// directory, or the zip application.
+pub fn download_path(root: &Path, download: &Download) -> PathBuf {
+    match download.kept {
+        Kept::NpmPackage => install_root(root).join(download.name).join("package"),
+        Kept::PythonZipapp => install_root(root).join(format!("{}.pyz", download.name)),
+    }
+}
+
+/// The version of the release file `download` that is installed, or `None` when it
+/// is missing or reads as something unexpected: the unpacked package's
+/// `package.json`, or what the zip application prints for `--version`.
+fn installed_download(root: &Path, download: &Download) -> Option<String> {
+    let path = download_path(root, download);
+    match download.kept {
+        Kept::NpmPackage => {
+            let manifest = std::fs::read(path.join("package.json")).ok()?;
+            let json: serde_json::Value = serde_json::from_slice(&manifest).ok()?;
+            (json.get("name")?.as_str()? == download.name)
+                .then(|| json.get("version")?.as_str().map(str::to_string))?
+        }
+        Kept::PythonZipapp => {
+            let output = Command::new("python3")
+                .arg(&path)
+                .arg("--version")
+                .output()
+                .ok()?;
+            if !output.status.success() {
+                return None;
+            }
+            parse_version_output(download.name, &String::from_utf8_lossy(&output.stdout))
+        }
+    }
+}
+
+/// Fetches the release file `pin` names, checks its SHA-256, and keeps it.
+fn install_download(root: &Path, pin: &DownloadPin) -> Result<(), XtaskError> {
+    let Some(download) = download(&pin.name) else {
+        return Err(XtaskError::ToolPins {
+            path: pins_path(root),
+            reason: format!("`{}` is not a release file xtask can fetch", pin.name),
+        });
+    };
+    let url = download_url(download, &pin.version);
+    let install_root = install_root(root);
+    let io = |operation: &str, path: &Path| {
+        let label = format!("{operation} {}", path.display());
+        move |source| XtaskError::Spawn {
+            command: label.clone(),
+            source,
+        }
+    };
+    std::fs::create_dir_all(&install_root).map_err(io("create", &install_root))?;
+    let fetched = install_root.join(format!(".{}.download", pin.name));
+    let mut curl = Command::new("curl");
+    curl.args([
+        "--fail",
+        "--silent",
+        "--show-error",
+        "--location",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--tlsv1.2",
+        "--output",
+    ])
+    .arg(&fetched)
+    .args(["--", &url]);
+    crate::steps::run(&format!("curl {url}"), &mut curl)?;
+    let bytes = std::fs::read(&fetched).map_err(io("read", &fetched))?;
+    let found = sha256(&bytes);
+    if found != pin.sha256 {
+        std::fs::remove_file(&fetched).map_err(io("remove", &fetched))?;
+        return Err(XtaskError::DownloadDigest {
+            tool: pin.name.clone(),
+            url,
+            pinned: pin.sha256.clone(),
+            found,
+        });
+    }
+    match download.kept {
+        Kept::NpmPackage => {
+            let dir = install_root.join(download.name);
+            if dir.exists() {
+                std::fs::remove_dir_all(&dir).map_err(io("remove", &dir))?;
+            }
+            std::fs::create_dir_all(&dir).map_err(io("create", &dir))?;
+            let mut unpack = Command::new("tar");
+            unpack.arg("-xzf").arg(&fetched).arg("-C").arg(&dir);
+            crate::steps::run(&format!("tar -xzf {}", fetched.display()), &mut unpack)?;
+            std::fs::remove_file(&fetched).map_err(io("remove", &fetched))?;
+        }
+        Kept::PythonZipapp => {
+            let path = download_path(root, download);
+            std::fs::rename(&fetched, &path).map_err(io("rename", &fetched))?;
+        }
+    }
+    Ok(())
+}
+
+/// The SHA-256 of `bytes`, as 64 lowercase hexadecimal characters.
+pub fn sha256(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 /// The language toolchains `[toolchains]` may pin.
@@ -254,10 +528,16 @@ pub fn parse_version_output(name: &str, output: &str) -> Option<String> {
     (words.next()? == name).then(|| words.next().map(str::to_string))?
 }
 
-/// The version in the output of `<tool> -version`, which a Go program built from a
-/// module release prints alone on its first line, as `v<version>`.
-pub fn parse_go_version_output(output: &str) -> Option<String> {
-    let version = output.lines().next()?.trim().strip_prefix('v')?;
+/// The version in the output of a Go program's version flag, whose first line is
+/// `tool.version_line` with the version in place of `{}`.
+pub fn parse_go_version_output(tool: &GoTool, output: &str) -> Option<String> {
+    let (before, after) = tool.version_line.split_once("{}")?;
+    let version = output
+        .lines()
+        .next()?
+        .trim()
+        .strip_prefix(before)?
+        .strip_suffix(after)?;
     pattern(r"^\d+\.\d+\.\d+$")
         .ok()?
         .is_match(version)
@@ -267,20 +547,16 @@ pub fn parse_go_version_output(output: &str) -> Option<String> {
 /// The installed version of `name`, or `None` if it is missing or prints
 /// something unexpected.
 fn installed_version(root: &Path, name: &str) -> Option<String> {
-    let flag = if go_tool(name).is_some() {
-        "-version"
-    } else {
-        "--version"
-    };
+    let go = go_tool(name);
+    let flag = go.map_or("--version", |tool| tool.version_flag);
     let output = command(root, name).arg(flag).output().ok()?;
     if !output.status.success() {
         return None;
     }
     let text = String::from_utf8_lossy(&output.stdout);
-    if go_tool(name).is_some() {
-        parse_go_version_output(&text)
-    } else {
-        parse_version_output(name, &text)
+    match go {
+        Some(tool) => parse_go_version_output(tool, &text),
+        None => parse_version_output(name, &text),
     }
 }
 
@@ -291,7 +567,7 @@ fn all_pins(root: &Path) -> Result<Vec<Tool>, XtaskError> {
     Ok(all)
 }
 
-/// The pin for `name`.
+/// The pin for `name`, among the crates and Go programs.
 fn pin(root: &Path, name: &str) -> Result<Tool, XtaskError> {
     all_pins(root)?
         .into_iter()
@@ -325,13 +601,30 @@ pub fn require(root: &Path, name: &str) -> Result<Command, XtaskError> {
 /// `target/xtask-tools`, and `cargo install` or `go install` replaces a copy at
 /// another version.
 pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
+    let downloads = download_pins(root)?;
+    let wanted = |name: &str| only.is_empty() || only.contains(&name);
     let selected = match only {
         [] => all_pins(root)?,
         names => names
             .iter()
+            .filter(|name| !downloads.iter().any(|pin| pin.name == **name))
             .map(|name| pin(root, name))
             .collect::<Result<_, _>>()?,
     };
+    for pin in downloads.iter().filter(|pin| wanted(&pin.name)) {
+        let Some(download) = download(&pin.name) else {
+            continue;
+        };
+        if installed_download(root, download).as_deref() == Some(pin.version.as_str()) {
+            println!("{} {} is already installed", pin.name, pin.version);
+            continue;
+        }
+        println!(
+            "installing {} {} into target/xtask-tools; this fetches the release file and checks its SHA-256",
+            pin.name, pin.version
+        );
+        install_download(root, pin)?;
+    }
     let install_root = install_root(root);
     for tool in selected {
         if installed_version(root, &tool.name).as_deref() == Some(tool.version.as_str()) {
@@ -554,26 +847,158 @@ mod tests {
     }
 
     #[test]
-    fn go_version_output_starts_with_the_release() {
+    fn go_version_output_matches_each_programs_line() {
+        let actionlint = go_tool("actionlint").unwrap();
         assert_eq!(
-            parse_go_version_output("v1.7.12\ninstalled by building from source\n").as_deref(),
+            parse_go_version_output(actionlint, "v1.7.12\ninstalled by building from source\n")
+                .as_deref(),
             Some("1.7.12")
         );
         for output in ["1.7.12\n", "v1.7\n", "(devel)\n", "", "vx.y.z"] {
-            assert_eq!(parse_go_version_output(output), None, "{output:?}");
+            assert_eq!(
+                parse_go_version_output(actionlint, output),
+                None,
+                "{output:?}"
+            );
         }
+        let lefthook = go_tool("lefthook").unwrap();
+        assert_eq!(
+            parse_go_version_output(lefthook, "lefthook version 2.3.2 \n").as_deref(),
+            Some("2.3.2")
+        );
+        assert_eq!(parse_go_version_output(lefthook, "v2.3.2\n"), None);
     }
 
     #[test]
-    fn the_repository_pins_actionlint_as_a_go_tool() {
+    fn the_repository_pins_its_go_tools() {
         let root = &crate::workspace_root().unwrap();
         let go = go_pins(root).unwrap();
         assert_eq!(
             go.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(),
-            ["actionlint"]
+            ["actionlint", "lefthook"]
         );
         assert!(pin(root, "actionlint").is_ok());
-        assert!(go_tool("actionlint").is_some_and(|tool| tool.package.starts_with(tool.module)));
+        for tool in GO_TOOLS {
+            assert!(tool.package.starts_with(tool.module), "{}", tool.name);
+            assert!(tool.version_line.contains("{}"), "{}", tool.name);
+        }
+    }
+
+    #[test]
+    fn download_pins_are_read_and_checked() {
+        let path = Path::new("tools.toml");
+        let digest = "a".repeat(64);
+        let pins = parse_download_pins(
+            &format!("[downloads.husky]\nversion = \"9.1.7\"\nsha256 = \"{digest}\"\n"),
+            path,
+        )
+        .unwrap();
+        assert_eq!(
+            pins,
+            [DownloadPin {
+                name: "husky".to_string(),
+                version: "9.1.7".to_string(),
+                sha256: digest.clone(),
+            }]
+        );
+        assert!(parse_download_pins("[tools]\n", path).unwrap().is_empty());
+        for (text, reason) in [
+            (
+                format!("[downloads.npm]\nversion = \"1.0.0\"\nsha256 = \"{digest}\"\n"),
+                "not a release file xtask can fetch",
+            ),
+            (
+                format!("[downloads.husky]\nversion = \"9.1\"\nsha256 = \"{digest}\"\n"),
+                "not an exact version",
+            ),
+            (
+                "[downloads.husky]\nversion = \"9.1.7\"\nsha256 = \"ABC\"\n".to_string(),
+                "not 64 lowercase hexadecimal characters",
+            ),
+            (
+                "[downloads.husky]\nversion = \"9.1.7\"\n".to_string(),
+                "has no `sha256` string",
+            ),
+            (
+                format!(
+                    "[downloads.husky]\nversion = \"9.1.7\"\nsha256 = \"{digest}\"\nurl = \"x\"\n"
+                ),
+                "only `version` and `sha256` belong there",
+            ),
+            (
+                "[downloads]\nhusky = \"9.1.7\"\n".to_string(),
+                "is not a table",
+            ),
+            ("downloads = 1\n".to_string(), "is not a table"),
+            ("[downloads\n".to_string(), "invalid tool pins"),
+        ] {
+            let error = parse_download_pins(&text, path).unwrap_err().to_string();
+            assert!(error.contains(reason), "{text}: {error}");
+        }
+    }
+
+    #[test]
+    fn downloads_are_fetched_over_https_and_kept_by_kind() {
+        for download in DOWNLOADS {
+            let url = download_url(download, "1.2.3");
+            assert!(
+                url.starts_with("https://") && url.contains("1.2.3"),
+                "{url}"
+            );
+            assert!(!url.contains("{}"), "{url}");
+        }
+        let root = Path::new("/r");
+        assert_eq!(
+            download_path(root, download("husky").unwrap()),
+            Path::new("/r/target/xtask-tools/husky/package")
+        );
+        assert_eq!(
+            download_path(root, download("pre-commit").unwrap()),
+            Path::new("/r/target/xtask-tools/pre-commit.pyz")
+        );
+        assert_eq!(
+            sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn a_missing_download_has_no_version() {
+        let dir = tempfile::tempdir().unwrap();
+        for download in DOWNLOADS {
+            assert_eq!(installed_download(dir.path(), download), None);
+        }
+        let package = dir.path().join("target/xtask-tools/husky/package");
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(
+            package.join("package.json"),
+            r#"{"name": "other", "version": "1.0.0"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            installed_download(dir.path(), download("husky").unwrap()),
+            None
+        );
+        std::fs::write(
+            package.join("package.json"),
+            r#"{"name": "husky", "version": "9.1.7"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            installed_download(dir.path(), download("husky").unwrap()).as_deref(),
+            Some("9.1.7")
+        );
+    }
+
+    #[test]
+    fn the_repository_pins_its_release_files() {
+        let root = &crate::workspace_root().unwrap();
+        let names: Vec<String> = download_pins(root)
+            .unwrap()
+            .into_iter()
+            .map(|pin| pin.name)
+            .collect();
+        assert_eq!(names, ["husky", "pre-commit"]);
     }
 
     #[test]

@@ -298,28 +298,44 @@ fn write_script(dir: &Path, name: &str) -> Result<bool, HookInstallError> {
     Ok(true)
 }
 
-/// The lines to add to `manager` so it runs each hook in `missing`, for a person to
-/// copy.
-pub fn manager_lines(manager: &Manager, missing: &[&str]) -> Vec<String> {
+/// What to add to a hook manager so it runs Malefica's hooks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManagerLines {
+    /// Where the lines go, as `in <file>` with what to add after it.
+    pub place: String,
+    /// The lines to copy, exactly as they go in.
+    pub lines: Vec<String>,
+    /// What to do or know once they are in, each a sentence, never copied.
+    pub notes: Vec<String>,
+}
+
+/// What to add to `manager` so it runs each hook in `missing`, for a person to copy.
+pub fn manager_lines(manager: &Manager, missing: &[&str]) -> ManagerLines {
     match manager {
-        Manager::Husky => missing
-            .iter()
-            .map(|name| format!("in `.husky/{name}`: {}", call(name)))
-            .collect(),
-        Manager::HooksPath { dir } | Manager::GitHooks { dir, .. } => {
-            let mut lines: Vec<String> = missing
+        Manager::Husky => ManagerLines {
+            place: "in each file under `.husky/`, add its line".to_string(),
+            lines: missing
                 .iter()
-                .map(|name| format!("in {}: {} || exit $?", dir.join(name).display(), call(name)))
-                .collect();
-            if missing.contains(&"pre-push") {
-                lines.push(
-                    "`malefica hook pre-push` reads the refs git is pushing from standard input, so call it before anything else in the pre-push hook reads them".to_string(),
-                );
-            }
-            lines
-        }
+                .map(|name| format!(".husky/{name}: {}", call(name)))
+                .collect(),
+            notes: Vec::new(),
+        },
+        Manager::HooksPath { dir } | Manager::GitHooks { dir, .. } => ManagerLines {
+            place: format!("in each hook script in {}, add its line", dir.display()),
+            lines: missing
+                .iter()
+                .map(|name| format!("{name}: {} || exit $?", call(name)))
+                .collect(),
+            notes: if missing.contains(&"pre-push") {
+                vec![
+                    "`malefica hook pre-push` reads the refs git is pushing from standard input, so call it before anything else in the pre-push hook reads them.".to_string(),
+                ]
+            } else {
+                Vec::new()
+            },
+        },
         Manager::Lefthook { file } => {
-            let mut lines = vec![format!("in `{file}`:")];
+            let mut lines = Vec::new();
             for name in missing {
                 lines.push(format!("{name}:"));
                 lines.push("  commands:".to_string());
@@ -336,21 +352,25 @@ pub fn manager_lines(manager: &Manager, missing: &[&str]) -> Vec<String> {
                     lines.push("      use_stdin: true".to_string());
                 }
             }
-            lines
+            ManagerLines {
+                place: format!("in `{file}`, add"),
+                lines,
+                notes: vec![
+                    "Then run `lefthook install`, so lefthook installs these hooks.".to_string(),
+                ],
+            }
         }
         Manager::PreCommit => {
-            let mut lines = vec![
-                "in `.pre-commit-config.yaml`, under `repos:`:".to_string(),
-                "  - repo: local".to_string(),
-                "    hooks:".to_string(),
-            ];
+            let mut lines = vec!["  - repo: local".to_string(), "    hooks:".to_string()];
             for name in missing {
                 lines.push(format!("      - id: malefica-{name}"));
                 lines.push(format!("        name: malefica {name}"));
                 lines.push(format!(
                     "        entry: {}",
                     if *name == "pre-push" {
-                        "sh -c 'exec malefica hook pre-push --to \"$PRE_COMMIT_TO_REF\" --from \"$PRE_COMMIT_FROM_REF\"'"
+                        // A push that brings the root commit gets no refs from the
+                        // framework, only the branch, which is then new on the remote.
+                        "sh -c 'exec malefica hook pre-push --to \"${PRE_COMMIT_TO_REF:-$PRE_COMMIT_LOCAL_BRANCH}\" ${PRE_COMMIT_FROM_REF:+--from \"$PRE_COMMIT_FROM_REF\"}'"
                             .to_string()
                     } else {
                         format!("malefica hook {name}")
@@ -363,11 +383,20 @@ pub fn manager_lines(manager: &Manager, missing: &[&str]) -> Vec<String> {
                 }
                 lines.push(format!("        stages: [{name}]"));
             }
-            lines.push(format!(
-                "then install those stages: `pre-commit install --hook-type {}`",
+            let mut notes = vec![format!(
+                "Then run `pre-commit install --hook-type {}`, so the framework installs these stages.",
                 missing.join(" --hook-type ")
-            ));
-            lines
+            )];
+            if missing.contains(&"pre-push") {
+                notes.push(
+                    "The pre-commit framework runs its pre-push hook for the first branch a push updates, so push one branch at a time to have each checked.".to_string(),
+                );
+            }
+            ManagerLines {
+                place: "in `.pre-commit-config.yaml`, add under `repos:`".to_string(),
+                lines,
+                notes,
+            }
         }
     }
 }

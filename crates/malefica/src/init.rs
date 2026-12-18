@@ -407,20 +407,35 @@ fn hooks<G: Fn() -> Command + Copy>(
     say(
         terminal,
         &format!(
-            "Hooks: this repository runs its hooks through {}, so `malefica init` changes nothing there. Add these lines so Malefica's {} hooks run:",
+            "Hooks: this repository runs its hooks through {}, so `malefica init` changes nothing there. Add these lines so Malefica's {} hooks run.",
             names.join(" and "),
             missing.join(", ")
         ),
     )?;
     for manager in &found {
-        if found.len() > 1 {
-            say(terminal, &format!("For {}:", manager.describe()))?;
+        let added = manager_lines(manager, &missing);
+        let place = if found.len() > 1 {
+            format!("For {}, {}:", manager.describe(), added.place)
+        } else {
+            format!("{}:", capitalized(&added.place))
+        };
+        say(terminal, &place)?;
+        for line in &added.lines {
+            say(terminal, &format!("    {line}"))?;
         }
-        for line in manager_lines(manager, &missing) {
-            say(terminal, &format!("  {line}"))?;
+        for note in &added.notes {
+            say(terminal, note)?;
         }
     }
     Ok(false)
+}
+
+/// `text` with its first letter in capitals.
+fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(chars).collect()
+    })
 }
 
 /// Has the person choose the base and trust the commands, and returns whether both

@@ -103,7 +103,7 @@ cargo xtask ci
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
 CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
 
-- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`), and the Go toolchain the tests run, are written only in `xtask/tools.toml`.
+- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go toolchain the tests run, are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
 - Rust 2024 edition. `rust-toolchain.toml` pins the Rust release Malefica builds with, and Dependabot moves it to each new stable release.
   `Cargo.toml`'s `rust-version` is the oldest Rust Malefica supports; raise it only when the code needs a newer release.

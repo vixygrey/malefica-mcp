@@ -66,6 +66,17 @@ pub enum XtaskError {
     ToolMissing { tool: String, pinned: String },
 
     #[error(
+        "the {tool} release file at {url} has SHA-256 {found}, but xtask/tools.toml pins {pinned}; \
+         nothing was kept. If the release really changed, find out why before pinning the new digest"
+    )]
+    DownloadDigest {
+        tool: String,
+        url: String,
+        pinned: String,
+        found: String,
+    },
+
+    #[error(
         "`{command}` reported problems in a form xtask cannot read: {output}; \
          run the command yourself to see them"
     )]

@@ -92,11 +92,17 @@ jobs:
       - name: Every check
         if: ${{ !matrix.target }}
         run: cargo xtask ci
+      # The hook manager tests run husky, lefthook, and pre-commit at the
+      # versions xtask/tools.toml pins. `cargo xtask ci` installs every pinned
+      # tool on the other entries; these install only the three.
+      - name: Install the hook managers the tests run
+        if: matrix.target
+        run: cargo xtask install-tools lefthook husky pre-commit
       # The shipped crates' tests, built as the static binary that platform's
       # users get, so the C library the gate runner starts commands through is
       # musl. Without --workspace, cargo tests the default members, crates/*;
-      # xtask ships nothing, and its tests need the pinned tools, which this
-      # entry does not install.
+      # xtask ships nothing, and its tests need the other pinned tools, which
+      # this entry does not install.
       - name: The tests, as a musl build
         if: matrix.target
         env:

@@ -1,5 +1,6 @@
-//! Reports pinned tools that have fallen behind crates.io or the Go module proxy,
-//! and pinned language toolchains that have fallen behind their release channel.
+//! Reports pinned tools that have fallen behind crates.io, the Go module proxy, the
+//! npm registry, or GitHub releases, and pinned language toolchains that have fallen
+//! behind their release channel.
 //!
 //! Dependabot cannot update `xtask/tools.toml`, so a weekly CI job runs this
 //! instead. Like Cargo's dependency cooldown, it ignores a release until it
@@ -13,7 +14,7 @@ use jiff::{SignedDuration, Timestamp};
 
 use crate::error::{XtaskError, pattern, read};
 use crate::finding::{Check, Finding};
-use crate::tools::{self, GoTool, Tool};
+use crate::tools::{self, Download, DownloadPin, GoTool, Releases, Tool};
 
 const USER_AGENT: &str = "malefica-xtask (https://github.com/vixygrey/malefica-mcp)";
 const HOURS_PER_DAY: i64 = 24;
@@ -31,6 +32,12 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
         // `[go-tools]` accepts only programs xtask knows.
         if let Some(go) = tools::go_tool(&tool.name) {
             findings.extend(compare_go_tool(go, &tool.version, now, cooldown, &curl)?);
+        }
+    }
+    for pin in tools::download_pins(root)? {
+        // `[downloads]` accepts only files xtask knows.
+        if let Some(download) = tools::download(&pin.name) {
+            findings.extend(compare_download(download, &pin, now, cooldown, &curl)?);
         }
     }
     for toolchain in tools::toolchains(root)? {
@@ -220,6 +227,123 @@ fn judge(
         ));
     }
     findings
+}
+
+/// Findings for one `[downloads]` pin, against the releases where its file is
+/// published.
+fn compare_download(
+    download: &Download,
+    pin: &DownloadPin,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let source = |reason: String| XtaskError::Registry {
+        tool: download.name.to_string(),
+        reason,
+    };
+    let plain = pattern(r"^v?(\d+)\.(\d+)\.(\d+)$")?;
+    let version = |text: &str| -> Result<Option<(u64, u64, u64)>, XtaskError> {
+        let Some(caps) = plain.captures(text) else {
+            return Ok(None);
+        };
+        let part = |index: usize| {
+            caps[index]
+                .parse::<u64>()
+                .map_err(|e| source(e.to_string()))
+        };
+        Ok(Some((part(1)?, part(2)?, part(3)?)))
+    };
+    let timestamp = |text: Option<&str>, release: &str| {
+        text.ok_or_else(|| source(format!("{release} has no publish time")))?
+            .parse::<Timestamp>()
+            .map_err(|error| source(format!("{release}: {error}")))
+    };
+    let mut releases = Vec::new();
+    let where_published = match download.releases {
+        Releases::Npm { package } => {
+            let record = get(&format!("https://registry.npmjs.org/{package}")).map_err(source)?;
+            let json: serde_json::Value =
+                serde_json::from_str(&record).map_err(|error| source(error.to_string()))?;
+            let versions = json
+                .get("versions")
+                .and_then(serde_json::Value::as_object)
+                .ok_or_else(|| source("the record has no `versions`".to_string()))?;
+            for (text, entry) in versions {
+                let Some(number) = version(text)? else {
+                    continue;
+                };
+                let published = json
+                    .get("time")
+                    .and_then(|time| time.get(text))
+                    .and_then(serde_json::Value::as_str);
+                releases.push(Release {
+                    version: number,
+                    text: text.clone(),
+                    yanked: entry.get("deprecated").is_some(),
+                    published: timestamp(published, text)?,
+                });
+            }
+            "the npm registry"
+        }
+        Releases::GitHub { repository, asset } => {
+            let list = get(&format!(
+                "https://api.github.com/repos/{repository}/releases?per_page=100"
+            ))
+            .map_err(source)?;
+            let json: serde_json::Value =
+                serde_json::from_str(&list).map_err(|error| source(error.to_string()))?;
+            let entries = json
+                .as_array()
+                .ok_or_else(|| source("the releases are not a list".to_string()))?;
+            for entry in entries {
+                let flag = |key: &str| entry.get(key).and_then(serde_json::Value::as_bool);
+                let tag = entry
+                    .get("tag_name")
+                    .and_then(serde_json::Value::as_str)
+                    .ok_or_else(|| source("a release has no `tag_name`".to_string()))?;
+                let Some(number) = version(tag)? else {
+                    continue;
+                };
+                let text = tag.trim_start_matches('v').to_string();
+                let file = asset.replace("{}", &text);
+                let carries = entry
+                    .get("assets")
+                    .and_then(serde_json::Value::as_array)
+                    .is_some_and(|assets| {
+                        assets.iter().any(|item| {
+                            item.get("name").and_then(serde_json::Value::as_str) == Some(&file)
+                        })
+                    });
+                if flag("draft") == Some(true) || flag("prerelease") == Some(true) || !carries {
+                    continue;
+                }
+                let published = entry
+                    .get("published_at")
+                    .and_then(serde_json::Value::as_str);
+                releases.push(Release {
+                    version: number,
+                    published: timestamp(published, &text)?,
+                    text,
+                    yanked: false,
+                });
+            }
+            "GitHub releases"
+        }
+    };
+    let key = format!("downloads.{}.version", download.name);
+    Ok(judge(
+        &Pin {
+            name: download.name,
+            version: &pin.version,
+            key: &key,
+            source: where_published,
+            then: "set its `sha256` to the new release file's, run `cargo xtask install-tools`, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    ))
 }
 
 /// The Go module proxy publishes every Go release as a version of the
@@ -867,5 +991,161 @@ mod tests {
             })
         };
         assert!(compare_go("1.27.5", now(), WEEK, &bad_json).is_err());
+    }
+
+    fn download_pin(name: &str, version: &str) -> DownloadPin {
+        DownloadPin {
+            name: name.to_string(),
+            version: version.to_string(),
+            sha256: "a".repeat(64),
+        }
+    }
+
+    #[test]
+    fn an_npm_download_is_compared_with_the_registry() {
+        let record = serde_json::json!({
+            "versions": {
+                "9.1.6": {},
+                "9.1.7": {},
+                "9.2.0": {},
+                "10.0.0-beta.1": {},
+                "9.3.0": {"deprecated": "broken"},
+            },
+            "time": {
+                "9.1.6": "2024-09-01T00:00:00Z",
+                "9.1.7": "2024-11-18T15:28:26.026Z",
+                "9.2.0": "2026-12-01T00:00:00Z",
+                "10.0.0-beta.1": "2026-11-01T00:00:00Z",
+                "9.3.0": "2026-11-02T00:00:00Z",
+            },
+        })
+        .to_string();
+        let get = |url: &str| {
+            assert_eq!(url, "https://registry.npmjs.org/husky");
+            Ok(record.clone())
+        };
+        let husky = tools::download("husky").unwrap();
+        let findings =
+            compare_download(husky, &download_pin("husky", "9.1.7"), now(), WEEK, &get).unwrap();
+        assert_eq!(findings.len(), 1);
+        let text = findings[0].to_string();
+        assert!(
+            text.contains("husky is pinned to 9.1.7, but 9.2.0 has been out"),
+            "{text}"
+        );
+        assert!(
+            text.contains("set `downloads.husky.version` to \"9.2.0\""),
+            "{text}"
+        );
+        assert!(
+            text.contains("set its `sha256` to the new release file's"),
+            "{text}"
+        );
+        let current =
+            compare_download(husky, &download_pin("husky", "9.2.0"), now(), WEEK, &get).unwrap();
+        assert!(current.is_empty(), "{current:?}");
+        let gone =
+            compare_download(husky, &download_pin("husky", "9.3.0"), now(), WEEK, &get).unwrap();
+        assert!(
+            gone[0]
+                .to_string()
+                .contains("husky 9.3.0 was yanked from the npm registry")
+        );
+    }
+
+    #[test]
+    fn a_github_download_counts_only_releases_that_carry_the_file() {
+        let release = |tag: &str, published: &str, asset: &str, prerelease: bool| {
+            serde_json::json!({
+                "tag_name": tag,
+                "published_at": published,
+                "draft": false,
+                "prerelease": prerelease,
+                "assets": [{"name": asset}],
+            })
+        };
+        let list = serde_json::json!([
+            release(
+                "v4.7.0",
+                "2026-10-13T15:35:39Z",
+                "pre-commit-4.7.0.pyz",
+                false
+            ),
+            release(
+                "v4.8.0",
+                "2026-11-20T00:00:00Z",
+                "pre-commit-4.8.0.tar.gz",
+                false
+            ),
+            release(
+                "v4.9.0",
+                "2026-11-21T00:00:00Z",
+                "pre-commit-4.9.0.pyz",
+                true
+            ),
+            release(
+                "nightly",
+                "2026-11-22T00:00:00Z",
+                "pre-commit-nightly.pyz",
+                false
+            ),
+        ])
+        .to_string();
+        let get = |url: &str| {
+            assert_eq!(
+                url,
+                "https://api.github.com/repos/pre-commit/pre-commit/releases?per_page=100"
+            );
+            Ok(list.clone())
+        };
+        let pre_commit = tools::download("pre-commit").unwrap();
+        let pin = download_pin("pre-commit", "4.7.0");
+        assert!(
+            compare_download(pre_commit, &pin, now(), WEEK, &get)
+                .unwrap()
+                .is_empty()
+        );
+        let unknown = compare_download(
+            pre_commit,
+            &download_pin("pre-commit", "4.8.0"),
+            now(),
+            WEEK,
+            &get,
+        )
+        .unwrap();
+        assert!(
+            unknown[0]
+                .to_string()
+                .contains("pre-commit 4.8.0 is not on GitHub releases"),
+            "{}",
+            unknown[0]
+        );
+    }
+
+    #[test]
+    fn unreadable_download_releases_are_errors() {
+        let husky = tools::download("husky").unwrap();
+        let pre_commit = tools::download("pre-commit").unwrap();
+        let pin = download_pin("husky", "9.1.7");
+        for (download, answer) in [
+            (husky, "not json"),
+            (husky, "{}"),
+            (husky, r#"{"versions": {"9.1.7": {}}, "time": {}}"#),
+            (
+                husky,
+                r#"{"versions": {"9.1.7": {}}, "time": {"9.1.7": "yesterday"}}"#,
+            ),
+            (pre_commit, "{}"),
+            (pre_commit, r#"[{"published_at": "2026-01-01T00:00:00Z"}]"#),
+        ] {
+            let get = |_: &str| Ok(answer.to_string());
+            let error = compare_download(download, &pin, now(), WEEK, &get).unwrap_err();
+            assert!(
+                matches!(error, XtaskError::Registry { .. }),
+                "{answer}: {error}"
+            );
+        }
+        let failing = |_: &str| Err("offline".to_string());
+        assert!(compare_download(husky, &pin, now(), WEEK, &failing).is_err());
     }
 }
