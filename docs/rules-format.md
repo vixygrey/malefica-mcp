@@ -57,6 +57,10 @@ A file holding only `version = 1` is the same as no file.
   The path has no empty, `.`, or `..` segment, no backslash, and no control character, and it is not `gates.toml` or `rules.toml`.
   The file must exist at the same commit as the rest of the settings, as a regular file within the settings limits.
   Malefica does not read the file itself: the check of settings commits ([ADR-0012](decisions/0012-settings-from-the-base.md), section 8) passes it to git as `gpg.ssh.allowedSignersFile`, so git's reading is the only one.
+- **Where signatures are checked.** The pull request check judges every settings commit in the pull request against the base's file.
+  Locally, whenever the base moves forward, every commit between the last accepted base and the new one that changes `.malefica/config/` is judged against the file its parent's settings name, when they set `signed_by`, so a commit cannot add the key that signs it ([ADR-0012](decisions/0012-settings-from-the-base.md), section 8).
+  A merge changes the settings only where it differs from every parent, so merging a signed change needs no signature of its own.
+  A base that fails is refused, and nothing runs or is judged until a person confirms it with `malefica trust --base`.
   The schema cannot check the segments or that the file exists.
 - **The reference pattern** uses the syntax of Rust's [`regex`](https://docs.rs/regex) crate, which runs in time linear in the message's length.
   It is case-sensitive as written; start it with `(?i)` to ignore case.
