@@ -1110,16 +1110,7 @@ fn moved_out<G: Fn() -> Command>(
     if config.tree == base.tree {
         return Ok(Vec::new());
     }
-    let (gates, _) = config.settings()?;
-    let theirs = gates.files();
-    Ok(head_tree
-        .keys()
-        .filter(|path| {
-            matches!(classes.classify(path), Ok(FileClass::Implementation))
-                && !matches!(theirs.classify(path), Ok(FileClass::Implementation))
-        })
-        .cloned()
-        .collect())
+    config.moved_out_of_implementation(classes, head_tree.keys().map(String::as_str))
 }
 
 #[cfg(test)]

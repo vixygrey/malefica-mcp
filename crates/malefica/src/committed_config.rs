@@ -15,6 +15,7 @@ use std::process::{Command, Output};
 
 use thiserror::Error;
 
+use crate::file_class::{FileClass, FileClasses};
 use crate::gates_config::{self, GATES_FILE, GatesConfig};
 use crate::rules_config::{self, RULES_FILE, RulesConfig};
 
@@ -60,6 +61,30 @@ impl CommittedConfig {
                 .map_err(|error| format!("{CONFIG_DIR}/{error}"))?,
         };
         Ok((gates, rules))
+    }
+
+    /// The paths among `paths` that `classes`, the base's file classes, judge as
+    /// implementation and these settings' classes do not: what these settings would move
+    /// out of the edit and commit checks once merged (ADR-0007).
+    ///
+    /// # Errors
+    ///
+    /// Returns why, in plain words, when these settings cannot be read.
+    pub fn moved_out_of_implementation<'a>(
+        &self,
+        classes: &FileClasses,
+        paths: impl IntoIterator<Item = &'a str>,
+    ) -> Result<Vec<String>, String> {
+        let (gates, _) = self.settings()?;
+        let theirs = gates.files();
+        Ok(paths
+            .into_iter()
+            .filter(|path| {
+                matches!(classes.classify(path), Ok(FileClass::Implementation))
+                    && !matches!(theirs.classify(path), Ok(FileClass::Implementation))
+            })
+            .map(str::to_string)
+            .collect())
     }
 }
 
