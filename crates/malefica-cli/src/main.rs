@@ -9,6 +9,7 @@ use clap::{ArgGroup, Parser, Subcommand};
 use malefica::cancel::Cancel;
 use malefica::ci_install;
 use malefica::ci_verify;
+use malefica::commit_hooks;
 use malefica::config::repo_root;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::pr_check::{Verdict, check};
@@ -68,6 +69,11 @@ enum Commands {
         #[arg(long, value_name = "FILE")]
         result: Option<PathBuf>,
     },
+    /// The git hooks Malefica runs in. git calls these; run them only from a hook.
+    Hook {
+        #[command(subcommand)]
+        command: HookCommand,
+    },
     /// Commands the pull request workflows run in CI.
     Ci {
         #[command(subcommand)]
@@ -76,6 +82,28 @@ enum Commands {
     /// Serve Malefica's tools over MCP on standard input and output. An agent host
     /// starts this; it runs until the host closes standard input.
     Mcp,
+}
+
+#[derive(Debug, Subcommand)]
+enum HookCommand {
+    /// Judge the staged commit by the content passing runs observed, then stage its
+    /// evidence slice. Exits 0 to let the commit go ahead, 1 when it is refused, and 2
+    /// when it cannot judge.
+    #[command(name = "pre-commit")]
+    PreCommit,
+    /// Check the commit message for a required reference, then add the
+    /// `Malefica-Record` trailer to it. Exits 0 to accept it, 1 when it is refused, and
+    /// 2 when it cannot check.
+    #[command(name = "commit-msg")]
+    CommitMsg {
+        /// The message file git passes to the hook.
+        #[arg(value_name = "FILE")]
+        file: PathBuf,
+    },
+    /// Put the commit's evidence slices back into the index where a partial commit
+    /// dropped them. git ignores this hook's exit code, so a failure says what to run.
+    #[command(name = "post-commit")]
+    PostCommit,
 }
 
 #[derive(Debug, Subcommand)]
@@ -175,6 +203,9 @@ fn main() -> ExitCode {
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
+        Commands::Hook { command } => {
+            Worktree::find().and_then(|worktree| run_hook(&worktree, &command))
+        }
         Commands::Ci {
             command: CiCommand::Install { codeowners },
         } => run_ci_install(codeowners.as_deref()),
@@ -290,6 +321,58 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
                 })?;
             }
             Ok(0)
+        }
+    }
+}
+
+/// The exit code when a hook refuses the commit.
+const REFUSED: u8 = 1;
+
+fn run_hook(worktree: &Worktree, command: &HookCommand) -> Result<u8, String> {
+    let store = commit_hooks::open_store(&worktree.root, &worktree.state, git)
+        .map_err(|error| error.to_string())?;
+    let record = worktree.record();
+    let repo = commit_hooks::Repository {
+        root: &worktree.root,
+        fs: &worktree.fs,
+        store: store.as_ref(),
+        record: &record,
+        git,
+    };
+    match command {
+        HookCommand::PreCommit => {
+            match commit_hooks::pre_commit(&repo).map_err(|error| error.to_string())? {
+                commit_hooks::PreCommit::Allowed { staged } => {
+                    for path in staged {
+                        eprintln!("malefica: staged the evidence slice {path} into this commit");
+                    }
+                    Ok(0)
+                }
+                commit_hooks::PreCommit::Refused { message } => {
+                    eprintln!("malefica: {message}");
+                    Ok(REFUSED)
+                }
+            }
+        }
+        HookCommand::PostCommit => match commit_hooks::post_commit(&repo) {
+            Ok(restored) => {
+                for path in restored {
+                    eprintln!("malefica: kept the evidence slice {path} in the index");
+                }
+                Ok(0)
+            }
+            Err(error) => Err(format!(
+                "{error}; to keep this commit's evidence slices in the index, run `git reset -q HEAD -- .malefica/evidence/`"
+            )),
+        },
+        HookCommand::CommitMsg { file } => {
+            match commit_hooks::commit_msg(&repo, file).map_err(|error| error.to_string())? {
+                commit_hooks::CommitMsg::Accepted { .. } => Ok(0),
+                commit_hooks::CommitMsg::Refused { message } => {
+                    eprintln!("malefica: {message}");
+                    Ok(REFUSED)
+                }
+            }
         }
     }
 }

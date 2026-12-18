@@ -219,7 +219,9 @@ A crash between steps 4 and 5 leaves the head one entry behind, which still matc
 
 A head is written as its chain ID, `seq`, and hash, separated by single spaces, with no leading zeros in `seq`: `<chain> <seq> <hash>`.
 `malefica record anchor` prints the current head in this form, after checking the record against its stored head.
-When the commit check passes, the `commit-msg` hook adds it to the commit as a trailer:
+When the commit check passes and the base's rules ask for trailers, the `commit-msg` hook adds a head to the commit as a trailer.
+When the base shares slices, it names the last entry of this record that the commit's staged slices hold, so the trailer always names a head the commit's own slices reach, even when another run was recorded after `pre-commit` cut them; otherwise it names the record's last entry.
+A trailer already in the message is replaced, so amending a commit leaves one:
 
 ```text
 Malefica-Record: <chain> <seq> <hash>

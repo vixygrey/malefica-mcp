@@ -12,6 +12,7 @@ pub mod ci_install;
 pub mod ci_verify;
 pub mod command_set;
 pub mod commit_check;
+pub mod commit_hooks;
 pub mod committed_config;
 pub mod config;
 pub mod cycle;
