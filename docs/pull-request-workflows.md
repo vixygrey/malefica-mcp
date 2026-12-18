@@ -21,6 +21,20 @@ This page says what each one does and why, for the people who review them.
 
 The workflows judge pull requests only once they are merged into the base branch, because GitHub runs the base branch's copy of the evidence workflow.
 
+## Branch protection and code owners
+
+`ci install` changes no repository setting, so it prints the steps for a person to follow on the base branch: require the `malefica evidence` check, require a pull request before merging, and block force pushes and deletion.
+It also prints [ADR-0008](decisions/0008-branch-protection.md)'s advice on the credentials agents work with, as a recommendation while that decision is proposed.
+
+`ci install --codeowners <owner>...` also gives the named owners `/.malefica/config/` and `/.github/workflows/` in CODEOWNERS, as `@name`, `@org/team`, or an email address.
+
+- It edits the CODEOWNERS file GitHub reads first, `.github/CODEOWNERS`, then `CODEOWNERS`, then `docs/CODEOWNERS`, or creates `.github/CODEOWNERS` when there is none.
+  It is the only file `ci install` edits rather than creates.
+- It appends its entries, under a comment, and changes no other line. A path that already has an entry keeps it.
+- In CODEOWNERS the last matching entry wins, so the appended entries replace any broader rule's owners for those paths.
+- GitHub reads CODEOWNERS from the base branch, and code owners count only when the base branch's rules require a code owner's review.
+  Nothing in Malefica depends on them, because a solo maintainer cannot approve their own pull requests ([ADR-0003](decisions/0003-evidence-slices.md), rule 6).
+
 ## The evidence workflow
 
 It runs `malefica check-pr` on every pull request and reports the result as the `malefica evidence` check, which branch protection should require.

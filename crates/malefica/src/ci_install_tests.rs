@@ -293,3 +293,216 @@ fn a_directory_that_cannot_be_written_is_an_error() {
         "{error}"
     );
 }
+
+fn owners(names: &[&str]) -> Owners {
+    Owners::parse(
+        &names
+            .iter()
+            .map(|name| name.to_string())
+            .collect::<Vec<_>>(),
+    )
+    .unwrap()
+}
+
+const COMMENT: &str = "# Malefica's settings and pull request workflows, added by `malefica ci install --codeowners`.\n";
+
+#[test]
+fn owners_are_users_teams_or_email_addresses() {
+    for owner in [
+        "@vixygrey",
+        "@org/team-name",
+        "@org/a_b.c",
+        "dev+ci@example.com",
+    ] {
+        assert!(Owners::parse(&[owner.to_string()]).is_ok(), "{owner}");
+    }
+    for owner in [
+        "", "@", "vixygrey", "@-x", "@a b", "@org/", "@/team", "@a/b/c", "@a\n* @b", "a@b",
+        "a@.com", "a@com.", "@a@b", "#x", "@a#b",
+    ] {
+        let error = Owners::parse(&[owner.to_string()]).unwrap_err();
+        assert!(
+            matches!(error, InstallError::UnusableOwner { .. }),
+            "{owner:?}: {error}"
+        );
+    }
+    let error = Owners::parse(&[]).unwrap_err();
+    assert!(matches!(error, InstallError::NoOwners), "{error}");
+}
+
+#[test]
+fn without_a_codeowners_file_one_is_created_under_github() {
+    let dir = tempfile::tempdir().unwrap();
+    let result = add_codeowners(dir.path(), &owners(&["@alice", "@org/core"])).unwrap();
+    assert_eq!(result.file, ".github/CODEOWNERS");
+    assert!(result.created);
+    assert_eq!(
+        result.added,
+        [
+            "/.malefica/config/ @alice @org/core",
+            "/.github/workflows/ @alice @org/core"
+        ]
+    );
+    assert_eq!(
+        fs::read_to_string(dir.path().join(".github/CODEOWNERS")).unwrap(),
+        format!(
+            "{COMMENT}/.malefica/config/ @alice @org/core\n/.github/workflows/ @alice @org/core\n"
+        )
+    );
+    let report = result.report();
+    assert_eq!(report[0], "Created .github/CODEOWNERS.");
+    assert_eq!(
+        report[1],
+        "Added `/.malefica/config/ @alice @org/core` to .github/CODEOWNERS."
+    );
+    assert!(
+        report
+            .last()
+            .unwrap()
+            .starts_with("GitHub reads CODEOWNERS from the base branch")
+    );
+}
+
+#[test]
+fn the_file_github_reads_first_is_the_one_edited() {
+    for (present, expected) in [
+        (
+            &[".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"][..],
+            ".github/CODEOWNERS",
+        ),
+        (&["CODEOWNERS", "docs/CODEOWNERS"][..], "CODEOWNERS"),
+        (&["docs/CODEOWNERS"][..], "docs/CODEOWNERS"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        for path in present {
+            let path = dir.path().join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "* @everyone\n").unwrap();
+        }
+        let result = add_codeowners(dir.path(), &owners(&["@alice"])).unwrap();
+        assert_eq!(result.file, expected);
+        assert!(!result.created);
+        for path in present.iter().filter(|path| **path != expected) {
+            assert_eq!(
+                fs::read_to_string(dir.path().join(path)).unwrap(),
+                "* @everyone\n",
+                "{path}"
+            );
+        }
+    }
+}
+
+#[test]
+fn existing_lines_are_kept_byte_for_byte_and_entries_appended() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("CODEOWNERS");
+    let before = "# Owners\r\n*       @everyone\r\n/src/ @alice # trailing\r\n\r\n/docs/  @bob";
+    fs::write(&file, before).unwrap();
+    let result = add_codeowners(dir.path(), &owners(&["@carol"])).unwrap();
+    assert_eq!(result.added.len(), 2);
+    let after = fs::read_to_string(&file).unwrap();
+    assert!(after.starts_with(before), "{after:?}");
+    assert_eq!(
+        &after[before.len()..],
+        format!("\n\n{COMMENT}/.malefica/config/ @carol\n/.github/workflows/ @carol\n")
+    );
+}
+
+#[test]
+fn a_path_that_already_has_an_entry_keeps_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join(".github/CODEOWNERS");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let before = "/.github/workflows/   @ops\n# /.malefica/config/ @commented-out\n";
+    fs::write(&file, before).unwrap();
+    let result = add_codeowners(dir.path(), &owners(&["@alice"])).unwrap();
+    assert_eq!(result.added, ["/.malefica/config/ @alice"]);
+    assert_eq!(result.present, ["/.github/workflows/"]);
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        format!("{before}\n{COMMENT}/.malefica/config/ @alice\n")
+    );
+    assert!(
+        result
+            .report()
+            .iter()
+            .any(|line| line.starts_with("Left the entry for `/.github/workflows/`")),
+        "{:?}",
+        result.report()
+    );
+
+    // Run again: both paths have entries, and nothing is written.
+    let again = add_codeowners(dir.path(), &owners(&["@alice"])).unwrap();
+    assert!(again.added.is_empty());
+    assert_eq!(again.present.len(), 2);
+    let written = fs::read_to_string(&file).unwrap();
+    assert_eq!(written.matches(COMMENT.trim_end()).count(), 1);
+    assert!(
+        again.report().iter().all(|line| line.starts_with("Left ")),
+        "{:?}",
+        again.report()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_linked_or_irregular_codeowners_is_refused() {
+    use std::os::unix::fs::symlink;
+
+    let outside = tempfile::tempdir().unwrap();
+    let target = outside.path().join("owners");
+    fs::write(&target, "* @x\n").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    symlink(&target, dir.path().join("CODEOWNERS")).unwrap();
+    let error = add_codeowners(dir.path(), &owners(&["@alice"])).unwrap_err();
+    assert!(matches!(error, InstallError::NotAFile { .. }), "{error}");
+    assert!(
+        error
+            .to_string()
+            .contains("is a symbolic link or not a regular file"),
+        "{error}"
+    );
+    assert_eq!(fs::read_to_string(&target).unwrap(), "* @x\n");
+
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join(".github/CODEOWNERS")).unwrap();
+    let error = add_codeowners(dir.path(), &owners(&["@alice"])).unwrap_err();
+    assert!(matches!(error, InstallError::NotAFile { .. }), "{error}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_codeowners_that_cannot_be_read_or_written_is_an_error() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("CODEOWNERS");
+    fs::write(&file, "* @x\n").unwrap();
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).unwrap();
+    let result = add_codeowners(dir.path(), &owners(&["@alice"]));
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(
+        matches!(result, Err(InstallError::Write { .. })),
+        "{result:?}"
+    );
+
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o400)).unwrap();
+    let result = add_codeowners(dir.path(), &owners(&["@alice"]));
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+    assert!(
+        matches!(result, Err(InstallError::Write { .. })),
+        "{result:?}"
+    );
+    assert_eq!(fs::read_to_string(&file).unwrap(), "* @x\n");
+}
+
+#[test]
+fn the_setup_steps_name_the_required_check_and_the_token_advice() {
+    let steps = setup_steps().join("\n");
+    assert!(steps.contains("Require the `malefica evidence` status check to pass before merging."));
+    assert!(steps.contains("Require a pull request before merging."));
+    assert!(steps.contains("Block force pushes, and block deletion."));
+    assert!(steps.contains("Malefica changes no repository setting itself"));
+    assert!(steps.contains("no Administration and no Actions write permission"));
+    assert!(steps.contains("(ADR-0008, proposed)"));
+}

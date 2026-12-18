@@ -11,12 +11,19 @@
 //! Both pin one release by version and by the SHA-256 of its Linux x64 archive, read
 //! from the release's `SHA256SUMS` (#109, decisions 1 and 4). A development build pins
 //! nothing, so it is refused. An existing file is never overwritten.
+//!
+//! With `--codeowners`, it also gives the settings and the workflows code owners, in
+//! the one file it edits rather than creates (#109, decision 8). It changes no
+//! repository setting, so it prints the branch protection steps for a person to
+//! follow (ADR-0003, ADR-0008, #109 decision 9).
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use thiserror::Error;
+
+use crate::adoption::CODEOWNERS_PATHS;
 
 /// Where releases are published, one directory per tag.
 pub const RELEASES: &str = "https://github.com/vixygrey/malefica-mcp/releases/download";
@@ -87,6 +94,17 @@ pub enum InstallError {
         path.display()
     )]
     NotADirectory { path: PathBuf },
+    #[error(
+        "{} is a symbolic link or not a regular file, so Malefica will not write to it; replace it with a regular file, then run `malefica ci install` again",
+        path.display()
+    )]
+    NotAFile { path: PathBuf },
+    #[error(
+        "`{owner}` is not a CODEOWNERS owner; name a user as @name, a team as @org/team, or an email address"
+    )]
+    UnusableOwner { owner: String },
+    #[error("--codeowners names no owner; name at least one, such as @name or @org/team")]
+    NoOwners,
     #[error(
         "cannot write {}: {source}; check that the repository is writable, then run `malefica ci install` again",
         path.display()
@@ -299,6 +317,221 @@ fn real_directories(root: &Path, relative: &Path) -> Result<(), InstallError> {
         }
     }
     Ok(())
+}
+
+/// The paths `--codeowners` gives owners: Malefica's settings, and the workflows that
+/// judge pull requests (ADR-0003, rule 6).
+pub const OWNED_PATHS: [&str; 2] = ["/.malefica/config/", "/.github/workflows/"];
+
+/// Where `--codeowners` creates a CODEOWNERS file when the repository has none.
+pub const NEW_CODEOWNERS: &str = CODEOWNERS_PATHS[0];
+
+/// The comment `--codeowners` writes above the entries it adds.
+const CODEOWNERS_COMMENT: &str = "# Malefica's settings and pull request workflows, added by `malefica ci install --codeowners`.";
+
+/// The owners `--codeowners` names, checked so no entry it writes can be malformed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Owners(Vec<String>);
+
+impl Owners {
+    /// Checks each owner: a user as `@name`, a team as `@org/team`, or an email
+    /// address, with nothing that could break a CODEOWNERS line.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InstallError::NoOwners`] for an empty list, and
+    /// [`InstallError::UnusableOwner`] for an owner of none of those forms.
+    pub fn parse(owners: &[String]) -> Result<Self, InstallError> {
+        if owners.is_empty() {
+            return Err(InstallError::NoOwners);
+        }
+        for owner in owners {
+            if !is_owner(owner) {
+                return Err(InstallError::UnusableOwner {
+                    owner: owner.clone(),
+                });
+            }
+        }
+        Ok(Self(owners.to_vec()))
+    }
+}
+
+/// Whether `owner` is `@name`, `@org/team`, or an email address.
+fn is_owner(owner: &str) -> bool {
+    let name = |text: &str| {
+        !text.is_empty()
+            && !text.starts_with('-')
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    };
+    let team = |text: &str| {
+        !text.is_empty()
+            && text
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+    };
+    if let Some(handle) = owner.strip_prefix('@') {
+        return match handle.split_once('/') {
+            Some((org, slug)) => name(org) && team(slug),
+            None => name(handle),
+        };
+    }
+    let email_part = |text: &str| {
+        !text.is_empty()
+            && text.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-' | b'+')
+            })
+    };
+    match owner.split_once('@') {
+        Some((local, domain)) => {
+            email_part(local)
+                && email_part(domain)
+                && domain.contains('.')
+                && !domain.starts_with('.')
+                && !domain.ends_with('.')
+        }
+        None => false,
+    }
+}
+
+/// What `--codeowners` did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeOwners {
+    /// The CODEOWNERS file it read or created.
+    pub file: &'static str,
+    /// Whether it created the file.
+    pub created: bool,
+    /// The entries it added.
+    pub added: Vec<String>,
+    /// The paths that already had an entry, left as they were.
+    pub present: Vec<&'static str>,
+}
+
+impl CodeOwners {
+    /// What happened, in plain lines, with what to do next.
+    pub fn report(&self) -> Vec<String> {
+        let mut lines = Vec::new();
+        if self.created {
+            lines.push(format!("Created {}.", self.file));
+        }
+        for entry in &self.added {
+            lines.push(format!("Added `{entry}` to {}.", self.file));
+        }
+        for path in &self.present {
+            lines.push(format!(
+                "Left the entry for `{path}` in {} as it is: the file already has one, and `malefica ci install` changes no line it did not add.",
+                self.file
+            ));
+        }
+        if !self.added.is_empty() {
+            lines.push(format!(
+                "GitHub reads CODEOWNERS from the base branch, so the owners take effect once {} is merged, and only count when the base branch's rules require a code owner's review.",
+                self.file
+            ));
+        }
+        lines
+    }
+}
+
+/// Gives `owners` the [`OWNED_PATHS`] in the CODEOWNERS file GitHub reads first, or in
+/// a new [`NEW_CODEOWNERS`] when there is none. A path that already has an entry keeps
+/// it, and no line `--codeowners` did not add is changed: new entries are appended,
+/// after the file's own, so they apply to those paths.
+///
+/// # Errors
+///
+/// Returns [`InstallError`] when the file is a symbolic link or not a regular file, a
+/// directory on the way to it is one, or the file cannot be read or written.
+pub fn add_codeowners(root: &Path, owners: &Owners) -> Result<CodeOwners, InstallError> {
+    let existing = CODEOWNERS_PATHS
+        .into_iter()
+        .find(|path| fs::symlink_metadata(root.join(path)).is_ok());
+    let file = existing.unwrap_or(NEW_CODEOWNERS);
+    let path = root.join(file);
+    if let Some(parent) = Path::new(file).parent() {
+        real_directories(root, parent)?;
+    }
+    let text = match existing {
+        None => String::new(),
+        Some(_) => {
+            let metadata = fs::symlink_metadata(&path).map_err(|source| InstallError::Write {
+                path: path.clone(),
+                source,
+            })?;
+            if !metadata.is_file() {
+                return Err(InstallError::NotAFile { path });
+            }
+            fs::read_to_string(&path).map_err(|source| InstallError::Write {
+                path: path.clone(),
+                source,
+            })?
+        }
+    };
+    let patterns: Vec<&str> = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter_map(|line| line.split_whitespace().next())
+        .collect();
+    let mut result = CodeOwners {
+        file,
+        created: existing.is_none(),
+        added: Vec::new(),
+        present: Vec::new(),
+    };
+    for owned in OWNED_PATHS {
+        if patterns.contains(&owned) {
+            result.present.push(owned);
+        } else {
+            result.added.push(format!("{owned} {}", owners.0.join(" ")));
+        }
+    }
+    if result.added.is_empty() {
+        return Ok(result);
+    }
+    let mut addition = String::new();
+    if !text.is_empty() {
+        if !text.ends_with('\n') {
+            addition.push('\n');
+        }
+        addition.push('\n');
+    }
+    addition.push_str(CODEOWNERS_COMMENT);
+    addition.push('\n');
+    for entry in &result.added {
+        addition.push_str(entry);
+        addition.push('\n');
+    }
+    // Appending leaves every existing byte as it was. A new file is created with
+    // `create_new`, which refuses a path that appeared since it was looked for.
+    let mut options = OpenOptions::new();
+    if existing.is_some() {
+        options.append(true);
+    } else {
+        options.write(true).create_new(true);
+    }
+    let mut handle = options.open(&path).map_err(|source| InstallError::Write {
+        path: path.clone(),
+        source,
+    })?;
+    handle
+        .write_all(addition.as_bytes())
+        .map_err(|source| InstallError::Write { path, source })?;
+    Ok(result)
+}
+
+/// The repository settings a person makes after `ci install`, because Malefica
+/// changes none itself (ADR-0003), with ADR-0008's advice on agents' credentials.
+pub fn setup_steps() -> Vec<String> {
+    vec![
+        "Then, in the repository's settings on GitHub, protect the base branch with a branch ruleset:".to_string(),
+        "  1. Require the `malefica evidence` status check to pass before merging.".to_string(),
+        "  2. Require a pull request before merging.".to_string(),
+        "  3. Block force pushes, and block deletion.".to_string(),
+        "Malefica changes no repository setting itself, so a person makes these.".to_string(),
+        "Recommended for agents: give each agent a fine-grained token or a GitHub App installation with no Administration and no Actions write permission. Agents usually need Contents, Pull requests, and Issues. Keep administrator tokens out of their environment, and make sure no account an agent acts as, through a token or an SSH key, can bypass the base branch's rules (ADR-0008, proposed).".to_string(),
+    ]
 }
 
 #[cfg(test)]
