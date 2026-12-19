@@ -3,7 +3,7 @@
 use super::*;
 use crate::gates_config::parse;
 
-/// The example `docs/record-format.md` works through.
+/// The example `docs/formats/record.md` works through.
 const EXAMPLE: &str = r#"
 version = 1
 
@@ -41,7 +41,7 @@ fn the_worked_example_encodes_and_hashes_as_specified() {
 
 #[test]
 fn the_specification_shows_the_same_example() {
-    let spec = include_str!("../../../docs/record-format.md");
+    let spec = include_str!("../../../docs/formats/record.md");
     let section = spec
         .split("### The command set digest\n")
         .nth(1)

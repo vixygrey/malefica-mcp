@@ -19,7 +19,7 @@ The cost is that a verify gate takes as long as all its commands.
 - `environment.allow` adds names a gate may inherit; credential-like names are refused.
 - `queue.max_wait` limits the wait for the worktree's gate queue ([many-agents](many-agents.md)).
 - Trust covers the verify commands, the test template, and the inherited names; timeouts, the queue limit, and file classes run nothing and need no new trust ([project-trust](project-trust.md)).
-- An invalid file is refused whole, with each key and reason ([gates-format.md](../gates-format.md)).
+- An invalid file is refused whole, with each key and reason ([formats/gates.md](../formats/gates.md)).
 
 ## Options considered
 

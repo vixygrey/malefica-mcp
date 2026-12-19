@@ -2,7 +2,7 @@
 //!
 //! The file is walked by hand rather than through serde, so every problem names its
 //! exact key, every problem in the file is reported at once, and the settings are
-//! either all valid or not used at all. `docs/gates-format.md` specifies the format,
+//! either all valid or not used at all. `docs/formats/gates.md` specifies the format,
 //! and `docs/gates.schema.json` publishes it for editors and CI.
 //!
 //! The text comes only from a commit's tree, which [`crate::base_config`] chooses;

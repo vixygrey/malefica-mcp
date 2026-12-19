@@ -6,7 +6,7 @@
 
 This document describes the mechanism behind each decision in [docs/decisions/](decisions/README.md): what Malefica does, with the values, names, and limits a contributor needs.
 Each section follows the decision record it belongs to, and the record says why.
-The byte-level formats are in [record-format.md](record-format.md), [slice-format.md](slice-format.md), [gates-format.md](gates-format.md), and [rules-format.md](rules-format.md), and the pull request workflows in [pull-request-workflows.md](pull-request-workflows.md); this document links them rather than repeating them.
+The requirements on those formats are in [docs/requirements/](requirements/README.md), and the byte-level formats are in [formats/record.md](formats/record.md), [formats/slice.md](formats/slice.md), [formats/gates.md](formats/gates.md), and [formats/rules.md](formats/rules.md), and the pull request workflows in [pull-request-workflows.md](pull-request-workflows.md); this document links them rather than repeating them.
 
 ## Verification and provenance layer
 
@@ -135,7 +135,7 @@ Hexward helps the agent change code correctly, and Malefica proves what happened
 Malefica carries over TrueNorth's ideas and its hardened checks, not its technical choices.
 
 - Every dependency, tool, format, and version is chosen at its latest stable release and kept only if it still earns its place. Ported code is rewritten to fit those choices, not the other way round.
-- Configuration is TOML, as in Hexward's [config](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/config.md): `.malefica/config/gates.toml` and `.malefica/config/rules.toml` ([gates-format.md](gates-format.md), [rules-format.md](rules-format.md)). Internal formats such as the record stay JSON Lines.
+- Configuration is TOML, as in Hexward's [config](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/config.md): `.malefica/config/gates.toml` and `.malefica/config/rules.toml` ([formats/gates.md](formats/gates.md), [formats/rules.md](formats/rules.md)). Internal formats such as the record stay JSON Lines.
 - Malefica targets MCP 2026-07-28 and uses structured tool output with output schemas, the tasks extension for long gate runs, and response caching hints.
 - Where Hexward has already made a fresh choice for the same problem, such as its CLI library, its lint settings, or its workspace layout, Malefica starts from that choice.
 - Malefica starts at 0.1.0 with no upgrade path from TrueNorth, which had no outside users.
@@ -158,7 +158,7 @@ The hardened core keeps its value either way.
 
 The evidence record is the local log of what Malefica observed ([evidence-record](decisions/evidence-record.md)).
 In reader-facing text it is called the Dossier.
-[record-format.md](record-format.md) specifies its encoding, fields, hashes, files, and heads byte for byte.
+[formats/record.md](formats/record.md) specifies its encoding, fields, hashes, files, and heads byte for byte.
 
 ### Location and lifetime
 
@@ -170,7 +170,7 @@ In reader-facing text it is called the Dossier.
 
 ### Entries
 
-Every entry carries the fields that [record-format.md](record-format.md#fields-and-kinds) lists, including `config` and `base`, which name the settings it ran under ([settings-from-the-base](decisions/settings-from-the-base.md)), and `commands`, which matches every run to the `trusted` entry that allowed it ([project-trust](decisions/project-trust.md)).
+Every entry carries the fields that [formats/record.md](formats/record.md#fields-and-kinds) lists, including `config` and `base`, which name the settings it ran under ([settings-from-the-base](decisions/settings-from-the-base.md)), and `commands`, which matches every run to the `trusted` entry that allowed it ([project-trust](decisions/project-trust.md)).
 `date` and `time` are two fields so a slice can show one without the other; time comes from the local clock and is for reading, and order is `seq`.
 `session` and `client` let a reviewer tell agents apart, and are for reading only ([many-agents](decisions/many-agents.md)).
 Each item of a list is its own salted field, so each item can be shown or hidden on its own.
@@ -192,7 +192,7 @@ The failure and refusal entries also give reviewers and the outcome benchmark a 
 
 ### Tested content
 
-`HEAD` and the tested content together identify exactly what a command ran against: the tested content lists every file that differs from `HEAD`, and `HEAD` covers the rest ([record-format.md](record-format.md#fields-and-kinds)).
+`HEAD` and the tested content together identify exactly what a command ran against: the tested content lists every file that differs from `HEAD`, and `HEAD` covers the rest ([formats/record.md](formats/record.md#fields-and-kinds)).
 It is recorded when the command starts and again when it ends, and a run whose content changed in between never counts as passing ([many-agents](decisions/many-agents.md)).
 Files under `.malefica/` are left out, so the record and its slices never appear in their own tested content.
 
@@ -209,9 +209,9 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 ### Heads and trailers
 
 - After every append, Malefica writes the head (the chain ID, `seq`, and `hash`) to the user state directory, outside the repository, because a chain cannot show that entries were cut from its end.
-- `malefica record anchor` prints the current head, so it can be kept anywhere else, and `malefica record verify` checks the chain against every head it finds ([record-format.md](record-format.md#heads-and-the-trailer)).
+- `malefica record anchor` prints the current head, so it can be kept anywhere else, and `malefica record verify` checks the chain against every head it finds ([formats/record.md](formats/record.md#heads-and-the-trailer)).
 - When the commit check passes and the base's rules ask for trailers, the `commit-msg` hook adds the `Malefica-Record` trailer.
-  `evidence.commit_trailer` in `rules.toml` turns it off ([rules-format.md](rules-format.md)), and the commit check still runs.
+  `evidence.commit_trailer` in `rules.toml` turns it off ([formats/rules.md](formats/rules.md)), and the commit check still runs.
 - Once a commit is pushed, its head lives in shared history, and rewriting the record afterwards is detectable by anyone who runs `malefica record verify` against the record and that history.
 - A commit made with `--no-verify` carries no trailer and no slice.
   A commit without a trailer fails nothing on its own; the pull request check asks only that every trailer present names a head a slice reaches ([pull-request-check](decisions/pull-request-check.md)).
@@ -222,7 +222,7 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 ### Who writes and who reads
 
 - Only the runtime writes the record: the MCP server for tool calls, the `check-edit` command and the `pre-commit` hook for refusals, and `init` and `trust` for trust grants and detected commands.
-- Every append takes an exclusive file lock, writes one complete line, and flushes it to disk before the tool result returns ([record-format.md](record-format.md#files)).
+- Every append takes an exclusive file lock, writes one complete line, and flushes it to disk before the tool result returns ([formats/record.md](formats/record.md#files)).
   Any number of servers and hook commands may append to one record, and the lock keeps every append whole ([many-agents](decisions/many-agents.md)).
 - TDD state, meaning each grouping key's current step, comes from its latest `tdd_step` entries, for the edit check and the TDD tool alike; any cache of it can be rebuilt from the record.
 - Every tool result still returns its receipt, with the entry's `seq` and `hash` added, so an agent can cite an entry it cannot alter.
@@ -241,7 +241,7 @@ Hashing each field costs one SHA-256 per field and a canonical JSON encoder, whi
 ## Red records
 
 A red TDD step records the test it selected and the skip markers it counted, so green and refactor are checked from the record alone ([red-records](decisions/red-records.md)).
-[record-format.md](record-format.md#fields-and-kinds) specifies `selector` and `markers`.
+[formats/record.md](formats/record.md#fields-and-kinds) specifies `selector` and `markers`.
 
 - `selector.blob` is the test file's blob ID when red ran, as `git hash-object` gives it, and `selector.bytes` is its size.
   They are recorded because the tested content holds blob IDs only, and git never stores an untracked test file, so neither the size nor the skip-marker counts could be derived later.
@@ -256,7 +256,7 @@ A red TDD step records the test it selected and the skip markers it counted, so 
 ## File classes
 
 Every file has one class, which decides the checks that judge it ([file-classes](decisions/file-classes.md)).
-[gates-format.md](gates-format.md#file-classes) specifies the order classes are matched in, the pattern rules, and the default lists.
+[formats/gates.md](formats/gates.md#file-classes) specifies the order classes are matched in, the pattern rules, and the default lists.
 The default lists are published with the `gates.toml` schema, and snapshot tests cover them.
 
 - A passing run is a passing `tdd_step` (green or refactor) or `verify_gate` entry, matched by content ([evidence-record](decisions/evidence-record.md)).
@@ -275,7 +275,7 @@ The default lists are published with the `gates.toml` schema, and snapshot tests
 ## Gates configuration
 
 `.malefica/config/gates.toml` names the commands that produce evidence and the files they judge ([gates-configuration](decisions/gates-configuration.md)).
-[gates-format.md](gates-format.md) specifies every key, limit, and default, the command and pattern rules, and what `malefica init` writes.
+[formats/gates.md](formats/gates.md) specifies every key, limit, and default, the command and pattern rules, and what `malefica init` writes.
 
 - Malefica parses the file with the `toml` crate into typed structs and validates it against the published schema, [gates.schema.json](gates.schema.json), which editors and CI can also check the file against before Malefica reads it.
 - The verify gate runs every command in the same worktree, and records each command's result as its own receipt in the `verify_gate` entry, so a reviewer sees which checks ran.
@@ -291,8 +291,8 @@ The default lists are published with the `gates.toml` schema, and snapshot tests
 ## Evidence slices
 
 Each commit that adds record entries carries a slice of the record, so a reviewer and the pull request check can read the evidence behind the change ([evidence-slices](decisions/evidence-slices.md)).
-[slice-format.md](slice-format.md) specifies the file: its name, the range it covers, its header, its lines, its limits, how strictly it is read, and how slices of one chain merge.
-[Slice disclosure](#slice-disclosure) describes what a slice shows, and [rules-format.md](rules-format.md) the settings that shape it.
+[formats/slice.md](formats/slice.md) specifies the file: its name, the range it covers, its header, its lines, its limits, how strictly it is read, and how slices of one chain merge.
+[Slice disclosure](#slice-disclosure) describes what a slice shows, and [formats/rules.md](formats/rules.md) the settings that shape it.
 
 ### Writing slices
 
@@ -315,7 +315,7 @@ Its hooks are four commands, which other programs call, so none has a themed ali
 | Command | When git runs it | What it does here |
 | :--- | :--- | :--- |
 | `malefica hook pre-commit` | Before each commit | Writes the commit's slice and stages it |
-| `malefica hook commit-msg` | When the commit message is written | Checks the message, as [rules-format.md](rules-format.md) describes for the issue reference |
+| `malefica hook commit-msg` | When the commit message is written | Checks the message, as [formats/rules.md](formats/rules.md) describes for the issue reference |
 | `malefica hook pre-push` | Before each push | Applies the pull request check's rules to the commits being pushed ([git-only](decisions/git-only.md)) |
 | `malefica hook post-commit` | After each commit | Puts a partial commit's slices back in the index |
 
@@ -344,7 +344,7 @@ Without a fix, the next commit would delete the slice from the tree, and the pul
 ### Slices are hostile input
 
 Slices in a pull request come from the contributor's machine.
-Every reader applies [slice-format.md](slice-format.md#limits-and-strict-reading)'s limits and strict reading, rejecting unknown fields, kinds, and versions rather than ignoring them.
+Every reader applies [formats/slice.md](formats/slice.md#limits-and-strict-reading)'s limits and strict reading, rejecting unknown fields, kinds, and versions rather than ignoring them.
 Nothing in a slice is run, and the check never reads commands from a slice: gate commands come from the base ([settings-from-the-base](decisions/settings-from-the-base.md)).
 
 ### How the pull request check uses slices
@@ -371,7 +371,7 @@ Nothing in a slice is run, and the check never reads commands from a slice: gate
 
 ## Slice disclosure
 
-[slice-format.md](slice-format.md#what-a-slice-discloses) states which entries and values a slice discloses ([slice-disclosure](decisions/slice-disclosure.md)).
+[formats/slice.md](formats/slice.md#what-a-slice-discloses) states which entries and values a slice discloses ([slice-disclosure](decisions/slice-disclosure.md)).
 This section describes what follows from that rule.
 
 ### Published paths
@@ -401,7 +401,7 @@ This section describes what follows from that rule.
 
 - No path, file name, or content of an unpublished file leaves the machine.
   A slice reveals how many entries were hidden, and how many unpublished files each run saw, and nothing more about them.
-- Each value that names a path is its own field or list item in the record ([record-format.md](record-format.md#fields-and-kinds)), so hiding one leaves the entry's hash unchanged.
+- Each value that names a path is its own field or list item in the record ([formats/record.md](formats/record.md#fields-and-kinds)), so hiding one leaves the entry's hash unchanged.
 - A disclosed entry can include blob IDs of earlier versions of committed files, such as the implementation at red.
   Those versions were never published, but they are drafts of files the commit makes public.
 - Hiding unpublished `files` patterns and `selector` files means a slice may not show which test or which declared files a hidden run used.
@@ -459,7 +459,7 @@ It makes every edit to settings or gate commands do nothing, show up as its own 
 - All worktrees of a repository share remote-tracking refs, so they share the base ([many-agents](decisions/many-agents.md)).
 - Each record entry's `config` digest is the SHA-256 of `.malefica/config/` at the base commit, or at `HEAD` with no base, and its `commands` digest is the base's command set.
   Each entry's `base` field holds the base commit's ID, or `null` with no base, and a disclosed entry always shows it, so a reviewer can see which rules judged a run.
-  Only the commit ID is recorded, not the remote's or the branch's name ([record-format.md](record-format.md)).
+  Only the commit ID is recorded, not the remote's or the branch's name ([formats/record.md](formats/record.md)).
 
 ### Choosing the base
 
@@ -480,7 +480,7 @@ It makes every edit to settings or gate commands do nothing, show up as its own 
 
 ### Pending settings
 
-[gates-format.md](gates-format.md#where-the-file-is-read-from) defines pending settings: a difference between `.malefica/config/` at `HEAD` and at the base, which nothing applies locally.
+[formats/gates.md](formats/gates.md#where-the-file-is-read-from) defines pending settings: a difference between `.malefica/config/` at `HEAD` and at the base, which nothing applies locally.
 
 - `check-config` lists every pending change, and for a `files` change, every path it would move out of implementation, as the pull request check does.
   It is read-only, so an agent running it changes nothing.
@@ -509,7 +509,7 @@ The pull request that installs Malefica sets everything for the first time, and 
 Malefica cannot tell whether a person or an agent ran a command, so it leaves the agent nothing to decide and puts every decision in front of a reviewer.
 
 - The adoption pull request holds only configuration: settings commits stand alone, so no code needs judging while it is open.
-- `init` writes the default settings ([rules-format.md](rules-format.md)) and has no flags that loosen them.
+- `init` writes the default settings ([formats/rules.md](formats/rules.md)) and has no flags that loosen them.
   Turning off the trailer or sharing means editing `rules.toml`, which shows in the diff.
 - `init` detects the verify and test commands instead of asking for them, records their digests, and writes the first slice ([project-trust](decisions/project-trust.md)).
   It grants trust only when a person confirms the commands interactively.
@@ -536,7 +536,7 @@ Malefica cannot tell whether a person or an agent ran a command, so it leaves th
 ### Signed settings commits
 
 `settings.signed_by` is optional, because it needs key management.
-[rules-format.md](rules-format.md) describes the allowed-signers file, and where the pull request check and the local checks verify signatures with git.
+[formats/rules.md](formats/rules.md) describes the allowed-signers file, and where the pull request check and the local checks verify signatures with git.
 Keeping those keys out of the agent's environment is the one layer that separates a person's decision from an agent's (#39, #40).
 
 Locally, the runtime also checks that the base itself was not forged:
@@ -565,7 +565,7 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
 
 ### What trust covers
 
-- The trusted set is every verify command, the test template, and the gate environment allowlist; [gates-format.md](gates-format.md) lists exactly which fields count, and [record-format.md](record-format.md) defines the digest.
+- The trusted set is every verify command, the test template, and the gate environment allowlist; [formats/gates.md](formats/gates.md) lists exactly which fields count, and [formats/record.md](formats/record.md) defines the digest.
 - Timeouts, the queue limit, and file classes run nothing, so changing them needs no new trust.
 - Locally, the command set Malefica runs, and that trust covers, is the base's, read from the base commit ([settings-from-the-base](decisions/settings-from-the-base.md)).
   A fetch that brings in changed commands asks for trust again, and switching between bases that share a command set does not.
@@ -595,7 +595,7 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
 | `malefica trust --base` | Changes the base choice, interactively ([settings-from-the-base](decisions/settings-from-the-base.md)). |
 
 - Detection alone never grants trust, because in a cloned repository it may pick up a malicious test script.
-  Detecting commands only reads files and runs nothing ([gates-format.md](gates-format.md)).
+  Detecting commands only reads files and runs nothing ([formats/gates.md](formats/gates.md)).
 - Trust is granted only through the command line, never through an MCP tool.
   An agent that wants trust has to run a shell command, which goes through the host's normal approval, so the developer sees it.
 - Developers confirm trust once per repository, during `init` or with `malefica trust`, and again whenever the commands change.
@@ -605,14 +605,14 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
 
 ### In the record
 
-- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given, by `init` or by `trust` ([record-format.md](record-format.md)).
+- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given, by `init` or by `trust` ([formats/record.md](formats/record.md)).
 - Each `tdd_step` and `verify_gate` entry records the `commands` digest it ran under, so a reviewer can match every run to a trust grant.
 
 ### The detected entry
 
-- `init` appends a `detected` entry: the SHA-256 of each detected verify command, by name, and of the test template, never their text ([record-format.md](record-format.md)).
+- `init` appends a `detected` entry: the SHA-256 of each detected verify command, by name, and of the test template, never their text ([formats/record.md](formats/record.md)).
   When it detects nothing, the list is empty and the template is `null`.
-- Slices always disclose it, like `opened` and `trusted` ([slice-format.md](slice-format.md)).
+- Slices always disclose it, like `opened` and `trusted` ([formats/slice.md](formats/slice.md)).
 - `init` writes the first slice itself, under the default rules it writes, for the person to commit with `.malefica/config/`, because before the base has settings the hooks write no slices.
 - The adoption report compares each chain's newest disclosed `detected` entry with the pull request's commands, and reports each as matching, changed, added by hand, or dropped.
 - The comparison is self-reported, like all slice evidence.
@@ -650,7 +650,7 @@ Separate worktrees stay the recommended setup for parallel work, because agents 
 
 ### Runs check that the content held still
 
-- Each run records the tested content when the command starts and again when it ends, in the `tested_start`, `tested_end`, and `changed` fields ([record-format.md](record-format.md)).
+- Each run records the tested content when the command starts and again when it ends, in the `tested_start`, `tested_end`, and `changed` fields ([formats/record.md](formats/record.md)).
 - If the two differ, the entry says which files changed, and the run does not count as passing for the commit check, whatever its exit code.
 - The receipt tells the agent the run was invalidated by a concurrent change and should be repeated.
 - So an edit made during another agent's run cannot slip unobserved code past the commit check.
@@ -659,7 +659,7 @@ Separate worktrees stay the recommended setup for parallel work, because agents 
 
 - At most one verify gate or TDD step runs in a worktree at a time. Others wait in arrival order.
 - The wait does not count against the gate's timeout. The receipt records how long the run waited.
-- A run waiting longer than `queue.max_wait` in `gates.toml` gives up and says so, so a hung suite cannot block every agent forever ([gates-format.md](gates-format.md)).
+- A run waiting longer than `queue.max_wait` in `gates.toml` gives up and says so, so a hung suite cannot block every agent forever ([formats/gates.md](formats/gates.md)).
 - Worktrees do not share the queue, because they do not share files.
 - Waiting is slower than running suites in parallel, and it keeps two suites from fighting over build directories, ports, and databases.
 
@@ -702,7 +702,7 @@ Signing is built in [#44](https://github.com/vixygrey/malefica-mcp/issues/44), s
 
 ### The record and slices keep Malefica's format
 
-The local record keeps the format in [record-format.md](record-format.md), and slices keep the format in [slice-format.md](slice-format.md).
+The local record keeps the format in [formats/record.md](formats/record.md), and slices keep the format in [formats/slice.md](formats/slice.md).
 Slices are not wrapped as in-toto statements:
 
 - Phase 1 slices are unsigned, so there is nothing to verify.
@@ -748,7 +748,7 @@ The result is an in-toto Statement v1 with a [Simple Verification Result](https:
   A project that squash- or rebase-merges lands a different commit, but when the branch is up to date with its base, the landed tree equals the head's tree, so a gate can still find the result for what landed.
 - **The base commit** is the commit the evidence workflow runs from, `GITHUB_SHA` for `pull_request_target`, the tip of the base branch when the run starts.
   The rules, the workflow, and the pinned binary all come from that one commit, and the certificate names it too.
-- **`verifier.policies`** names the base commit, the tree of `.malefica/config/` at it, and the `commands` digest of its verify commands, computed as [record-format.md](record-format.md) describes.
+- **`verifier.policies`** names the base commit, the tree of `.malefica/config/` at it, and the `commands` digest of its verify commands, computed as [formats/record.md](formats/record.md) describes.
   CI runs those commands without a trust grant ([project-trust](decisions/project-trust.md)), so the digest describes the base branch's commands, not a trusted command set.
 - **`verifier.id`** gets a new version whenever the verification logic changes materially, as the SVR specification recommends.
   A gate lists the versions it accepts.
@@ -773,7 +773,7 @@ Every property is one of two kinds:
 | :--- | :--- | :--- |
 | `MALEFICA_SETTINGS_ISOLATED` | Computed by CI | Every commit in the pull request that changes `.malefica/config/` changes nothing else outside `.malefica/evidence/`. The check always requires it, so every result carries it. |
 | `MALEFICA_SETTINGS_SIGNED` | Computed by CI | The base sets `settings.signed_by`, and every commit that changes `.malefica/config/` has a signature git verifies against that allowed-signers file. |
-| `MALEFICA_SLICES_CONSISTENT` | Computed by CI | Every slice parses under the strict rules in [slice-format.md](slice-format.md), and slices of one chain agree wherever they overlap. It says the files are well formed, not that they are true. |
+| `MALEFICA_SLICES_CONSISTENT` | Computed by CI | Every slice parses under the strict rules in [formats/slice.md](formats/slice.md), and slices of one chain agree wherever they overlap. It says the files are well formed, not that they are true. |
 | `MALEFICA_TRAILERS_ANCHORED` | Computed by CI | The base requires commit trailers, and every trailer names a head that a slice in the pull request reaches. |
 | `MALEFICA_FINAL_CODE_SELF_REPORTED` | Resting on slices | Every file the check judges, as above, has at the head a blob ID that a disclosed, passing `tdd_step` or `verify_gate` entry observed while its content held still. |
 | `MALEFICA_FINAL_CODE_OBSERVED` | Resting on signed slices | The same claim, and every slice those entries came from has a signed head at its `<to>` that verifies under the chain-head signing key ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)). Never emitted before phase 2. |
@@ -806,7 +806,7 @@ The binary follows the standard Sigstore flow: it requests the workflow's OIDC t
 
 `signing.mode` in `.malefica/config/rules.toml` chooses where the signature comes from.
 Like every setting, it is read from the base branch, and changing it is a standalone settings commit judged by the old rules.
-[rules-format.md](rules-format.md) does not include it yet; #44 adds it.
+[formats/rules.md](formats/rules.md) does not include it yet; #44 adds it.
 
 | Mode | Signs with | Verifiers check |
 | :--- | :--- | :--- |
@@ -853,7 +853,7 @@ Once signing lands, it splits the work so the token that can write to the reposi
 - The write job computes its file paths from the event's head SHA, the workflow's `GITHUB_SHA`, and the head commit's tree read with git, never from the sign job's output.
 - The write job treats the bundle as opaque bytes under a size cap and does not verify it, since gates do, so it never parses possibly hostile data while holding the write token.
 - The write job runs only the runner's own `git`, with no Malefica binary and no dependencies.
-- The parser's defenses are strict parsing and size limits ([slice-format.md](slice-format.md)), plus fuzz targets for the slice and head parsers ([#11](https://github.com/vixygrey/malefica-mcp/issues/11)).
+- The parser's defenses are strict parsing and size limits ([formats/slice.md](formats/slice.md)), plus fuzz targets for the slice and head parsers ([#11](https://github.com/vixygrey/malefica-mcp/issues/11)).
 - The sign job holds `id-token: write` while it parses slices, so an exploited parser can sign false results for pull requests from this repository's own branches.
 - How the workflow's pinned Malefica version and checksum stay current, which Dependabot cannot update inside `run:` lines, is settled in #44.
 
@@ -1035,7 +1035,7 @@ When `hooks.refuse_repo_admin` is `true` in `rules.toml`, Malefica's PreToolUse 
 - `gh repo edit`, `gh repo archive`, `gh repo delete`, and `gh workflow disable`;
 - `curl` or `wget` with a writing method against the same GitHub API paths.
 
-Each refusal tells the agent that repository settings stay with people and that it should ask the developer to make the change, and is recorded as a `refused` entry with the reason code `repo-admin` ([record-format.md](record-format.md)).
+Each refusal tells the agent that repository settings stay with people and that it should ask the developer to make the change, and is recorded as a `refused` entry with the reason code `repo-admin` ([formats/record.md](formats/record.md)).
 
 The setting defaults to `false`.
 The hook matches command text, so it catches an agent that reaches for these commands in good faith and nothing more; the docs, the setting's description, and the refusal message all call it friction, never protection.
@@ -1089,7 +1089,7 @@ Malefica shells out to `git` for everything git decides.
 ### The evidence commit
 
 - `malefica evidence commit` writes a slice of every record entry that no committed slice holds yet, and commits only `.malefica/evidence/`, with `git commit` of that path alone.
-- The commit carries a `Malefica-Record` trailer when the base's settings ask for trailers ([rules-format.md](rules-format.md)).
+- The commit carries a `Malefica-Record` trailer when the base's settings ask for trailers ([formats/rules.md](formats/rules.md)).
 - It never rewrites an existing commit, and never touches a file outside `.malefica/evidence/`.
   Malefica never rewrites history, so a user's commit IDs, signatures, and messages are only ever changed by the user.
 - It is the one more commit a pull request needs after a rebase, and the commit that follows committing first and verifying after ([slice-disclosure](decisions/slice-disclosure.md)).
@@ -1109,7 +1109,7 @@ Malefica shells out to `git` for everything git decides.
 
 ### Version control directories
 
-- Slice paths with a `.git` or `.jj` segment are rejected ([slice-format.md](slice-format.md)).
+- Slice paths with a `.git` or `.jj` segment are rejected ([formats/slice.md](formats/slice.md)).
 - The edit check refuses host edits under `.git/` and `.jj/`, which hold version control state, not project files ([protected-directory](decisions/protected-directory.md)).
 - A `.jj/` directory can sit in a git working tree whether or not Malefica supports Jujutsu, so the check stays, at the cost of one path comparison.
 - git ignores `.jj/` through the `.gitignore` Jujutsu writes inside it, so tested content never lists it.

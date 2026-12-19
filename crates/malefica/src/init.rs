@@ -53,7 +53,7 @@ const FORMATS: &str = "https://github.com/vixygrey/malefica-mcp/blob/main/docs";
 pub const RULES_TEMPLATE: &str = "# Written by `malefica init`: Malefica's defaults, the most private choices that\n\
 # still answer a reviewer's question. Malefica reads this file only from the base\n\
 # branch, so a change takes effect once it is merged.\n\
-# The format: https://github.com/vixygrey/malefica-mcp/blob/main/docs/rules-format.md\n\
+# The format: https://github.com/vixygrey/malefica-mcp/blob/main/docs/formats/rules.md\n\
 version = 1\n\
 \n\
 [evidence]\n\
@@ -242,7 +242,7 @@ fn settings<G: Fn() -> Command + Copy>(
             say(
                 terminal,
                 &format!(
-                    "Settings: no `Cargo.toml`, `go.mod`, pytest configuration, or `package.json` test script was found, so no settings were written. Write `{CONFIG_DIR}/{GATES_FILE}` yourself, as {FORMATS}/gates-format.md describes."
+                    "Settings: no `Cargo.toml`, `go.mod`, pytest configuration, or `package.json` test script was found, so no settings were written. Write `{CONFIG_DIR}/{GATES_FILE}` yourself, as {FORMATS}/formats/gates.md describes."
                 ),
             )?;
             SettingsStep::NoneFound
@@ -330,7 +330,7 @@ pub fn gates_text(detected: &Detected) -> String {
         "# Written by `malefica init` from the project's files. Malefica runs these\n\
          # commands only after a person trusts them, and reads this file only from the\n\
          # base branch, so a change takes effect once it is merged.\n\
-         # The format: {FORMATS}/gates-format.md\n\
+         # The format: {FORMATS}/formats/gates.md\n\
          version = 1\n"
     );
     for (name, run) in detected.verify() {

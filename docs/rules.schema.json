@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Malefica rules.toml, version 1",
-  "description": "What evidence slices disclose, whether commits carry the record's head, who may sign settings commits, and the issue reference check. docs/rules-format.md specifies the file; Malefica also checks the rules this schema cannot express, and accepts nothing this schema rejects.",
+  "description": "What evidence slices disclose, whether commits carry the record's head, who may sign settings commits, and the issue reference check. docs/formats/rules.md specifies the file; Malefica also checks the rules this schema cannot express, and accepts nothing this schema rejects.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version"],

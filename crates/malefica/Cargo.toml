@@ -23,7 +23,7 @@ toml = { workspace = true }
 
 [dev-dependencies]
 # Only for the differential test of the file pattern matcher. Malefica owns its
-# matching rules (docs/gates-format.md), so globset is a cross-check, never the
+# matching rules (docs/formats/gates.md), so globset is a cross-check, never the
 # authority.
 globset = { workspace = true }
 # Snapshot tests of the workflows `ci install` writes (#109, decision 10).

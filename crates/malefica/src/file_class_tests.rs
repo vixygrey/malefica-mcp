@@ -295,7 +295,7 @@ fn a_list_is_bounded() {
 
 #[test]
 fn a_reserved_character_in_a_file_name_is_matched_with_question_marks() {
-    // The workaround `docs/gates-format.md` gives for names such as route files.
+    // The workaround `docs/formats/gates.md` gives for names such as route files.
     let classes = FileClasses::new(None, None, Some(&strings(&["app/?id?/page.tsx"]))).unwrap();
     assert_eq!(
         classes.classify("app/[id]/page.tsx").unwrap(),
@@ -336,13 +336,13 @@ fn rendered_defaults() -> String {
 
 #[test]
 fn the_defaults_match_the_published_specification() {
-    // A snapshot of the default lists: `docs/gates-format.md` publishes them, so any
+    // A snapshot of the default lists: `docs/formats/gates.md` publishes them, so any
     // change to a default shows up in review as a change to that document.
-    let spec = include_str!("../../../docs/gates-format.md");
+    let spec = include_str!("../../../docs/formats/gates.md");
     let block = format!("```toml\n{}```\n", rendered_defaults());
     assert!(
         spec.contains(&block),
-        "docs/gates-format.md must publish the default file classes exactly as Malefica uses them; replace its `[files]` block with:\n\n{block}"
+        "docs/formats/gates.md must publish the default file classes exactly as Malefica uses them; replace its `[files]` block with:\n\n{block}"
     );
 }
 

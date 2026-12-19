@@ -1,0 +1,69 @@
+---
+area: gates-format
+paths: [crates/malefica/src/gates_config*.rs, crates/malefica/src/file_class*.rs, crates/malefica/src/file_pattern*.rs, crates/malefica/src/gate_environment*.rs, crates/malefica/src/base_config*.rs, docs/gates.schema.json, docs/formats/gates.md]
+anchored: true
+---
+
+# The gates.toml format
+
+## Purpose
+
+`.malefica/config/gates.toml` names the commands the gates run, their time limits and environment, and the class of every file.
+Malefica reads it, and so may editors, CI, and other tools that check or apply it.
+The byte-level reference, with every key and default, is [docs/formats/gates.md](../formats/gates.md), and [docs/gates.schema.json](../gates.schema.json) publishes the file's shape.
+
+## Requirements
+
+- **GATES-1:** A reader MUST read `gates.toml` only from a commit: the base when the developer chose one, otherwise `HEAD`, and never from the working tree.
+  Test: `base_config::tests::uncommitted_settings_are_never_read`, `base_config::tests::with_no_base_settings_come_from_head_and_nothing_is_pending`
+- **GATES-2:** When `.malefica/config/` at `HEAD` differs from the base, a reader MUST report the difference as pending and MUST NOT apply it.
+  A base without a `gates.toml` MUST be treated as not configured, so no gate runs.
+  Test: `base_config::tests::a_settings_change_on_head_is_pending_and_never_applied`, `base_config::tests::a_base_without_settings_is_not_configured_and_says_to_merge`
+- **GATES-3:** A reader MUST read the whole file before using any of it, report every unknown key, wrong type, and broken rule at once with its key and array entry, and then apply none of the file.
+  A file whose `version` is not the integer `1` MUST be reported for that alone.
+  Test: `gates_config::tests::every_problem_is_reported_at_once_and_nothing_is_applied`, `gates_config::tests::another_version_stops_the_reading_there`
+- **GATES-4:** `verify.command` MUST list 1 to 20 commands, each with a `name` of 1 to 32 lowercase ASCII letters, digits, `_`, or `-` that starts with a letter and is unique in the file.
+  Test: `gates_config::tests::verify_commands_are_bounded_and_named_once_each`, `gates_config::tests::command_names_are_plain_identifiers`
+- **GATES-5:** Every command MUST be one non-empty line of at most 4096 bytes with no control characters.
+  A gate MUST run it through `/bin/sh -c` in the worktree root with standard input closed.
+  Test: `gates_config::tests::commands_are_single_lines_of_bounded_plain_text`, `gate_runner::tests::standard_input_is_closed`
+- **GATES-6:** A duration MUST be a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours.
+  A reader MUST default `verify.timeout` to 10 minutes, a command's own timeout to `verify.timeout`, `test.timeout` to 5 minutes, and `queue.max_wait` to 15 minutes.
+  Test: `gates_config::tests::durations_are_whole_numbers_of_one_unit`, `gates_config::tests::a_minimal_file_gets_every_default`
+- **GATES-7:** The verify gate MUST run every verify command in order, each even after one fails, and pass only when all of them exit 0 and no file's content changed while they ran.
+  Test: `verify_gate::tests::every_command_runs_even_after_one_fails`, `verify_gate::tests::a_file_changed_during_the_run_keeps_it_from_passing`
+- **GATES-8:** `test.template` MUST contain `{file}` or `{name}`, each in plain shell text: not inside single quotes, double quotes, or backquotes, not right after `\` or `$`, and not in a comment.
+  A runner MUST replace each placeholder with its value single-quoted, so the value reaches the command as one literal word.
+  Test: `gates_config::tests::templates_that_would_break_the_selector_quoting_are_refused`, `test_selector::prop_tests::a_quoted_value_reaches_the_command_as_exactly_one_literal_word`
+- **GATES-9:** A gate MUST inherit only `PATH`, `HOME`, `TMPDIR`, `TMP`, and `TEMP` when they are set, and the names in `environment.allow`.
+  A reader MUST refuse an allowed name that looks like a credential, as the reference defines, or that starts with `MALEFICA_`, in any case.
+  Test: `verify_gate::tests::commands_get_only_the_environment_trust_covers`, `gate_environment::tests::common_credential_classes_and_the_reserved_prefix_are_refused`
+- **GATES-10:** Trust MUST cover exactly each verify command's `name` and `run` in order, `test.template`, and every name a gate inherits; changing any of them MUST ask for trust again, and changing any other setting MUST NOT.
+  Test: `command_set::tests::every_part_that_decides_what_runs_changes_the_digest`, `command_set::tests::settings_that_run_nothing_leave_the_digest_alone`
+- **GATES-11:** A path MUST take the first class that matches: other for a path under `.malefica/` at the repository root, then test, build, and other by their `files` lists, and implementation for every other path.
+  A `files` list that is present MUST replace that class's defaults, even when empty, and a list left out MUST keep the defaults the reference publishes.
+  Test: `file_class::prop_tests::a_path_takes_the_first_class_that_matches`, `file_class::tests::a_list_replaces_its_defaults_and_a_missing_list_keeps_them`
+- **GATES-12:** A pattern MUST match case-sensitively against the path as git lists it: with no `/` it matches a file name at any depth, with a `/` it is anchored at the repository root, and a trailing `**` matches what is inside a directory, never the name itself.
+  Test: `file_pattern::prop_tests::matching_agrees_with_the_reference_model`, `file_pattern::tests::matching_is_case_sensitive`
+- **GATES-13:** A reader MUST reject a pattern that is empty, longer than 256 characters, holds a control character, `!`, `[`, `]`, `{`, `}`, or `\`, starts or ends with whitespace or `/`, has an empty, `.`, or `..` segment, or uses `**` inside a segment.
+  One rejected pattern MUST reject the whole file.
+  Test: `file_pattern::tests::each_unsupported_form_is_rejected_with_its_reason`, `file_class::prop_tests::one_rejected_pattern_rejects_the_whole_settings`
+- **GATES-14:** The published JSON Schema MUST accept every file a conforming reader accepts, and a reader MUST still check the rules the schema cannot express.
+  Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
+- **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the reference's order, the first giving the test template.
+  It MUST only read those files, run nothing, and never replace existing settings.
+  Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`, `init::tests::a_configured_repository_keeps_its_settings_and_trusts_the_bases_commands`
+
+## Non-goals
+
+- Negation, character classes, brace alternation, and escapes in patterns; each alternative is its own pattern.
+- Multi-line commands; longer steps belong in a script in the repository.
+- Applying settings before they reach the base.
+
+## Related decisions
+
+- [gates-configuration](../decisions/gates-configuration.md)
+- [file-classes](../decisions/file-classes.md)
+- [settings-from-the-base](../decisions/settings-from-the-base.md)
+- [project-trust](../decisions/project-trust.md)
+- [many-agents](../decisions/many-agents.md)

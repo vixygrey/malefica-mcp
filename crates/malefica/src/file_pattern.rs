@@ -2,7 +2,7 @@
 //!
 //! A pattern in `files.other` exempts a file from every check (the file-classes decision), so these
 //! rules decide what Malefica judges. They are Malefica's own, written down in
-//! `docs/gates-format.md` so a tool without Malefica can apply them, and fixed for a
+//! `docs/formats/gates.md` so a tool without Malefica can apply them, and fixed for a
 //! `gates.toml` version: a dependency update can never change which files are judged.
 //!
 //! The syntax is deliberately small. A pattern is a `/`-separated list of segments:

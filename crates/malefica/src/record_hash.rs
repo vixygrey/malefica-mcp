@@ -1,7 +1,7 @@
 //! Hashing for the evidence record: salted field digests, entry hashes, and chains.
 //!
 //! the evidence-record decision hashes every field on its own, so an evidence slice can hide a field and
-//! still verify (the evidence-slices decision). The exact encoding is in `docs/record-format.md`:
+//! still verify (the evidence-slices decision). The exact encoding is in `docs/formats/record.md`:
 //!
 //! - A field's digest is the SHA-256 of the canonical JSON (RFC 8785) of
 //!   `[salt, name, value]`.
