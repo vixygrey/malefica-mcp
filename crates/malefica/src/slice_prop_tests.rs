@@ -176,7 +176,7 @@ fn slice(entries: &[(Entry, RecordEntry)], from: u64, evidence: &Evidence) -> Ve
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
-    /// The privacy rule (ADR-0003, ADR-0017): no path, name, or blob ID of an
+    /// The privacy rule (the evidence-slices decision, the slice-disclosure decision): no path, name, or blob ID of an
     /// unpublished file appears anywhere in a slice.
     #[test]
     fn nothing_about_an_unpublished_path_appears_in_a_slice(

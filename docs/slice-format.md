@@ -3,7 +3,7 @@
 # The evidence slice format
 
 This page specifies evidence slices, so a reviewer, CI, or a tool without Malefica can read a slice and verify it exactly as Malefica does.
-[ADR-0003](decisions/0003-evidence-slices.md) decides what slices are for, [ADR-0017](decisions/0017-slices-disclose-committed-paths.md) and [ADR-0019](decisions/0019-disclose-runs-on-published-history.md) decide what they disclose, and [ADR-0013](decisions/0013-jujutsu-repositories.md) and [ADR-0020](decisions/0020-git-only.md) add the evidence commit and reject paths under `.jj/`.
+[evidence-slices](decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](decisions/slice-disclosure.md) decide what they disclose, and [git-only](decisions/git-only.md) add the evidence commit and reject paths under `.jj/`.
 This page adds the details those decisions leave open, decided on [#106](https://github.com/vixygrey/malefica-mcp/issues/106).
 A slice is part of the evidence record, so [the record format](record-format.md) defines its entries, fields, digests, and hashes.
 
@@ -17,7 +17,7 @@ A slice is the file `.malefica/evidence/<chain>-<from>-<to>.jsonl`, committed wi
 Names are unique for each chain and range, so slices never conflict in a merge.
 
 A slice holds every entry since the chain's previous slice in the tree it is committed in: `<from>` is one more than the highest `<to>` among that chain's slices there, or 0 when it has none, and `<to>` is the record's last entry.
-Slices of one chain on different branches can overlap, which is deliberate: each branch's slices hold every entry since its own last slice ([ADR-0003](decisions/0003-evidence-slices.md)).
+Slices of one chain on different branches can overlap, which is deliberate: each branch's slices hold every entry since its own last slice ([evidence-slices](decisions/evidence-slices.md)).
 When `evidence.share` is `"none"` in [`rules.toml`](rules-format.md), no slices are written.
 
 ## Lines
@@ -41,14 +41,14 @@ The first entry has `prev` `null` only when its `seq` is 0, and the entries form
 
 ## What a slice discloses
 
-A slice's **published paths** are every path in the tree of the commit it is committed in, and every path in the tree of the base commit its settings came from; with no base chosen, the parent commit's tree takes the base's place ([ADR-0017](decisions/0017-slices-disclose-committed-paths.md)).
+A slice's **published paths** are every path in the tree of the commit it is committed in, and every path in the tree of the base commit its settings came from; with no base chosen, the parent commit's tree takes the base's place ([slice-disclosure](decisions/slice-disclosure.md)).
 
 An entry is disclosed when:
 
-- it is a `tdd_step` or `verify_gate` entry whose tested content, at start or end, includes a published path, or whose `head` is the commit the slice is committed on top of or an ancestor of it, so its view of every unchanged file is published ([ADR-0019](decisions/0019-disclose-runs-on-published-history.md));
+- it is a `tdd_step` or `verify_gate` entry whose tested content, at start or end, includes a published path, or whose `head` is the commit the slice is committed on top of or an ancestor of it, so its view of every unchanged file is published ([slice-disclosure](decisions/slice-disclosure.md));
 - it is a `refused` entry with a published path among its `paths`;
 - it is a `task` entry with the key of a disclosed `tdd_step` entry, or a `bug` entry whose `red` is a disclosed `tdd_step` entry;
-- it is an `opened`, `trusted`, or `detected` entry, which is always disclosed ([ADR-0023](decisions/0023-detected-entry.md)).
+- it is an `opened`, `trusted`, or `detected` entry, which is always disclosed ([project-trust](decisions/project-trust.md)).
 
 Every other entry is a stub.
 

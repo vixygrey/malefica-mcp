@@ -136,7 +136,7 @@ fn unknown_tables_and_keys_are_reported_with_the_known_ones() {
     assert_eq!(
         problems("version = 1\n[signing]\nmode = \"kms\"\n").len(),
         1,
-        "ADR-0009's signing keys wait for #44"
+        "the pull-request-check decision's signing keys wait for #44"
     );
 }
 

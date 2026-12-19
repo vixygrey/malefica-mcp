@@ -4,7 +4,7 @@
 
 Malefica is a room in **the estate**, the shared visual theme across [vixygrey](https://github.com/vixygrey)'s repositories.
 Each project has its own glyph, room, and motif.
-All of them share one palette, one type system, and one voice, set in the estate's [master guide](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md).
+All of them share one palette, one type system, and one voice, set in the estate's [master guide](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md).
 
 ## Identity
 
@@ -15,7 +15,7 @@ All of them share one palette, one type system, and one voice, set in the estate
 | **Glyph** | ⚖️ |
 | **Hook** | Proof, not testimony. Agents testify. Malefica observes. |
 
-**Motif.** A set of scales in front of the moon, weighing a blossom petal against a crimson gem, which is the ⚖️ mark from [ADR-0005](../docs/decisions/0005-identity.md).
+**Motif.** A set of scales in front of the moon, weighing a blossom petal against a crimson gem, which is the ⚖️ mark from [identity](../docs/decisions/identity.md).
 
 **Why.** The tribunal is the room where evidence is weighed, as Malefica weighs what it observed rather than what an agent claims.
 
@@ -40,6 +40,6 @@ Don't copy them here, so they can't drift.
 - The GitHub description starts with the glyph, then the hook, then a plain sentence saying what the project is.
 - Keep it dry and witty rather than edgy: "unholy by night," not horror.
 - The theme never hides technical facts. Commands, APIs, errors, and machine-readable output stay plain.
-- Malefica's lexicon, taglines, and two registers live in [ADR-0005](../docs/decisions/0005-identity.md). The master guide's [Theme rules](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md#theme-rules) and Malefica's stricter [identity rules](../AGENTS.md#identity-rules) decide where the theme may appear.
+- Malefica's lexicon, taglines, and two registers live in [docs/design.md](../docs/design.md#identity), under [identity](../docs/decisions/identity.md). The master guide's [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) and Malefica's stricter [identity rules](../AGENTS.md#identity-rules) decide where the theme may appear.
 - Errors, refusals, prompts, safety notices, and everything a model reads stay plain.
 - The theme never makes light of real people who were persecuted, tortured, or executed.

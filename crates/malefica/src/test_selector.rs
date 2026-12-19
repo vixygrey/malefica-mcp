@@ -1,7 +1,7 @@
 //! The TDD test selector, and filling the committed test template with it.
 //!
 //! The project commits a test template such as `cargo test --locked {name}` in
-//! `.malefica/config/gates.toml` (ADR-0007). The agent supplies only a selector: a test
+//! `.malefica/config/gates.toml` (the gates-configuration decision). The agent supplies only a selector: a test
 //! file in the repository and an optional test name. The selector is checked against the
 //! repository, and each value is single-quoted before it goes into the template, so the
 //! agent cannot inject shell syntax into the command Malefica runs.

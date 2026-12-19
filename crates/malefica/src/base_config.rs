@@ -1,9 +1,9 @@
 //! The settings that apply locally: `gates.toml` from the base commit, and whether
-//! `HEAD` holds settings that are pending (ADR-0012).
+//! `HEAD` holds settings that are pending (the settings-from-the-base decision).
 //!
 //! Local checks read `.malefica/config/` from the base, a remote-tracking ref the
 //! developer chose, so a commit that loosens settings changes nothing until a person
-//! merges it. Choosing and storing the base is trust's job (ADR-0012, section 2); this
+//! merges it. Choosing and storing the base is trust's job (the settings-from-the-base decision); this
 //! module is given the choice and reads exactly that commit. When the developer chose
 //! no base, as a repository with no remote may, settings come from `HEAD` instead
 //! (section 3), and nothing is ever pending.
@@ -21,7 +21,7 @@ use crate::gates_config::{GATES_FILE, GatesConfig, GatesError, parse};
 use crate::record_entry::ObjectId;
 use crate::rules_config::{RULES_FILE, RulesConfig, RulesError, parse as parse_rules};
 
-/// Where the settings come from, as the developer chose (ADR-0012, sections 2 and 3).
+/// Where the settings come from, as the developer chose (the settings-from-the-base decision).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Base<'a> {
     /// A remote-tracking ref, such as `origin/main`, at the commit it was last fetched
@@ -56,7 +56,7 @@ pub enum Pending {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
     /// The base commit, or `None` when the developer chose no base. The record's
-    /// `base` field holds it (ADR-0012, section 7).
+    /// `base` field holds it (the settings-from-the-base decision).
     pub base: Option<ObjectId>,
     /// `.malefica/config/` at the commit the settings came from, for the record's
     /// `config` digest.
@@ -69,7 +69,7 @@ pub struct Settings {
     pub pending: Pending,
 }
 
-/// Settings Malefica cannot use, so nothing may be run or judged (ADR-0012: with no
+/// Settings Malefica cannot use, so nothing may be run or judged (the settings-from-the-base decision: with no
 /// settings, the checks fail closed).
 #[derive(Debug, Error)]
 pub enum SettingsError {

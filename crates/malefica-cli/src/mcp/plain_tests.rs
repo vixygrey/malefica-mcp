@@ -1,4 +1,4 @@
-//! Everything a model reads stays plain (ADR-0005, decided on #13): no themed word of
+//! Everything a model reads stays plain (the identity decision, decided on #13): no themed word of
 //! the lexicon appears, as a whole word in any case, in the server instructions, a tool
 //! description, an input or output schema, or a result.
 
@@ -15,7 +15,7 @@ use super::server::tests::listed_tools;
 use super::test_place::{TEST, TestPlace, caller, write};
 use super::tools;
 
-/// ADR-0005's themed words.
+/// the identity decision's themed words.
 const THEMED: [&str; 17] = [
     "ordeal",
     "inquisition",

@@ -9,7 +9,7 @@ People should start with the [README](README.md), [CONTRIBUTING.md](CONTRIBUTING
 
 Malefica is a Rust MCP server, CLI, and host hook adapters that make agent-written code provably test-verified.
 It runs a project's committed test commands itself, records what it observed in a hash-chained record that only it writes, blocks edits and commits that no observed test covers, and puts a redacted slice of its evidence beside every commit for reviewers.
-It is a verification and provenance layer, **not** a workflow framework ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+It is a verification and provenance layer, **not** a workflow framework ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
 
 **Current status: the port is in progress.** The decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
 Landed: the workspace and its checks, `init` with its command detection and git hooks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, project trust with the verify gate, TDD cycles, the edit and commit checks, evidence slices, and the pull request check with its adoption report.
@@ -22,19 +22,19 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 
 | If you are changing... | Read first |
 | :--- | :--- |
-| Anything | [docs/vision.md](docs/vision.md), [ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md) |
-| A design choice | The relevant record in [docs/decisions/](docs/decisions/) |
-| The evidence record, slices, or the pull request check | [ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0003](docs/decisions/0003-evidence-slices.md), [docs/record-format.md](docs/record-format.md) |
-| The workflows `ci install` writes, or their templates | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0009](docs/decisions/0009-in-toto-evidence.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
-| Branch protection checks, the protection workflow, or token guidance | [ADR-0008](docs/decisions/0008-branch-protection.md) |
-| Signing, the pull request check's signed result, or `malefica/attestations` | [ADR-0009](docs/decisions/0009-in-toto-evidence.md) |
-| File classes, or which files the edit, commit, and pull request checks judge | [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0011](docs/decisions/0011-file-classes.md), [ADR-0015](docs/decisions/0015-malefica-directory-protected.md), [docs/gates-format.md](docs/gates-format.md) |
-| Anything that runs a project command | [ADR-0004](docs/decisions/0004-project-trust.md), [ADR-0007](docs/decisions/0007-gates-configuration.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
-| Where settings are read from, or the base branch | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md) |
-| Concurrency, cycles, or the gate queue | [ADR-0006](docs/decisions/0006-many-agents.md) |
-| Supported platforms, release targets, or what CI checks on each | [ADR-0021](docs/decisions/0021-supported-platforms.md) |
-| Git hooks, the push check, or `evidence commit` | [ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0013](docs/decisions/0013-jujutsu-repositories.md), [ADR-0020](docs/decisions/0020-git-only.md), [ADR-0022](docs/decisions/0022-post-commit-keeps-slices.md) |
-| Any user-facing text, CLI output, or tool result wording | [ADR-0005](docs/decisions/0005-identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
+| Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
+| A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design.md](docs/design.md) |
+| The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/record-format.md](docs/record-format.md) |
+| The workflows `ci install` writes, or their templates | [evidence-slices](docs/decisions/evidence-slices.md), [pull-request-check](docs/decisions/pull-request-check.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
+| Branch protection checks, the protection workflow, or token guidance | [branch-protection](docs/decisions/branch-protection.md) |
+| Signing, the pull request check's signed result, or `malefica/attestations` | [pull-request-check](docs/decisions/pull-request-check.md) |
+| File classes, or which files the edit, commit, and pull request checks judge | [gates-configuration](docs/decisions/gates-configuration.md), [file-classes](docs/decisions/file-classes.md), [protected-directory](docs/decisions/protected-directory.md), [docs/gates-format.md](docs/gates-format.md) |
+| Anything that runs a project command | [project-trust](docs/decisions/project-trust.md), [gates-configuration](docs/decisions/gates-configuration.md), [settings-from-the-base](docs/decisions/settings-from-the-base.md) |
+| Where settings are read from, or the base branch | [evidence-slices](docs/decisions/evidence-slices.md), [settings-from-the-base](docs/decisions/settings-from-the-base.md) |
+| Concurrency, cycles, or the gate queue | [many-agents](docs/decisions/many-agents.md) |
+| Supported platforms, release targets, or what CI checks on each | [supported-platforms](docs/decisions/supported-platforms.md) |
+| Git hooks, the push check, or `evidence commit` | [evidence-slices](docs/decisions/evidence-slices.md), [git-only](docs/decisions/git-only.md) |
+| Any user-facing text, CLI output, or tool result wording | [identity](docs/decisions/identity.md), the [Identity rules](#identity-rules) below, and [.assets/BRAND.md](.assets/BRAND.md) |
 | Code carried over from TrueNorth | [docs/port-checklist.md](docs/port-checklist.md) |
 
 ## Document hierarchy
@@ -42,8 +42,11 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 Documents are layered; derived documents must never contradict their sources.
 
 1. `docs/vision.md`: why. Changes rarely.
-2. `docs/decisions/NNNN-*.md`: design decisions. **Never edit an accepted decision's substance.** Write a new record that supersedes it, and mark the old one `Superseded by ADR-NNNN`.
-3. Everything else: the README, the docs, the port checklist, and the code.
+2. `docs/decisions/<topic>.md`, and the estate-wide records in Muniment: design decisions, recorded only above the threshold in Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md).
+   **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
+   Cite a record by its topic, with a relative link; the Former numbers table in [docs/decisions/](docs/decisions/README.md#former-numbers) resolves the old `ADR-NNNN` numbers.
+3. `docs/design.md`: how each decision works.
+4. Everything else: the README, the other docs, the port checklist, and the code.
 
 Behavior changes start in the documents. Code follows.
 When you change a source document, update every derived document **in the same change**.
@@ -51,17 +54,17 @@ When you change a source document, update every derived document **in the same c
 ## Writing style
 
 - **One sentence per line** in prose, so diffs stay readable.
-- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`.
+- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records, which start with the frontmatter Hedgewitch reads.
   `rumdl`, which lints the Markdown, honors it.
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses, especially that the record is tamper-evident, not tamper-proof, until its heads are signed.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
-- Follow the lexicon in [ADR-0005](docs/decisions/0005-identity.md): every themed word (the Ordeal, the Inquisition, a Verdict, the Dossier, the Hearing) has a plain meaning nearby, and the [Identity rules](#identity-rules) below decide where the theme may appear.
+- Follow the lexicon in [docs/design.md](docs/design.md#identity): every themed word (the Ordeal, the Inquisition, a Verdict, the Dossier, the Hearing) has a plain meaning nearby, and the [Identity rules](#identity-rules) below decide where the theme may appear.
 
 ## Identity rules
 
-Where the theme may and may not appear is set for every room in the [Theme rules](https://github.com/vixygrey/vixygrey/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide; Malefica's stricter rules below, from [ADR-0005](docs/decisions/0005-identity.md), add to them.
-Malefica shares these rules with Hexward ([ADR-0005](docs/decisions/0005-identity.md), Hexward ADR-0031).
+Where the theme may and may not appear is set for every room in the [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) of the estate's master guide; Malefica's stricter rules below, from [identity](docs/decisions/identity.md), add to them.
+Malefica shares these rules with Hexward ([identity](docs/decisions/identity.md), Hexward's [identity](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/identity.md)).
 Hexward's `AGENTS.md` carries the same rule text.
 Change them in both repositories together.
 
@@ -81,18 +84,18 @@ Change them in both repositories together.
 
 These are design commitments, not preferences. Do not work around them.
 
-- **Scope.** A feature belongs only if it produces, stores, checks, or presents evidence the server observed. Planning, design, and review features belong in other tools ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
-- **Only the runtime writes the record.** It is append-only and hash-chained, and no tool edits it ([ADR-0002](docs/decisions/0002-evidence-record.md)).
-- **The record never stores** source text, command output, command lines, environment variables, or anything from the agent's conversation ([ADR-0002](docs/decisions/0002-evidence-record.md)).
-- **Evidence binds to content.** A run counts only for the blob IDs it observed, and only if its content held still during the run ([ADR-0002](docs/decisions/0002-evidence-record.md), [ADR-0006](docs/decisions/0006-many-agents.md)).
-- **Settings and gate commands come only from the base branch's committed tree**, locally and in the pull request check, so a settings change takes effect only after it merges. No environment variable or flag overrides them ([ADR-0003](docs/decisions/0003-evidence-slices.md), [ADR-0012](docs/decisions/0012-settings-from-the-base.md)).
-- **No uncommitted file leaves the machine.** Slices disclose only what bears on the commit ([ADR-0003](docs/decisions/0003-evidence-slices.md)).
-- **No project command runs until the developer trusts it.** Trust is granted only through the interactive command line, never through an MCP tool ([ADR-0004](docs/decisions/0004-project-trust.md)).
-- **No tool grants trust, changes settings, or writes outside the record** ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
-- **Malefica never reads a project's spec files.** Traceability comes from requirement IDs on tasks ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
-- **Every refusal tells the agent what to do next**, because a host may never show the agent the server instructions ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
-- **Configuration is TOML only** ([ADR-0007](docs/decisions/0007-gates-configuration.md)).
-- **Malefica and Hexward have separate jobs:** no code dependency either way. They meet at Hexward's evidence export, the hook coexistence rules, and the edit contract ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md), Hexward ADR-0017).
+- **Scope.** A feature belongs only if it produces, stores, checks, or presents evidence the server observed. Planning, design, and review features belong in other tools ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
+- **Only the runtime writes the record.** It is append-only and hash-chained, and no tool edits it ([evidence-record](docs/decisions/evidence-record.md)).
+- **The record never stores** source text, command output, command lines, environment variables, or anything from the agent's conversation ([evidence-record](docs/decisions/evidence-record.md)).
+- **Evidence binds to content.** A run counts only for the blob IDs it observed, and only if its content held still during the run ([evidence-record](docs/decisions/evidence-record.md), [many-agents](docs/decisions/many-agents.md)).
+- **Settings and gate commands come only from the base branch's committed tree**, locally and in the pull request check, so a settings change takes effect only after it merges. No environment variable or flag overrides them ([evidence-slices](docs/decisions/evidence-slices.md), [settings-from-the-base](docs/decisions/settings-from-the-base.md)).
+- **No uncommitted file leaves the machine.** Slices disclose only what bears on the commit ([evidence-slices](docs/decisions/evidence-slices.md)).
+- **No project command runs until the developer trusts it.** Trust is granted only through the interactive command line, never through an MCP tool ([project-trust](docs/decisions/project-trust.md)).
+- **No tool grants trust, changes settings, or writes outside the record** ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
+- **Malefica never reads a project's spec files.** Traceability comes from requirement IDs on tasks ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
+- **Every refusal tells the agent what to do next**, because a host may never show the agent the server instructions ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
+- **Configuration is TOML only** ([gates-configuration](docs/decisions/gates-configuration.md)).
+- **Malefica and Hexward have separate jobs:** no code dependency either way. They meet at Hexward's evidence export, the hook coexistence rules, and the edit contract ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md), Hexward's [malefica-boundary](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/malefica-boundary.md)).
 
 ## Rust checks
 
@@ -130,7 +133,7 @@ The correct solution is the only acceptable solution, however much work it takes
 ## Version control
 
 Use git.
-Malefica supports git only ([ADR-0020](docs/decisions/0020-git-only.md)), and this repository is developed with it.
+Malefica supports git only ([git-only](docs/decisions/git-only.md)), and this repository is developed with it.
 
 ### Commands
 
@@ -159,7 +162,7 @@ Install the hooks once, so they scan staged changes for secrets with gitleaks be
 ### Trunk-based development
 
 - `main` is the trunk. It is always releasable: it builds, every test, property test, and eval passes, and the docs are consistent.
-  Pull requests are checked on Linux x64, and every platform [ADR-0021](docs/decisions/0021-supported-platforms.md) supports is checked after they land, so a release is cut only from a commit whose CI on `main` passed on all of them.
+  Pull requests are checked on Linux x64, and every supported platform ([supported-platforms](docs/decisions/supported-platforms.md)) is checked after they land, so a release is cut only from a commit whose CI on `main` passed on all of them.
 - All work happens on short-lived branches cut from the latest `main`, merged back within a day or two.
 - Name branches `<type>/<issue-number>-<short-slug>`, for example `feat/12-evidence-record` or `docs/15-trust-prompt`.
 - Rebase on `main` to stay current; never merge `main` into a branch.

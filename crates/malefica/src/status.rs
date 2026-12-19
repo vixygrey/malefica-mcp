@@ -1,5 +1,5 @@
 //! One call's orientation for an agent: trust, the base, pending settings, open cycles,
-//! the gate queue, and whether Malefica's git hooks run (ADR-0001 and ADR-0003 rule 4,
+//! the gate queue, and whether Malefica's git hooks run (the verification-and-provenance-layer decision and the evidence-slices decision rule 4,
 //! decided on #13 and #12).
 //!
 //! Status only reads. It does not accept a base that moved forward, as a run would, and

@@ -1,9 +1,9 @@
 //! The commit hooks: `malefica hook pre-commit` and `malefica hook commit-msg`, which
-//! git runs for each commit (ADR-0002, ADR-0003, #12 decisions 4 and 5).
+//! git runs for each commit (the evidence-record decision, the evidence-slices decision, #12 decisions 4 and 5).
 //!
 //! - **`pre-commit`** runs the commit check under the base's settings. When the commit
 //!   may go ahead and the base shares evidence, it writes a slice of every entry no
-//!   staged slice holds yet, under the disclosure rules of ADR-0017 and ADR-0019, and
+//!   staged slice holds yet, under the disclosure rules of the slice-disclosure decision and the slice-disclosure decision, and
 //!   stages it, so the slice is part of the commit it describes.
 //! - **`commit-msg`** refuses a message that names no issue or ticket when the base
 //!   requires a reference, and adds the `Malefica-Record` trailer when the base asks
@@ -190,7 +190,7 @@ pub(crate) fn stage_slices<G: Fn() -> Command + Copy>(
     }
     let tree = git_text(repo, &["write-tree"])?;
     let head = head_commit(repo.root, repo.git)?;
-    // The base's commit, or the parent's when no base was chosen (ADR-0017).
+    // The base's commit, or the parent's when no base was chosen (the slice-disclosure decision).
     let base = settings
         .base
         .as_ref()

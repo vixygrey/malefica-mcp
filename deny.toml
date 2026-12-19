@@ -3,7 +3,7 @@
 # Written for cargo-deny 0.22; the pinned version is in xtask/tools.toml.
 
 [graph]
-# The platforms Malefica ships for (ADR-0021).
+# The platforms Malefica ships for (the supported-platforms decision).
 targets = [
     "aarch64-apple-darwin",
     "x86_64-unknown-linux-musl",

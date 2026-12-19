@@ -1,5 +1,5 @@
 //! Who writes: the server's session ID and the client name the host reports
-//! (ADR-0006, decided on #13).
+//! (the many-agents decision, decided on #13).
 
 use malefica::record_hash::{RandomError, fill_random};
 

@@ -29,11 +29,11 @@ Report it privately if you find a way to do any of these:
 The decision records name these limits, and they are not vulnerabilities on their own.
 A report that shows one is easier to exploit than documented is still welcome.
 
-- The evidence record is tamper-evident, not tamper-proof, until its chain heads are signed. Someone with local access can rewrite entries written after the last head that left the machine ([ADR-0002](docs/decisions/0002-evidence-record.md)).
-- Evidence slices are self-reported by the contributor's runtime until signing arrives ([ADR-0003](docs/decisions/0003-evidence-slices.md)).
-- The edit check runs on host edit tools. A shell command can still change files; the commit check and the pull request check catch the result ([ADR-0003](docs/decisions/0003-evidence-slices.md)).
-- An agent with shell access can run a project's commands directly. Project trust closes the route around the host's approval, not the shell itself ([ADR-0004](docs/decisions/0004-project-trust.md)).
-- Session and client names in the record are self-reported and are never used for enforcement ([ADR-0006](docs/decisions/0006-many-agents.md)).
+- The evidence record is tamper-evident, not tamper-proof, until its chain heads are signed. Someone with local access can rewrite entries written after the last head that left the machine ([evidence-record](docs/decisions/evidence-record.md)).
+- Evidence slices are self-reported by the contributor's runtime until signing arrives ([evidence-slices](docs/decisions/evidence-slices.md)).
+- The edit check runs on host edit tools. A shell command can still change files; the commit check and the pull request check catch the result ([evidence-slices](docs/decisions/evidence-slices.md)).
+- An agent with shell access can run a project's commands directly. Project trust closes the route around the host's approval, not the shell itself ([project-trust](docs/decisions/project-trust.md)).
+- Session and client names in the record are self-reported and are never used for enforcement ([many-agents](docs/decisions/many-agents.md)).
 
 ## Supported versions
 

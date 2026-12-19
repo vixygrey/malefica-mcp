@@ -1,5 +1,5 @@
 //! The edit check [the edit Interdict]: decides whether a host's file-edit tool may
-//! change the files it names (ADR-0003, ADR-0006, ADR-0013, ADR-0015, decided on #10).
+//! change the files it names (the evidence-slices decision, the many-agents decision, the git-only decision, the protected-directory decision, decided on #10).
 //!
 //! A host runs it before an edit, through `malefica check-edit` (#14). The rules:
 //!
@@ -18,7 +18,7 @@
 //! treated as outside.
 //!
 //! Settings come from the base. A base that is not chosen, gone, rewritten, or holds
-//! invalid settings refuses every edit, because nothing can be classified (ADR-0012). A
+//! invalid settings refuses every edit, because nothing can be classified (the settings-from-the-base decision). A
 //! base with no `.malefica/config/` yet, before the adoption pull request merges, allows
 //! every edit but a protected one.
 
@@ -58,7 +58,7 @@ pub struct Worktree<'a, G: Fn() -> Command> {
     pub record: &'a Record<'a, G>,
     /// How to run git.
     pub git: G,
-    /// The host's session ID, when its hook payload carries one (ADR-0006).
+    /// The host's session ID, when its hook payload carries one (the many-agents decision).
     pub session: Option<String>,
     /// The host's name.
     pub client: Option<String>,
@@ -227,7 +227,7 @@ pub fn check<G: Fn() -> Command + Copy>(
 }
 
 /// Whether a repository-relative path is under `.malefica/`, or has a `.git` or `.jj`
-/// segment, ignoring ASCII case (ADR-0013, ADR-0015).
+/// segment, ignoring ASCII case (the git-only decision, the protected-directory decision).
 pub fn is_protected(path: &str) -> bool {
     let under_malefica = path
         .split('/')

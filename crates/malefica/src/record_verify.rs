@@ -1,7 +1,7 @@
 //! `record anchor` and `record verify`: the record's current head, and a full check
 //! of the record against every head Malefica can find.
 //!
-//! ADR-0002: verification recomputes the chain and checks it against the head in the
+//! the evidence-record decision: verification recomputes the chain and checks it against the head in the
 //! user state directory, heads passed on the command line, and heads named in commit
 //! trailers reachable from `HEAD`. A chain shorter than a head, or one that disagrees
 //! with a head, is tampered, and the report names the first entry that fails.

@@ -1,4 +1,4 @@
-//! The per-worktree gate queue (ADR-0006).
+//! The per-worktree gate queue (the many-agents decision).
 //!
 //! At most one verify gate or TDD step runs in a worktree at a time, and others wait
 //! in arrival order. A lock alone cannot keep that order, because whichever waiter

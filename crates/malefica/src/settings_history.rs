@@ -1,4 +1,4 @@
-//! Signed settings on the way to a new base (ADR-0012 section 8, #12 decision 12).
+//! Signed settings on the way to a new base (the settings-from-the-base decision, #12 decision 12).
 //!
 //! When the base moves forward, every commit between the last accepted base and the new
 //! one that changes `.malefica/config/` must carry a signature git verifies against the

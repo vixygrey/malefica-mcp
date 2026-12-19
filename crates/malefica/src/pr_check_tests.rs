@@ -819,7 +819,7 @@ fn the_per_commit_report_marks_each_commit() {
     assert!(text.contains("changes no judged file"), "{text}");
 }
 
-/// ADR-0013 section 3, kept by ADR-0020: a pull request whose code is in one
+/// the git-only decision: a pull request whose code is in one
 /// commit made without a slice, and whose slice is in an evidence commit at its
 /// tip that holds only `.malefica/evidence/`, passes once its final code was
 /// observed. Writing that commit is what `malefica evidence commit` does (#12).
@@ -891,7 +891,7 @@ fn entry(id: char) -> TreeEntry {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
-    /// ADR-0018: a file is judged exactly when the head's content differs from both
+    /// the pull-request-check decision: a file is judged exactly when the head's content differs from both
     /// the base tip's and the merge base's, among judged classes.
     #[test]
     fn a_file_is_judged_exactly_when_the_pull_request_changed_it(

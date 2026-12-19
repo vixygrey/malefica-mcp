@@ -1,5 +1,5 @@
 //! Evidence slices: redacted parts of the record that travel with commits
-//! (ADR-0003, ADR-0017, decided on #106). `docs/slice-format.md` specifies them.
+//! (the evidence-slices decision, the slice-disclosure decision, decided on #106). `docs/slice-format.md` specifies them.
 //!
 //! A slice is `.malefica/evidence/<chain>-<from>-<to>.jsonl`: a header line, then one
 //! line per entry from `<from>` to `<to>`, in the record's own line format. An entry
@@ -187,11 +187,11 @@ fn canonical_line(value: &impl Serialize) -> Result<String, SliceError> {
 }
 
 // ---------------------------------------------------------------------------
-// Published paths (ADR-0017)
+// Published paths (the slice-disclosure decision)
 // ---------------------------------------------------------------------------
 
 /// The paths a slice may disclose evidence about: every path in each of `trees`,
-/// given as tree or commit IDs, read with git (ADR-0017, section 1). For a slice, they
+/// given as tree or commit IDs, read with git (the slice-disclosure decision). For a slice, they
 /// are the tree being committed and the base's commit, or the parent's when no base
 /// was chosen.
 ///
@@ -233,7 +233,7 @@ pub fn published_paths(
 }
 
 /// The `head` commits of the runs in `record` that are `tip` or its ancestors, as
-/// git decides, so a slice committed on top of `tip` discloses them (ADR-0019). There
+/// git decides, so a slice committed on top of `tip` discloses them (the slice-disclosure decision). There
 /// are none when `tip` is `None`, before the first commit. A `head` the repository no
 /// longer holds is not in the history.
 ///
@@ -316,7 +316,7 @@ pub struct Cut<'a> {
     /// The paths the slice may disclose evidence about, from [`published_paths`].
     pub published: &'a BTreeSet<String>,
     /// The runs' `head` commits that are in the history the slice is committed on,
-    /// from [`history_heads`] (ADR-0019).
+    /// from [`history_heads`] (the slice-disclosure decision).
     pub history: &'a BTreeSet<ObjectId>,
     /// The `[evidence]` settings from the base's `rules.toml`.
     pub evidence: &'a Evidence,
@@ -445,7 +445,7 @@ fn finish(
     }
 }
 
-/// The entries of `range` a slice discloses (ADR-0017, section 2).
+/// The entries of `range` a slice discloses (the slice-disclosure decision).
 fn disclosed_seqs(
     range: &[(Entry, RecordEntry)],
     published: &BTreeSet<String>,
@@ -511,7 +511,7 @@ fn stub(entry: &Entry) -> Result<Entry, SliceError> {
 
 /// `entry` as a slice discloses it: every value naming an unpublished path hidden,
 /// and the date, time, and refusal reason as the `[evidence]` settings say
-/// (ADR-0003, ADR-0017, section 3).
+/// (the evidence-slices decision, the slice-disclosure decision).
 fn disclose(entry: &Entry, typed: &RecordEntry, cut: &Cut<'_>) -> Result<Entry, SliceError> {
     let published = |path: Option<&str>| path.is_some_and(|path| cut.published.contains(path));
     let mut disclosed = entry.clone();
@@ -561,7 +561,7 @@ fn disclose(entry: &Entry, typed: &RecordEntry, cut: &Cut<'_>) -> Result<Entry, 
 /// Reads the slice named `name` from its bytes, strictly: within the limits, every
 /// line canonical, the header matching the name, one entry per `seq` with no gaps,
 /// the entries forming a chain, and every disclosed entry a known kind with known
-/// fields and plain paths (ADR-0003, ADR-0013).
+/// fields and plain paths (the evidence-slices decision, the git-only decision).
 ///
 /// # Errors
 ///
@@ -892,7 +892,7 @@ fn check_shape(shape: Shape, value: &Value) -> Result<(), String> {
 }
 
 /// Checks that `path` is repository-relative and normalized, with nothing under `.git`
-/// or `.jj` (ADR-0003, ADR-0013, kept by ADR-0020).
+/// or `.jj` (the evidence-slices decision, the git-only decision).
 fn plain_path(path: &str) -> Result<(), String> {
     let escaped = path.escape_debug();
     if path.is_empty() || path.starts_with('/') {
@@ -932,7 +932,7 @@ pub struct MergedChain {
     pub entries: BTreeMap<u64, Entry>,
 }
 
-/// Merges slices by chain and `seq` (ADR-0003): copies of one entry must agree, a
+/// Merges slices by chain and `seq` (the evidence-slices decision): copies of one entry must agree, a
 /// disclosed field wins over a hidden one, and neighbouring entries must chain.
 ///
 /// # Errors

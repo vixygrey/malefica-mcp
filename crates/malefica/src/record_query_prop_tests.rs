@@ -1,4 +1,4 @@
-//! Property tests for [`covering_run`]: against a direct model of ADR-0002's rule, it
+//! Property tests for [`covering_run`]: against a direct model of the evidence-record decision's rule, it
 //! picks the latest passing run whose content matches, and never a run that does not.
 use std::collections::BTreeMap;
 use std::convert::Infallible;

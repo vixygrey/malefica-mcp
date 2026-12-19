@@ -3,7 +3,7 @@
 //! A failed gate returns the last actionable error and the final summary, never a raw
 //! byte slice that could start inside a long compiler invocation. Excerpts go to the
 //! agent with the gate result. They are never written to the evidence record, which
-//! stores no command output (ADR-0002).
+//! stores no command output (the evidence-record decision).
 
 /// Maximum bytes returned in a gate diagnostic excerpt.
 pub const MAX_DIAGNOSTIC_EXCERPT_BYTES: usize = 2 * 1024;

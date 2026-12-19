@@ -1,14 +1,14 @@
 //! The commit check [the commit Interdict]: decides whether a staged commit's judged
-//! files were observed by a passing run (ADR-0002, ADR-0003, ADR-0011, decided on #10).
+//! files were observed by a passing run (the evidence-record decision, the evidence-slices decision, the file-classes decision, decided on #10).
 //!
 //! The `pre-commit` hook runs it (#12). A commit passes when:
 //!
 //! - it changes `.malefica/config/` and nothing else outside `.malefica/evidence/`, or
-//!   does not change `.malefica/config/` at all, once `HEAD` has settings (ADR-0003,
+//!   does not change `.malefica/config/` at all, once `HEAD` has settings (the evidence-slices decision,
 //!   rule 3); and
 //! - a passing run made under the base's current trusted commands gives every staged
 //!   implementation, test, and build file the blob ID being committed, or the commit
-//!   deletes it and the run saw it gone (ADR-0002, ADR-0011).
+//!   deletes it and the run saw it gone (the evidence-record decision, the file-classes decision).
 //!
 //! A run under other commands does not count, so a fetch that changes what passing
 //! means needs a new run. Only a base with no settings yet, before adoption merges, and
@@ -143,7 +143,7 @@ pub fn check<G: Fn() -> Command + Copy>(
             Ok(Verdict::Refused { message, link })
         };
 
-    // Settings commits stand alone, once HEAD has settings (ADR-0003, rule 3).
+    // Settings commits stand alone, once HEAD has settings (the evidence-slices decision, rule 3).
     let has_settings = match &head {
         Some(head) => read_at(worktree.root, head, worktree.git)?.is_some(),
         None => false,

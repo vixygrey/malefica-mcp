@@ -1,5 +1,5 @@
 //! What every gate run shares: the worktree it runs in, and the content it saw
-//! (ADR-0002, ADR-0006).
+//! (the evidence-record decision, the many-agents decision).
 //!
 //! The verify gate and the TDD step both record `HEAD` and the tested content when
 //! their commands start and end. [`watch`] does that around a run, and reports every
@@ -32,7 +32,7 @@ pub struct Worktree<'a, G: Fn() -> Command> {
     pub record: &'a Record<'a, G>,
     /// How to run git.
     pub git: G,
-    /// The writing server's session ID, when there is one (ADR-0006).
+    /// The writing server's session ID, when there is one (the many-agents decision).
     pub session: Option<String>,
     /// The client name the host reports, when there is one.
     pub client: Option<String>,

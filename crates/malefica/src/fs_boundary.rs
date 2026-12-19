@@ -10,11 +10,11 @@
 //! Malefica writes only under `.malefica/`. It never reads `.malefica/config/` here, and
 //! writes it only through [`RepositoryFs::write_new_setting`]: only a person changes the
 //! settings, and Malefica reads them only from a commit, through
-//! [`crate::committed_config::read_at`] (ADR-0001, ADR-0012). The settings name is
+//! [`crate::committed_config::read_at`] (the verification-and-provenance-layer decision, the settings-from-the-base decision). The settings name is
 //! compared without ASCII case, because macOS file systems usually ignore case.
 //!
 //! `malefica init`, which a person runs, makes the only two writes outside that rule
-//! (ADR-0003, ADR-0004, decided on #144): [`RepositoryFs::write_new_setting`] creates a
+//! (the evidence-slices decision, the project-trust decision, decided on #144): [`RepositoryFs::write_new_setting`] creates a
 //! settings file and never replaces one, and [`RepositoryFs::append_root_ignore`]
 //! appends the ignore rule to the root `.gitignore`.
 //! Writes are atomic: new content goes to a temporary file in the same directory, is
@@ -387,7 +387,7 @@ impl RepositoryFs {
     /// Appends `rule` as a line of its own to the root `.gitignore`, creating the file
     /// when it is not there, and returns whether the file was created. A file that does
     /// not end with a newline gets one first. Only `malefica init` calls this, to add
-    /// the rule that keeps the record out of commits (ADR-0002).
+    /// the rule that keeps the record out of commits (the evidence-record decision).
     ///
     /// # Errors
     ///

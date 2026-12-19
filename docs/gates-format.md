@@ -3,7 +3,7 @@
 # The `gates.toml` format
 
 This page specifies `.malefica/config/gates.toml`, so editors, CI, and tools without Malefica can check the file and apply it exactly as Malefica does.
-[ADR-0007](decisions/0007-gates-configuration.md) decides what the file holds and why, and [ADR-0011](decisions/0011-file-classes.md) decides the file classes.
+[gates-configuration](decisions/gates-configuration.md) decides what the file holds and why, and [file-classes](decisions/file-classes.md) decides the file classes.
 This page adds the details those decisions leave open, and does not change them.
 
 [gates.schema.json](gates.schema.json) publishes the file as a JSON Schema, for editors and CI.
@@ -11,8 +11,8 @@ The schema checks the file's shape; Malefica also checks the rules the schema ca
 
 ## Where the file is read from
 
-Malefica reads `gates.toml` only from a commit, never from the working tree ([ADR-0003](decisions/0003-evidence-slices.md)).
-Locally, that commit is the base: the tip of the remote-tracking ref the developer chose, as last fetched ([ADR-0012](decisions/0012-settings-from-the-base.md)).
+Malefica reads `gates.toml` only from a commit, never from the working tree ([evidence-slices](decisions/evidence-slices.md)).
+Locally, that commit is the base: the tip of the remote-tracking ref the developer chose, as last fetched ([settings-from-the-base](decisions/settings-from-the-base.md)).
 A repository whose developer chose no base reads it from `HEAD`, and its settings take effect on commit.
 
 When `.malefica/config/` at `HEAD` differs from the base, the difference is pending: Malefica reports it and never applies it until it is merged and fetched.
@@ -70,7 +70,7 @@ max_wait = "15m"
   Longer steps belong in a script in the repository.
 - **Durations** are a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours: `"90s"`, `"10m"`, `"1h"`.
   The schema cannot check the 24-hour limit.
-- **The verify gate** runs every `verify.command` in order, each of them even after one fails, and passes only when all of them exit 0 and no file's content changed while they ran ([ADR-0006](decisions/0006-many-agents.md)).
+- **The verify gate** runs every `verify.command` in order, each of them even after one fails, and passes only when all of them exit 0 and no file's content changed while they ran ([many-agents](decisions/many-agents.md)).
 - **The test template** runs one TDD step.
   Malefica replaces `{file}` with the selected test file and `{name}` with the test name, each single-quoted, so the agent's selector reaches the command as one literal word.
   Each placeholder must therefore stand in plain shell text: not inside single quotes, double quotes, or backquotes, not right after `\` or `$`, and not in a comment.
@@ -80,10 +80,10 @@ max_wait = "15m"
   Every gate inherits `PATH`, `HOME`, `TMPDIR`, `TMP`, and `TEMP` when they are set, and nothing else unless it is listed.
   Names that look like credentials, such as any with a `TOKEN`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `CREDENTIALS`, `JWT`, or `AUTH` segment, or containing `API_KEY`, `ACCESS_KEY`, or `PRIVATE_KEY`, and names starting with `MALEFICA_`, in any case, are refused.
   The schema cannot check those.
-- **The queue limit** is how long a run waits for another gate in the same worktree to finish before it gives up ([ADR-0006](decisions/0006-many-agents.md)).
+- **The queue limit** is how long a run waits for another gate in the same worktree to finish before it gives up ([many-agents](decisions/many-agents.md)).
   The wait does not count against any timeout.
 
-Trust covers each verify command's `name` and `run`, in order, the `test.template`, and every name a gate inherits ([ADR-0004](decisions/0004-project-trust.md), [ADR-0007](decisions/0007-gates-configuration.md)); changing any of them asks for trust again, and changing anything else does not.
+Trust covers each verify command's `name` and `run`, in order, the `test.template`, and every name a gate inherits ([project-trust](decisions/project-trust.md), [gates-configuration](decisions/gates-configuration.md)); changing any of them asks for trust again, and changing anything else does not.
 [The command set digest](record-format.md#the-command-set-digest) specifies exactly what is hashed.
 
 ## Problems
@@ -94,7 +94,7 @@ A file whose `version` is not `1` is reported for that alone, because the rest m
 
 ## File classes
 
-Every file in the repository has one class, which decides the checks that judge it ([ADR-0011](decisions/0011-file-classes.md), section 1):
+Every file in the repository has one class, which decides the checks that judge it ([file-classes](decisions/file-classes.md)):
 
 | Class | Edit check | Commit check | Pull request check |
 | :--- | :--- | :--- | :--- |
@@ -119,7 +119,7 @@ Each list holds at most 200 patterns.
 Paths are matched as git lists them: relative to the repository root, with `/` between segments, and with no empty, `.`, or `..` segments.
 Matching is case-sensitive, even on a file system that ignores case, so `README.MD` does not match `*.md`.
 
-A pattern in `files.other` exempts the files it matches from every check, so the adoption report and the pull request check name every path that a change to `files` moves out of implementation ([ADR-0007](decisions/0007-gates-configuration.md)).
+A pattern in `files.other` exempts the files it matches from every check, so the adoption report and the pull request check name every path that a change to `files` moves out of implementation ([gates-configuration](decisions/gates-configuration.md)).
 
 ## Patterns, version 1
 
@@ -160,7 +160,7 @@ A file name that contains a reserved character, such as a route file `app/[id]/p
 ## What `malefica init` writes
 
 When `.malefica/config/` does not exist, `malefica init` writes `gates.toml` from the files at the repository root, and never replaces a file (decided on [#12](https://github.com/vixygrey/malefica-mcp/issues/12) and [#144](https://github.com/vixygrey/malefica-mcp/issues/144)).
-It only reads those files and runs nothing, so detecting commands never runs a project's code ([ADR-0004](decisions/0004-project-trust.md)).
+It only reads those files and runs nothing, so detecting commands never runs a project's code ([project-trust](decisions/project-trust.md)).
 
 | Language | Found by | Verify commands | Test template |
 | :--- | :--- | :--- | :--- |
@@ -172,7 +172,7 @@ It only reads those files and runs nothing, so detecting commands never runs a p
 Each language found adds its verify commands, in the order of the table, and the first one found gives the test template.
 The JavaScript template is the weakest, because test runners select tests differently, so check it, and the adoption report shows it in full.
 `init` also writes the default file classes below, and `rules.toml` with every default ([rules-format.md](rules-format.md)).
-It records the SHA-256 of each command it wrote in a `detected` entry ([ADR-0023](decisions/0023-detected-entry.md)), so the adoption report warns about each command a person changed before the adoption merged.
+It records the SHA-256 of each command it wrote in a `detected` entry ([project-trust](decisions/project-trust.md)), so the adoption report warns about each command a person changed before the adoption merged.
 When it finds none of these files, it writes no settings and says to write `gates.toml` by hand.
 
 ## Default file classes
@@ -296,7 +296,7 @@ other = [
 ]
 ```
 
-The defaults follow three rules ([ADR-0011](decisions/0011-file-classes.md), section 3):
+The defaults follow three rules ([file-classes](decisions/file-classes.md)):
 
 - **`test`** covers the conventions test runners use, narrowly, because a test file skips the edit check.
   It does not cover project conventions, such as Rust test modules kept in sibling `*_tests.rs` files; a project that uses one adds it to its own `files.test`.
