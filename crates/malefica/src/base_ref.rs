@@ -1,5 +1,5 @@
 //! Resolving the base the developer chose, and checking that it only moved forward
-//! (ADR-0012, sections 1, 2, and 8).
+//! (the settings-from-the-base decision).
 //!
 //! The base is a remote-tracking ref, read as it was last fetched; Malefica never
 //! fetches. Each time it is used, it must still exist, and its commit must be the last
@@ -54,7 +54,7 @@ pub fn short_name(name: &str) -> &str {
     name.strip_prefix(REMOTE_REF_PREFIX).unwrap_or(name)
 }
 
-/// A base Malefica will not use, so nothing may run or be judged (ADR-0012: the checks
+/// A base Malefica will not use, so nothing may run or be judged (the settings-from-the-base decision: the checks
 /// fail closed).
 #[derive(Debug, Error)]
 pub enum BaseError {
@@ -129,7 +129,7 @@ pub fn current_base(
     };
     let commit = check_forward(repo_root, &name, &accepted, &git)?;
     if commit != accepted {
-        // Signed settings protect the base locally too (ADR-0012, section 8).
+        // Signed settings protect the base locally too (the settings-from-the-base decision).
         let problems = unsigned_settings_commits(repo_root, &accepted, &commit, &git)?;
         if !problems.is_empty() {
             return Err(BaseError::UnsignedSettings {

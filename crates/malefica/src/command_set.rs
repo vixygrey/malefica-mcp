@@ -1,4 +1,4 @@
-//! The trusted command set and its `commands` digest (ADR-0004).
+//! The trusted command set and its `commands` digest (the project-trust decision).
 //!
 //! Trust covers everything in `gates.toml` that decides what runs: each verify command
 //! with its name, in order, the test template, and every environment variable name a

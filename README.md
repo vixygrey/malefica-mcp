@@ -65,7 +65,7 @@ Malefica evidence: pass
   Result signed by the evidence workflow and stored on malefica/attestations.
 ```
 
-The evidence workflow signs that result as an in-toto statement that gates can check without knowing Malefica, and every property in it says how strong its evidence is ([ADR-0009](docs/decisions/0009-in-toto-evidence.md)).
+The evidence workflow signs that result as an in-toto statement that gates can check without knowing Malefica, and every property in it says how strong its evidence is ([pull-request-check](docs/decisions/pull-request-check.md)).
 Until chain heads are signed in phase 2, the evidence behind it is self-reported, and the signed result says so.
 
 ## How it fits
@@ -107,13 +107,13 @@ malefica ci install
 ```
 
 Point your agent host at `malefica mcp` as an MCP server.
-Malefica supports macOS on Apple silicon and Linux on x64 and arm64, as static binaries that run on any distribution ([ADR-0021](docs/decisions/0021-supported-platforms.md)). Native Windows comes later; use WSL until then.
+Malefica supports macOS on Apple silicon and Linux on x64 and arm64, as static binaries that run on any distribution ([supported-platforms](docs/decisions/supported-platforms.md)). Native Windows comes later; use WSL until then.
 
 ## The tribunal
 
 Malefica's documents use a tribunal theme, after the *Malleus Maleficarum*.
 The accused is always the agent's unverified claim, never a person.
-Each themed word has a plain meaning, and everything a model reads or a person must act on stays plain ([ADR-0005](docs/decisions/0005-identity.md)).
+Each themed word has a plain meaning, and everything a model reads or a person must act on stays plain ([identity](docs/decisions/identity.md)).
 
 | You'll read | It means |
 | :--- | :--- |
@@ -133,7 +133,7 @@ Each themed word has a plain meaning, and everything a model reads or a person m
 | **2. Prove** | Signed chain heads, a traceability gate the runtime evaluates, and the Jury: a benchmark that shows whether faked or skipped verification drops |
 | **3. Launch** | Registry listings, a short demo, and a first regulated team |
 
-Each phase ends at a gate that must pass before the next starts ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+Each phase ends at a gate that must pass before the next starts ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
 
 ## Malefica and Hexward
 
@@ -146,6 +146,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 
 - [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
+- [docs/design.md](docs/design.md): how each decision works.
 - [docs/record-format.md](docs/record-format.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/gates-format.md](docs/gates-format.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/rules-format.md](docs/rules-format.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
@@ -161,7 +162,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 Malefica continues [TrueNorth MCP](https://github.com/vixygrey/truenorth-mcp), which is archived at 2.0.1.
 TrueNorth was a general workflow runtime for coding agents.
 By late 2026, free tools covered planning and spec workflows well, and the one part no other tool offered was evidence the server observed itself.
-Malefica is built from scratch around that part ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+Malefica is built from scratch around that part ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
 
 ## License
 

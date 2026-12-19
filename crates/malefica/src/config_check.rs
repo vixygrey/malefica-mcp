@@ -1,9 +1,9 @@
 //! `malefica check-config` [`examine`]: one report of everything a developer sets up
-//! for Malefica, each missing piece with what to do (ADR-0003, ADR-0012; #12 decision
+//! for Malefica, each missing piece with what to do (the evidence-slices decision, the settings-from-the-base decision; #12 decision
 //! 11).
 //!
 //! It reports the base, its commit and that commit's date, and when the clone last
-//! fetched, so stale rules are visible (ADR-0012); the settings at the base and their
+//! fetched, so stale rules are visible (the settings-from-the-base decision); the settings at the base and their
 //! verify commands; whether a person trusted them; settings on `HEAD` that wait for a
 //! merge, with every path they would move out of the implementation class; each git
 //! hook; the ignore rule that keeps `.malefica/runtime/` out of commits; and the pull
@@ -340,7 +340,7 @@ fn settings_lines<G: Fn() -> Command + Copy>(
     Ok(())
 }
 
-/// Whether git ignores the record, so it is never committed (ADR-0002).
+/// Whether git ignores the record, so it is never committed (the evidence-record decision).
 fn ignore_line<G: Fn() -> Command + Copy>(root: &Path, git: G) -> Result<Line, ConfigCheckError> {
     Ok(if record_ignored(root, git)? {
         Line::ok("ignore rule: git ignores `.malefica/runtime/`")
@@ -352,7 +352,7 @@ fn ignore_line<G: Fn() -> Command + Copy>(root: &Path, git: G) -> Result<Line, C
 }
 
 /// Whether git ignores the record's path, so the record is never committed
-/// (ADR-0002). `malefica init` asks before and after it adds the ignore rule.
+/// (the evidence-record decision). `malefica init` asks before and after it adds the ignore rule.
 ///
 /// # Errors
 ///

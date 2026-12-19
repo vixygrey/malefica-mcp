@@ -1,5 +1,5 @@
 //! Whether a commit carries an SSH signature that git verifies against an
-//! allowed-signers file (ADR-0003, ADR-0012 section 8, decided on #107).
+//! allowed-signers file (the evidence-slices decision, the settings-from-the-base decision, decided on #107).
 //!
 //! git decides, as for everything git decides (AGENTS.md): the file is handed to
 //! `git verify-commit` as `gpg.ssh.allowedSignersFile`. Only SSH signatures count, so

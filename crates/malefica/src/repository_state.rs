@@ -1,5 +1,5 @@
 //! Trust and the base choice, kept for each repository in the user state directory
-//! (ADR-0004, ADR-0012).
+//! (the project-trust decision, the settings-from-the-base decision).
 //!
 //! Both are decisions a person makes, so they live outside the repository, where an
 //! agent's edit to the working tree cannot reach them. They are keyed by the
@@ -15,7 +15,7 @@
 //! Malefica asks again.
 //!
 //! An agent with a shell can still edit this file, through a command the host's
-//! approval shows the developer (ADR-0012). Nothing here can stop that.
+//! approval shows the developer (the settings-from-the-base decision). Nothing here can stop that.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -41,7 +41,7 @@ pub const VERSION: u64 = 1;
 /// How long a change waits for another command's change to the same file.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 
-/// The prefix every base ref has: a base is always a remote-tracking ref (ADR-0012).
+/// The prefix every base ref has: a base is always a remote-tracking ref (the settings-from-the-base decision).
 pub const REMOTE_REF_PREFIX: &str = "refs/remotes/";
 
 /// What names a repository for trust.
@@ -54,7 +54,7 @@ pub struct RepositoryId {
     pub root: ObjectId,
 }
 
-/// The base the developer chose (ADR-0012, sections 2 and 3).
+/// The base the developer chose (the settings-from-the-base decision).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BaseChoice {
     /// A remote-tracking ref, and the last commit of it a person or Malefica accepted.

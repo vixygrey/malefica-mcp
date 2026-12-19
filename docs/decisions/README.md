@@ -4,34 +4,61 @@
 
 *The decision records.*
 
-Each edict records one design decision: the context, the decision, and its consequences.
-Documents cite edicts by their plain id (for example "ADR-0002"), and file names stay as they are.
-An edict changes only through a new one that supersedes it.
-When a later edict partly supersedes one, the earlier edict's header says what changed, and the table below lists only which edicts changed it.
-To add one, copy [0000-template.md](0000-template.md) to the next number and add a row below.
-Number 0010 is reserved for the decision on the key that signs chain heads, which [#40](https://github.com/vixygrey/malefica-mcp/issues/40) writes and [ADR-0009](0009-in-toto-evidence.md) already cites.
+Each file records Malefica's current decision on one topic, in the format Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) sets out.
+The rules every repository on the estate follows are estate-wide and live in [Muniment's decision records](https://github.com/vixygrey/muniment/tree/main/docs/decisions); Malefica keeps no copy.
+How each decision works is in [docs/design.md](../design.md).
+Write a record only for a decision above the threshold that record sets: copy [_template.md](_template.md) to `<topic>.md`, then run `hedgewitch tend --index` to write its row in the table below, which Hedgewitch generates.
 
-| ADR | Decision | Status |
-| :--- | :--- | :--- |
-| [0001](0001-verification-and-provenance-layer.md) | Malefica is a verification and provenance layer, not a workflow framework | Accepted |
-| [0002](0002-evidence-record.md) | The evidence record is a local hash-chained log, anchored in commit trailers | Accepted, partly superseded by ADR-0011, ADR-0012, ADR-0013, ADR-0016, ADR-0023 |
-| [0003](0003-evidence-slices.md) | Evidence travels with each commit as a redacted slice, judged by the base branch's rules | Accepted, partly superseded by ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018, ADR-0020, ADR-0022, ADR-0023 |
-| [0004](0004-project-trust.md) | Malefica runs no project command until the developer trusts it | Accepted, partly superseded by ADR-0012 |
-| [0005](0005-identity.md) | Malefica has a tribunal identity, plain wherever a model reads or a person must act | Accepted, partly superseded by ADR-0013 |
-| [0006](0006-many-agents.md) | Many agents can work in one repository, and evidence still binds to what each run saw | Accepted |
-| [0007](0007-gates-configuration.md) | `gates.toml` names the commands that produce evidence and the files they judge | Accepted |
-| [0008](0008-branch-protection.md) | Malefica reports whether branch protection still guards the base branch | Proposed |
-| [0009](0009-in-toto-evidence.md) | The pull request check's result is a signed in-toto statement, and phase 2 signs a chain head at every slice | Accepted, partly superseded by ADR-0018 |
-| [0011](0011-file-classes.md) | Every file is judged unless it is declared other, and build files must be observed passing | Accepted. ADR-0012 closes the local limit in its consequences |
-| [0012](0012-settings-from-the-base.md) | Local checks read settings from the base branch, not HEAD | Accepted |
-| [0013](0013-jujutsu-repositories.md) | Colocated Jujutsu repositories are supported, with the commit check also at push time | Accepted, partly superseded by ADR-0020 |
-| [0014](0014-record-decisions.md) | Malefica records its design decisions as numbered ADRs | Accepted |
-| [0015](0015-malefica-directory-protected.md) | The edit check protects all of `.malefica/`, not only its settings and evidence | Accepted |
-| [0016](0016-red-records-selector-and-markers.md) | A red step records its test selector and skip-marker counts, so green can be checked from the record | Accepted |
-| [0017](0017-slices-disclose-committed-paths.md) | A slice discloses evidence about every path its commit or the base publishes | Accepted, partly superseded by ADR-0019 |
-| [0018](0018-judge-what-the-pull-request-changed.md) | The pull request check judges the files the pull request changed, at its head | Accepted |
-| [0019](0019-disclose-runs-on-published-history.md) | A slice discloses a run whose HEAD is in the history it is committed on | Accepted |
-| [0020](0020-git-only.md) | Malefica supports git only, and Jujutsu repositories are not a supported setup | Accepted |
-| [0021](0021-supported-platforms.md) | Malefica ships for macOS arm64 and static musl Linux, and every platform passes CI before a release | Accepted |
-| [0022](0022-post-commit-keeps-slices.md) | A post-commit hook keeps a partial commit's slices in the index | Accepted |
-| [0023](0023-detected-entry.md) | `init` records the digests of the commands it detected in a `detected` entry | Accepted |
+<!-- tend:topics -->
+
+| Topic | Area | Scope | Status |
+| :--- | :--- | :--- | :--- |
+| [Branch protection](branch-protection.md) | ci | repo | Proposed |
+| [Evidence record](evidence-record.md) | evidence | repo | Accepted |
+| [Evidence slices](evidence-slices.md) | slices | repo | Accepted |
+| [File classes](file-classes.md) | evidence | repo | Accepted |
+| [Gates configuration](gates-configuration.md) | configuration | repo | Accepted |
+| [Git only](git-only.md) | vcs | repo | Accepted |
+| [Identity](identity.md) | identity | repo | Accepted |
+| [Many agents](many-agents.md) | concurrency | repo | Accepted |
+| [Project trust](project-trust.md) | safety | repo | Accepted |
+| [Protected directory](protected-directory.md) | safety | repo | Accepted |
+| [Pull request check](pull-request-check.md) | ci | repo | Accepted |
+| [Red records](red-records.md) | evidence | repo | Accepted |
+| [Settings from the base](settings-from-the-base.md) | configuration | repo | Accepted |
+| [Slice disclosure](slice-disclosure.md) | slices | repo | Accepted |
+| [Supported platforms](supported-platforms.md) | platforms | repo | Accepted |
+| [Verification and provenance layer](verification-and-provenance-layer.md) | scope | repo | Accepted |
+
+<!-- /tend:topics -->
+
+## Former numbers
+
+Malefica's numbered records, and the topic each now lives in.
+Each link in the first column is the record's last text.
+
+| Former record | Now |
+| :--- | :--- |
+| [ADR-0001](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0001-verification-and-provenance-layer.md) | [Verification and provenance layer](verification-and-provenance-layer.md) |
+| [ADR-0002](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0002-evidence-record.md) | [Evidence record](evidence-record.md) |
+| [ADR-0003](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0003-evidence-slices.md) | [Evidence slices](evidence-slices.md) |
+| [ADR-0004](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0004-project-trust.md) | [Project trust](project-trust.md) |
+| [ADR-0005](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0005-identity.md) | [Identity](identity.md) |
+| [ADR-0006](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0006-many-agents.md) | [Many agents](many-agents.md) |
+| [ADR-0007](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0007-gates-configuration.md) | [Gates configuration](gates-configuration.md) |
+| [ADR-0008](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0008-branch-protection.md) | [Branch protection](branch-protection.md) |
+| [ADR-0009](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0009-in-toto-evidence.md) | [Pull request check](pull-request-check.md) |
+| ADR-0010 | Reserved and never written; [#40](https://github.com/vixygrey/malefica-mcp/issues/40) records the key that signs chain heads |
+| [ADR-0011](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0011-file-classes.md) | [File classes](file-classes.md) |
+| [ADR-0012](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0012-settings-from-the-base.md) | [Settings from the base](settings-from-the-base.md) |
+| [ADR-0013](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0013-jujutsu-repositories.md) | [Git only](git-only.md) |
+| [ADR-0014](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0014-record-decisions.md) | Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) |
+| [ADR-0015](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0015-malefica-directory-protected.md) | [Protected directory](protected-directory.md) |
+| [ADR-0016](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0016-red-records-selector-and-markers.md) | [Red records](red-records.md) |
+| [ADR-0017](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0017-slices-disclose-committed-paths.md) | [Slice disclosure](slice-disclosure.md) |
+| [ADR-0018](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0018-judge-what-the-pull-request-changed.md) | [Pull request check](pull-request-check.md) |
+| [ADR-0019](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0019-disclose-runs-on-published-history.md) | [Slice disclosure](slice-disclosure.md) |
+| [ADR-0020](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0020-git-only.md) | [Git only](git-only.md) |
+| [ADR-0021](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0021-supported-platforms.md) | [Supported platforms](supported-platforms.md) |
+| [ADR-0022](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0022-post-commit-keeps-slices.md) | [Evidence slices](evidence-slices.md) |
+| [ADR-0023](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0023-detected-entry.md) | [Project trust](project-trust.md) |

@@ -1,6 +1,6 @@
 //! The server instructions a host may show the agent, as decided on #13. They are
-//! plain, like everything a model reads (ADR-0005), and every refusal repeats what to
-//! do next, because a host may never show them (ADR-0001).
+//! plain, like everything a model reads (the identity decision), and every refusal repeats what to
+//! do next, because a host may never show them (the verification-and-provenance-layer decision).
 
 /// The server instructions.
 pub const INSTRUCTIONS: &str = "\

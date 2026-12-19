@@ -3,7 +3,7 @@
 # The evidence record format
 
 This page specifies, byte for byte, how evidence record entries are encoded and hashed, so that anyone can check a record or an evidence slice without Malefica.
-[ADR-0002](decisions/0002-evidence-record.md) decides what the record holds and why.
+[evidence-record](decisions/evidence-record.md) decides what the record holds and why.
 This page adds the encoding that the decision leaves open, and does not change the decision.
 In reader-facing text the record is the Dossier.
 
@@ -35,7 +35,7 @@ An entry has four keys:
 A field is one of two objects:
 
 - **Disclosed:** `{"salt": "<salt>", "value": <value>}`. The local record discloses every field.
-- **Hidden:** `{"digest": "<digest>"}`. An evidence slice hides the fields it does not disclose ([ADR-0003](decisions/0003-evidence-slices.md)).
+- **Hidden:** `{"digest": "<digest>"}`. An evidence slice hides the fields it does not disclose ([evidence-slices](decisions/evidence-slices.md)).
 
 Salts are 32 lowercase hexadecimal characters: 128 random bits, drawn fresh for every field of every entry.
 Digests and hashes are 64 lowercase hexadecimal characters: a SHA-256.
@@ -60,9 +60,9 @@ Every entry has these fields:
 | `date` | The UTC date of the append, as `YYYY-MM-DD`. |
 | `time` | The UTC time of day of the append, to the second, as `HH:MM:SSZ`. It is for reading. Order is `seq`. |
 | `config` | The digest of the settings the entry ran under (below), or `null` when that commit has no settings. |
-| `commands` | The SHA-256 of the trusted command set in force ([ADR-0004](decisions/0004-project-trust.md)), or `null` when none is. |
-| `base` | The base commit the settings came from ([ADR-0012](decisions/0012-settings-from-the-base.md)), or `null` when no base was chosen. |
-| `session` | The writing server's random session ID, or a hook's host session ID ([ADR-0006](decisions/0006-many-agents.md)), or `null`. |
+| `commands` | The SHA-256 of the trusted command set in force ([project-trust](decisions/project-trust.md)), or `null` when none is. |
+| `base` | The base commit the settings came from ([settings-from-the-base](decisions/settings-from-the-base.md)), or `null` when no base was chosen. |
+| `session` | The writing server's random session ID, or a hook's host session ID ([many-agents](decisions/many-agents.md)), or `null`. |
 | `client` | The client name the host reports, or `null`. |
 
 Each kind adds its own fields.
@@ -72,13 +72,13 @@ An empty list has no fields.
 | Kind | Fields |
 | :--- | :--- |
 | `opened` | `chain`: 32 lowercase hexadecimal characters, the record's random chain ID. `runtime`: the Malefica version. `root`: the repository's root commit, or `null` before the first commit. |
-| `tdd_step` | `step`: `red`, `green`, or `refactor`. `key`: the cycle's grouping key. `files` (list): the paths the cycle covers. `receipt`: a gate receipt. `test_file`: what the tamper check observed about red's test file, or `null`. `selector`: on red, the test it selected, `{"blob": <blob ID>, "bytes": <size>, "file": <path>, "name": <SHA-256 of the test name, or null>}`, where `blob` and `bytes` describe the test file when red ran; `null` on green and refactor ([ADR-0016](decisions/0016-red-records-selector-and-markers.md)). `markers` (list): on red, `{"path": <path>, "count": <count>}` for each file it scanned for skip markers, sorted by path; empty on green and refactor. `head`: `HEAD`, or `null` before the first commit. `tested_start` and `tested_end` (lists): the tested content when the command started and ended. `changed` (list): the paths whose content changed while the command ran. |
+| `tdd_step` | `step`: `red`, `green`, or `refactor`. `key`: the cycle's grouping key. `files` (list): the paths the cycle covers. `receipt`: a gate receipt. `test_file`: what the tamper check observed about red's test file, or `null`. `selector`: on red, the test it selected, `{"blob": <blob ID>, "bytes": <size>, "file": <path>, "name": <SHA-256 of the test name, or null>}`, where `blob` and `bytes` describe the test file when red ran; `null` on green and refactor ([red-records](decisions/red-records.md)). `markers` (list): on red, `{"path": <path>, "count": <count>}` for each file it scanned for skip markers, sorted by path; empty on green and refactor. `head`: `HEAD`, or `null` before the first commit. `tested_start` and `tested_end` (lists): the tested content when the command started and ended. `changed` (list): the paths whose content changed while the command ran. |
 | `verify_gate` | `receipts` (list): one gate receipt for each named verify command. `head`, `tested_start`, `tested_end`, and `changed`, as for `tdd_step`. |
 | `refused` | `check`: `edit`, `commit`, `tamper`, or `trust`. `paths` (list): the paths involved. `reason`: the reason code. |
 | `task` | `name`. `key`: the task's grouping key. `tracker`: the tracker reference, or `null`. `requirements` (list): the requirement IDs. |
 | `bug` | `bug`: the bug ID. `link`: the tracker link, or `null`. `red`: the `seq` of the regression test's red step. |
 | `trusted` | `granted`: the SHA-256 of the trusted command set. `source`: `init` or `trust`. |
-| `detected` | What `malefica init` detected ([ADR-0023](decisions/0023-detected-entry.md)). `verify` (list): `{"command": <SHA-256 of the command>, "name": <its name in gates.toml>}` for each verify command, in the order `init` wrote them. `test`: the SHA-256 of the test template, or `null` when `init` detected nothing. |
+| `detected` | What `malefica init` detected ([project-trust](decisions/project-trust.md)). `verify` (list): `{"command": <SHA-256 of the command>, "name": <its name in gates.toml>}` for each verify command, in the order `init` wrote them. `test`: the SHA-256 of the test template, or `null` when `init` detected nothing. |
 
 Each digest in a `detected` entry is the SHA-256 of the command's UTF-8 text, exactly as `gates.toml` holds it, as a gate receipt's `command` is, so the adoption report can compare them with the commands a pull request adds.
 The commands themselves are never recorded.
@@ -107,7 +107,7 @@ For example, settings with only `gates.toml` holding `version = 1` and a newline
 
 ### The command set digest
 
-`commands`, and a `trusted` entry's `granted`, are the SHA-256 of the canonical JSON of the trusted command set ([ADR-0004](decisions/0004-project-trust.md)): everything in `gates.toml` that decides what runs.
+`commands`, and a `trusted` entry's `granted`, are the SHA-256 of the canonical JSON of the trusted command set ([project-trust](decisions/project-trust.md)): everything in `gates.toml` that decides what runs.
 It is an object with five keys:
 
 | Key | Value |
@@ -174,7 +174,7 @@ An entry's **hash** is the SHA-256 of the canonical JSON of this object:
 ```
 
 `digests` holds the digest of every field, disclosed or hidden.
-Canonical JSON sorts its keys, which gives ADR-0002's order by field name.
+Canonical JSON sorts its keys, which gives [evidence-record](decisions/evidence-record.md)'s order by field name.
 For a hidden field, the verifier uses the digest the line gives.
 For a disclosed field, it computes the digest from the salt, name, and value.
 Hiding a field therefore leaves the entry's hash unchanged.
@@ -191,7 +191,7 @@ Part of a record, such as an evidence slice, may start at any entry.
 Its first entry has `prev` `null` only when its `seq` is 0, and rules 2 and 3 hold from there.
 
 A chain cannot show that entries were cut from its end.
-[ADR-0002](decisions/0002-evidence-record.md) covers that with chain heads recorded outside the repository and in commit trailers.
+[evidence-record](decisions/evidence-record.md) covers that with chain heads recorded outside the repository and in commit trailers.
 Until heads are signed, the record is tamper-evident, not tamper-proof: someone with local access can rewrite every entry written after the last head that left the machine.
 
 ## Files

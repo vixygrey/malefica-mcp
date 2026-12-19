@@ -51,7 +51,7 @@ Each works without the other, and they are better together.
 
 ## How We Judge Our Work
 
-A feature belongs in Malefica only if it produces, stores, checks, or presents evidence that the server observed ([ADR-0001](decisions/0001-verification-and-provenance-layer.md)).
+A feature belongs in Malefica only if it produces, stores, checks, or presents evidence that the server observed ([verification-and-provenance-layer](decisions/verification-and-provenance-layer.md)).
 Among the features that pass that test, a change should make Malefica better on at least one of these axes, and any cost on another is stated and accepted on purpose:
 
 - **Proven:** more of what agents claim is backed by observed evidence.

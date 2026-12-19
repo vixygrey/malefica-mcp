@@ -18,7 +18,7 @@
 //!
 //! Every language found adds its verify commands, in the order above, and the first
 //! one found gives the template. Detection only reads files; it never runs a command,
-//! so a malicious project cannot make it run anything (ADR-0004).
+//! so a malicious project cannot make it run anything (the project-trust decision).
 
 use std::path::Path;
 

@@ -1,5 +1,5 @@
 //! The TDD step [the Inquisition]: one red, green, or refactor step, observed and
-//! recorded (ADR-0002, ADR-0006, ADR-0016, decided on #10).
+//! recorded (the evidence-record decision, the many-agents decision, the red-records decision, decided on #10).
 //!
 //! - **Red** names its grouping key, the files its cycle is for, and a test. It runs the
 //!   test template with that test and passes only when the test ran and failed. It
@@ -16,7 +16,7 @@
 //!
 //! Every step checks trust first, takes its turn in the gate queue, and records the
 //! content before and after. A step that passed but saw its content change does not
-//! move the cycle (ADR-0006).
+//! move the cycle (the many-agents decision).
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;

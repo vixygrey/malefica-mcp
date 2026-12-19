@@ -1,9 +1,9 @@
 //! What each tool does, as plain functions over a worktree. They block on git, the
 //! gate commands, and file locks, so the server calls them off its async threads.
 //!
-//! No tool grants trust, changes settings, or writes outside the record (ADR-0001).
+//! No tool grants trust, changes settings, or writes outside the record (the verification-and-provenance-layer decision).
 //! Reading the base may accept a base branch that moved forward, as every check does
-//! (ADR-0012).
+//! (the settings-from-the-base decision).
 
 use std::path::PathBuf;
 use std::process::Command;

@@ -1,5 +1,5 @@
 //! A TDD cycle's grouping key and declared files, and which open cycles cover a file
-//! (ADR-0006, decided on #10).
+//! (the many-agents decision, decided on #10).
 //!
 //! A red step names its grouping key and the implementation files its cycle is for.
 //! Both are fixed at red: green and refactor keep red's files, so a cycle cannot widen

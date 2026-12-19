@@ -1,8 +1,8 @@
 //! The evidence record on disk: appends, chain heads, and reading it back verified.
 //!
-//! The record is `.malefica/runtime/evidence.jsonl`, one entry per line (ADR-0002).
+//! The record is `.malefica/runtime/evidence.jsonl`, one entry per line (the evidence-record decision).
 //! Every append takes `.malefica/runtime/evidence.lock`, so any number of servers and
-//! hooks can append to one record (ADR-0006), writes whole lines, and syncs them before
+//! hooks can append to one record (the many-agents decision), writes whole lines, and syncs them before
 //! it returns. The first append creates the record with its `opened` entry, so nothing
 //! else ever writes one.
 //!

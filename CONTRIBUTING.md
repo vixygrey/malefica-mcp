@@ -7,7 +7,7 @@ A change to behavior starts as a change to the documents, and code follows.
 
 ## Before you start: the scope test
 
-A feature belongs in Malefica only if it produces, stores, checks, or presents evidence that the server observed ([ADR-0001](docs/decisions/0001-verification-and-provenance-layer.md)).
+A feature belongs in Malefica only if it produces, stores, checks, or presents evidence that the server observed ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
 A feature that helps an agent plan, design, review, or organize work does not belong here, however useful it is.
 Other tools do that work, and Malefica is meant to sit beneath them.
 Every feature request cites the scope test, and it is the first thing a review checks.
@@ -15,8 +15,9 @@ Every feature request cites the scope test, and it is the first thing a review c
 ## How the documents fit together
 
 1. [docs/vision.md](docs/vision.md) says why. It changes rarely.
-2. [docs/decisions/](docs/decisions/) records each design decision. An accepted decision changes only through a new record that supersedes it.
-3. Everything else, including the README, the docs, the port checklist, and the code, follows from those two.
+2. [docs/decisions/](docs/decisions/) records each design decision, one file per topic. A changed decision is rewritten in place, with a dated History line, after the maintainer approves it in the issue.
+3. [docs/design.md](docs/design.md) describes how each decision works.
+4. Everything else, including the README, the other docs, the port checklist, and the code, follows from those.
 
 When a change touches a decision, update the source document and every derived document in the same pull request, so they never drift apart.
 
@@ -25,7 +26,7 @@ When a change touches a decision, update the source document and every derived d
 Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project's code of conduct.
 
 - Report bugs with the **Grievance** issue template, request features with the **Petition** template, and file work the maintainers have decided to do, such as docs, chores, refactors, and follow-ups, with the **Writ** template. Report security problems privately, as [SECURITY.md](SECURITY.md) describes, never in a public issue.
-- Labels are plain, so anyone can filter on them ([ADR-0005](docs/decisions/0005-identity.md)): `bug`, `enhancement`, `documentation`, `build`, `ci`, `adr`, `evals`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, and `help wanted`.
+- Labels are plain, so anyone can filter on them ([identity](docs/decisions/identity.md)): `bug`, `enhancement`, `documentation`, `build`, `ci`, `adr`, `evals`, `question`, `duplicate`, `invalid`, `wontfix`, `good first issue`, and `help wanted`.
 
 ## Workflow
 
@@ -49,7 +50,7 @@ Everyone who takes part follows [The Covenant](CODE_OF_CONDUCT.md), the project'
 - One sentence per line in Markdown, so diffs show exactly what changed.
 - State targets as targets and results as results.
 - Name costs and limitations next to the feature they belong to.
-- Everything a model reads, and everything that asks a person to act, is plain. The tribunal theme lives only where a person is informed ([ADR-0005](docs/decisions/0005-identity.md)).
+- Everything a model reads, and everything that asks a person to act, is plain. The tribunal theme lives only where a person is informed ([identity](docs/decisions/identity.md)).
 
 ## Checks
 

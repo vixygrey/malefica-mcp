@@ -1,5 +1,5 @@
 //! `malefica ci install`: writes the pull request workflows from templates in the
-//! binary (ADR-0001, ADR-0003, #109).
+//! binary (the verification-and-provenance-layer decision, the evidence-slices decision, #109).
 //!
 //! - **The evidence workflow**, `.github/workflows/malefica-evidence.yml`, runs
 //!   `check-pr` from the base branch's copy (`pull_request_target`), reading the pull
@@ -15,7 +15,7 @@
 //! With `--codeowners`, it also gives the settings and the workflows code owners, in
 //! the one file it edits rather than creates (#109, decision 8). It changes no
 //! repository setting, so it prints the branch protection steps for a person to
-//! follow (ADR-0003, ADR-0008, #109 decision 9).
+//! follow (the evidence-slices decision, the branch-protection decision, #109 decision 9).
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
@@ -28,7 +28,7 @@ use crate::adoption::CODEOWNERS_PATHS;
 /// Where releases are published, one directory per tag.
 pub const RELEASES: &str = "https://github.com/vixygrey/malefica-mcp/releases/download";
 
-/// The target the workflows run: GitHub's x64 Linux runners (ADR-0021).
+/// The target the workflows run: GitHub's x64 Linux runners (the supported-platforms decision).
 pub const RUNNER_TARGET: &str = "x86_64-unknown-linux-musl";
 
 /// The version a build from source that is not a release carries.
@@ -320,7 +320,7 @@ fn real_directories(root: &Path, relative: &Path) -> Result<(), InstallError> {
 }
 
 /// The paths `--codeowners` gives owners: Malefica's settings, and the workflows that
-/// judge pull requests (ADR-0003, rule 6).
+/// judge pull requests (the evidence-slices decision, rule 6).
 pub const OWNED_PATHS: [&str; 2] = ["/.malefica/config/", "/.github/workflows/"];
 
 /// Where `--codeowners` creates a CODEOWNERS file when the repository has none.
@@ -522,7 +522,7 @@ pub fn add_codeowners(root: &Path, owners: &Owners) -> Result<CodeOwners, Instal
 }
 
 /// The repository settings a person makes after `ci install`, because Malefica
-/// changes none itself (ADR-0003), with ADR-0008's advice on agents' credentials.
+/// changes none itself (the evidence-slices decision), with the branch-protection decision's advice on agents' credentials.
 pub fn setup_steps() -> Vec<String> {
     vec![
         "Then, in the repository's settings on GitHub, protect the base branch with a branch ruleset:".to_string(),
@@ -530,7 +530,7 @@ pub fn setup_steps() -> Vec<String> {
         "  2. Require a pull request before merging.".to_string(),
         "  3. Block force pushes, and block deletion.".to_string(),
         "Malefica changes no repository setting itself, so a person makes these.".to_string(),
-        "Recommended for agents: give each agent a fine-grained token or a GitHub App installation with no Administration and no Actions write permission. Agents usually need Contents, Pull requests, and Issues. Keep administrator tokens out of their environment, and make sure no account an agent acts as, through a token or an SSH key, can bypass the base branch's rules (ADR-0008, proposed).".to_string(),
+        "Recommended for agents: give each agent a fine-grained token or a GitHub App installation with no Administration and no Actions write permission. Agents usually need Contents, Pull requests, and Issues. Keep administrator tokens out of their environment, and make sure no account an agent acts as, through a token or an SSH key, can bypass the base branch's rules (the branch-protection decision, proposed).".to_string(),
     ]
 }
 

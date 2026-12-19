@@ -1,5 +1,5 @@
-//! `malefica init` [`convene`]: sets Malefica up in a repository (ADR-0003, ADR-0004,
-//! ADR-0012, ADR-0023; #12 decisions 0 to 3 and 8 to 10, and the decisions on #144).
+//! `malefica init` [`convene`]: sets Malefica up in a repository (the evidence-slices decision, the project-trust decision,
+//! the settings-from-the-base decision, the project-trust decision; #12 decisions 0 to 3 and 8 to 10, and the decisions on #144).
 //!
 //! In order, it:
 //!
@@ -14,8 +14,8 @@
 //!    rules it wrote, so the adoption pull request carries the `detected` entry.
 //!
 //! It never overwrites or moves a file it does not own, and has no flag that loosens a
-//! default. Without a terminal it chooses no base and grants no trust (ADR-0004,
-//! ADR-0012). Everything it says asks a person to act or reports what it did, so it
+//! default. Without a terminal it chooses no base and grants no trust (the project-trust decision,
+//! the settings-from-the-base decision). Everything it says asks a person to act or reports what it did, so it
 //! is plain, with no themed words (identity rule 7).
 
 use std::io;
@@ -43,7 +43,7 @@ use crate::task_record::entry_context;
 use crate::trust::grant_commands;
 use crate::trust_command::{self, Problem, Terminal, choose_base, is_yes, short_id};
 
-/// The rule that keeps the record out of commits (ADR-0002).
+/// The rule that keeps the record out of commits (the evidence-record decision).
 pub const IGNORE_RULE: &str = ".malefica/runtime/";
 
 /// Where the file formats are described, for the files `init` writes.
@@ -143,7 +143,7 @@ fn problem(problem: Problem) -> String {
 }
 
 /// The context `init`'s `detected` entry records: as a task's, when a base is chosen,
-/// and otherwise the settings at `HEAD` with no base (ADR-0012, section 7).
+/// and otherwise the settings at `HEAD` with no base (the settings-from-the-base decision).
 fn early_context<G: Fn() -> Command + Copy>(setup: &Setup<'_, G>) -> Result<Context, String> {
     let none = Context {
         config: None,
@@ -575,7 +575,7 @@ fn trust_written<G: Fn() -> Command + Copy>(
 
 /// Writes the first evidence slice, of every entry no slice holds yet, under the
 /// default rules `init` wrote, so the adoption pull request carries the `detected`
-/// entry (ADR-0023).
+/// entry (the project-trust decision).
 fn first_slice<G: Fn() -> Command + Copy>(
     setup: &Setup<'_, G>,
     terminal: &mut impl Terminal,

@@ -1,10 +1,10 @@
 //! The evidence record's entry kinds and the fields every entry carries.
 //!
-//! ADR-0002 lists the kinds in phase 1, ADR-0004 adds `trusted`, ADR-0012 adds
-//! `base`, and ADR-0023 adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
+//! the evidence-record decision lists the kinds in phase 1, the project-trust decision adds `trusted`, the settings-from-the-base decision adds
+//! `base`, and the project-trust decision adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
 //! entry has the shared fields below, and each kind adds its own. A list becomes one
 //! field per item, named by position (`files.0`, `files.1`), so a slice can hide one
-//! item without hiding the rest (ADR-0003). `docs/record-format.md` lists every field.
+//! item without hiding the rest (the evidence-slices decision). `docs/record-format.md` lists every field.
 //!
 //! Reading an entry back is strict: a field must be disclosed, a list's positions must
 //! run from 0 without gaps, and a field Malefica does not write is refused, so each
@@ -155,14 +155,14 @@ pub struct Context {
     /// The digest of `.malefica/config/` at the base commit, or at `HEAD` when no base
     /// was chosen, from [`config_digest`]; `None` when that commit has no settings.
     pub config: Option<Sha256Digest>,
-    /// The digest of the trusted command set in force (ADR-0004), or `None` when no
+    /// The digest of the trusted command set in force (the project-trust decision), or `None` when no
     /// command set is in force.
     pub commands: Option<Sha256Digest>,
     /// The base commit the settings came from, or `None` when no base was chosen
-    /// (ADR-0012).
+    /// (the settings-from-the-base decision).
     pub base: Option<ObjectId>,
     /// The writing server's random session ID, or a hook's host session ID
-    /// (ADR-0006), when there is one.
+    /// (the many-agents decision), when there is one.
     pub session: Option<String>,
     /// The client name the host reports, when there is one.
     pub client: Option<String>,
@@ -230,7 +230,7 @@ pub struct GateReceipt {
     pub exit_code: Option<i32>,
     /// How long the command ran.
     pub duration_ms: u64,
-    /// How long the run waited for the gate queue before it started (ADR-0006).
+    /// How long the run waited for the gate queue before it started (the many-agents decision).
     pub waited_ms: u64,
     /// The SHA-256 of the exact command that ran.
     pub command: Sha256Digest,
@@ -282,7 +282,7 @@ impl GateReceipt {
     }
 }
 
-/// The test a red step selected (ADR-0016). The name is kept only as a digest, so the
+/// The test a red step selected (the red-records decision). The name is kept only as a digest, so the
 /// record holds nothing the agent wrote but paths.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -315,7 +315,7 @@ impl RedSelector {
     }
 }
 
-/// How many skip markers a file held when red scanned it (ADR-0016).
+/// How many skip markers a file held when red scanned it (the red-records decision).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkerCount {
@@ -344,11 +344,11 @@ pub enum Check {
     Commit,
     /// A tamper check on a test file.
     Tamper,
-    /// The trust check, for commands no one trusted (ADR-0004).
+    /// The trust check, for commands no one trusted (the project-trust decision).
     Trust,
 }
 
-/// How a person granted trust (ADR-0004).
+/// How a person granted trust (the project-trust decision).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TrustSource {
@@ -358,7 +358,7 @@ pub enum TrustSource {
     Trust,
 }
 
-/// One verify command `malefica init` detected (ADR-0023). The command itself is never
+/// One verify command `malefica init` detected (the project-trust decision). The command itself is never
 /// recorded, only its digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -395,11 +395,11 @@ pub enum Body {
         /// What the tamper check observed about red's test file. Boxed, like
         /// `selector`, because only green and refactor carry it.
         test_file: Option<Box<TestFileEvidence>>,
-        /// On red, the test it selected; `None` on green and refactor (ADR-0016).
+        /// On red, the test it selected; `None` on green and refactor (the red-records decision).
         /// Boxed, with `test_file`, so this kind stays close in size to the others.
         selector: Option<Box<RedSelector>>,
         /// On red, the skip-marker count of each file it scanned, sorted by path;
-        /// empty on green and refactor (ADR-0016).
+        /// empty on green and refactor (the red-records decision).
         #[serde(default)]
         markers: Vec<MarkerCount>,
         /// `HEAD` when the step ran, or `None` before the first commit.
@@ -410,13 +410,13 @@ pub enum Body {
         /// The tested content when the command ended.
         #[serde(default)]
         tested_end: Vec<TestedFile>,
-        /// The paths whose content changed while the command ran (ADR-0006).
+        /// The paths whose content changed while the command ran (the many-agents decision).
         #[serde(default)]
         changed: Vec<String>,
     },
     /// A verify gate run finished, pass, failure, or timeout.
     VerifyGate {
-        /// One receipt for each named verify command (ADR-0007).
+        /// One receipt for each named verify command (the gates-configuration decision).
         #[serde(default)]
         receipts: Vec<GateReceipt>,
         head: Option<ObjectId>,
@@ -443,7 +443,7 @@ pub enum Body {
         key: String,
         /// The tracker reference, such as an issue number.
         tracker: Option<String>,
-        /// The requirement IDs the task traces to (ADR-0001).
+        /// The requirement IDs the task traces to (the verification-and-provenance-layer decision).
         #[serde(default)]
         requirements: Vec<String>,
     },
@@ -456,14 +456,14 @@ pub enum Body {
         /// The `seq` of the regression test's red step.
         red: u64,
     },
-    /// A person trusted a set of gate commands (ADR-0004).
+    /// A person trusted a set of gate commands (the project-trust decision).
     Trusted {
         /// The SHA-256 of the trusted set.
         granted: Sha256Digest,
         /// How trust was given.
         source: TrustSource,
     },
-    /// `malefica init` detected the project's commands (ADR-0023).
+    /// `malefica init` detected the project's commands (the project-trust decision).
     Detected {
         /// Each verify command it detected, in the order it wrote them.
         #[serde(default)]

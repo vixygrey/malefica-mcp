@@ -18,7 +18,7 @@ body:
     id: scope
     attributes:
       label: How it passes the scope test
-      description: What evidence this would produce, store, check, or present (ADR-0001).
+      description: What evidence this would produce, store, check, or present (the verification-and-provenance-layer decision).
     validations:
       required: true
   - type: textarea

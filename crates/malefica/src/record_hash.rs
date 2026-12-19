@@ -1,7 +1,7 @@
 //! Hashing for the evidence record: salted field digests, entry hashes, and chains.
 //!
-//! ADR-0002 hashes every field on its own, so an evidence slice can hide a field and
-//! still verify (ADR-0003). The exact encoding is in `docs/record-format.md`:
+//! the evidence-record decision hashes every field on its own, so an evidence slice can hide a field and
+//! still verify (the evidence-slices decision). The exact encoding is in `docs/record-format.md`:
 //!
 //! - A field's digest is the SHA-256 of the canonical JSON (RFC 8785) of
 //!   `[salt, name, value]`.
@@ -363,7 +363,7 @@ impl Entry {
     /// Takes every field `other` discloses and this copy hides, when both are copies of
     /// one entry: the same `seq`, `prev`, `hash`, and field names, with each disclosed
     /// value matching the other copy's digest. Two slices that disclose different
-    /// parts of one entry merge this way (ADR-0003).
+    /// parts of one entry merge this way (the evidence-slices decision).
     ///
     /// # Errors
     ///

@@ -1,4 +1,4 @@
-//! Runs one gate command and observes how it ended (ADR-0002, ADR-0007).
+//! Runs one gate command and observes how it ended (the evidence-record decision, the gates-configuration decision).
 //!
 //! This is where Malefica observes an exit code itself, so an agent's "the tests
 //! pass" is never the evidence. A gate command runs through `/bin/sh -c` in the
@@ -19,10 +19,10 @@
 //!   still names this group when the signal is sent.
 //! - **Standard error is kept for the agent, bounded.** The last
 //!   [`MAX_STDERR_TAIL_BYTES`] are kept, and every inherited environment value is
-//!   redacted from them. The evidence record never stores any of it (ADR-0002).
+//!   redacted from them. The evidence record never stores any of it (the evidence-record decision).
 //!
 //! Commands run through a shell, so this is not a sandbox: a command can read and write
-//! anything the developer can. Trust decides which commands may run (ADR-0004).
+//! anything the developer can. Trust decides which commands may run (the project-trust decision).
 //!
 //! Every system call goes through `rustix` or the standard library, without `unsafe`.
 

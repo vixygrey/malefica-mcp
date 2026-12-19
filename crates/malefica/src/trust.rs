@@ -1,4 +1,4 @@
-//! The trust check and trust grants (ADR-0004).
+//! The trust check and trust grants (the project-trust decision).
 //!
 //! No command from `gates.toml` runs until a person has trusted that exact command set.
 //! [`check`] is the only way to get a [`Trusted`], and every function that runs a gate
@@ -117,7 +117,7 @@ pub fn context(
     })
 }
 
-/// Records a refusal for untrusted commands, as ADR-0004 requires of the TDD tool and
+/// Records a refusal for untrusted commands, as the project-trust decision requires of the TDD tool and
 /// the verify gate.
 ///
 /// # Errors

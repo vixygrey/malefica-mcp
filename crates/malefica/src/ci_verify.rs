@@ -1,19 +1,19 @@
 //! The test workflow's command, `malefica ci verify`: runs the base's verify commands on
-//! the checked-out pull request in CI (ADR-0003, #109 decision 5).
+//! the checked-out pull request in CI (the evidence-slices decision, #109 decision 5).
 //!
 //! A run:
 //!
 //! 1. reads `.malefica/config/` at the base commit, which decides the commands, as it
-//!    decides every setting (ADR-0012);
+//!    decides every setting (the settings-from-the-base decision);
 //! 2. runs each `verify.command` in order through [`gate_runner::run`], with the base's
 //!    timeouts and environment allowlist, every one of them, even after one fails;
 //! 3. reports each result.
 //!
 //! It asks for no trust: in CI the base's commands were reviewed and merged, and running
-//! a project's tests is what CI is for (ADR-0004, "Where trust does not apply"). It
+//! a project's tests is what CI is for (the project-trust decision, "Where trust does not apply"). It
 //! writes no evidence record and reads no state directory, because the runner is
 //! discarded and the test job's result is only as strong as the review of its workflow
-//! (ADR-0003). A base with no settings is an adoption, so nothing runs.
+//! (the evidence-slices decision). A base with no settings is an adoption, so nothing runs.
 
 use std::ffi::OsString;
 use std::fmt::Write as _;

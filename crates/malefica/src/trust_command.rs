@@ -1,5 +1,5 @@
 //! `malefica trust`: a person chooses the base and trusts the commands it runs
-//! (ADR-0004, ADR-0012).
+//! (the project-trust decision, the settings-from-the-base decision).
 //!
 //! Choosing a base and granting trust both widen what Malefica will run, so they need
 //! an interactive terminal: an agent cannot answer a prompt it never sees. Listing what

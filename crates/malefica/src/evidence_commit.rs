@@ -1,13 +1,13 @@
 //! `malefica evidence commit`: puts the record's new entries into a commit of their own
-//! (ADR-0013 section 3, kept by ADR-0020; #12 decision 7).
+//! (the git-only decision; #12 decision 7).
 //!
 //! It slices every entry no staged slice holds yet, under the same rules as the
-//! `pre-commit` hook (ADR-0017), and commits only `.malefica/evidence/` with
+//! `pre-commit` hook (the slice-disclosure decision), and commits only `.malefica/evidence/` with
 //! `git commit`, with the `Malefica-Record` trailer when the base asks for one. Other
 //! staged changes stay staged and out of the commit, no file outside
-//! `.malefica/evidence/` is touched, and no existing commit is rewritten. It is ADR-0003's
+//! `.malefica/evidence/` is touched, and no existing commit is rewritten. It is the evidence-slices decision's
 //! "one more commit after a rebase", and the commit that follows committing first and
-//! verifying after (ADR-0019).
+//! verifying after (the slice-disclosure decision).
 
 use std::process::Command;
 

@@ -1,13 +1,13 @@
 //! `.malefica/config/rules.toml`: what evidence slices disclose, whether commits carry
 //! the record's head, who may sign settings commits, and the opt-in issue reference
-//! check (ADR-0003, decided on #105).
+//! check (the evidence-slices decision, decided on #105).
 //!
-//! Like `gates.toml`, the file is read only from the base's committed tree (ADR-0012),
+//! Like `gates.toml`, the file is read only from the base's committed tree (the settings-from-the-base decision),
 //! every problem is reported at once, and none of a file with problems is applied.
 //! `docs/rules-format.md` specifies it, and `docs/rules.schema.json` publishes it for
 //! editors and CI.
 //!
-//! A missing `rules.toml` means every default, which ADR-0003 chose as the most private
+//! A missing `rules.toml` means every default, which the evidence-slices decision chose as the most private
 //! settings that still answer a reviewer's question.
 
 use std::fmt;
@@ -33,7 +33,7 @@ pub const MAX_PATTERN_CHARS: usize = 256;
 const PATTERN_SIZE_LIMIT: usize = 1 << 20;
 
 /// `commits.reference_pattern` when the file leaves it out: a GitHub issue such as
-/// `#12`, or a ticket such as `PROJ-12` (ADR-0003).
+/// `#12`, or a ticket such as `PROJ-12` (the evidence-slices decision).
 pub const DEFAULT_REFERENCE_PATTERN: &str = "#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+";
 
 /// Whether commits carry slices of the record (`evidence.share`).
@@ -72,7 +72,7 @@ pub struct Evidence {
     pub time: Time,
     pub refusals: Refusals,
     /// Whether the `commit-msg` hook adds a `Malefica-Record` trailer, and the pull
-    /// request check asks for trailers (ADR-0002, ADR-0013).
+    /// request check asks for trailers (the evidence-record decision, the git-only decision).
     pub commit_trailer: bool,
 }
 
@@ -139,7 +139,7 @@ impl RulesConfig {
 
     /// The repository-relative path of the allowed-signers file every settings commit
     /// must be signed against, or `None` when settings commits need no signature
-    /// (ADR-0012, section 8). It is always under `.malefica/config/`, and the file was
+    /// (the settings-from-the-base decision). It is always under `.malefica/config/`, and the file was
     /// present at the commit the settings came from.
     pub fn signed_by(&self) -> Option<&str> {
         self.signed_by.as_deref()

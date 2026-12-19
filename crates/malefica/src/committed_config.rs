@@ -1,7 +1,7 @@
 //! Reads Malefica's settings, `.malefica/config/`, as committed at one commit.
 //!
-//! Settings come only from a commit, never from the working tree (ADR-0003), and the
-//! commit is the base the developer chose (ADR-0012). Choosing the base is not this
+//! Settings come only from a commit, never from the working tree (the evidence-slices decision), and the
+//! commit is the base the developer chose (the settings-from-the-base decision). Choosing the base is not this
 //! module's job: callers pass the commit, and this module reads exactly that commit's
 //! tree through git, so git's view of the content is the one Malefica judges by.
 //!
@@ -33,8 +33,8 @@ pub const MAX_CONFIG_FILE_BYTES: u64 = 256 * 1024;
 pub struct CommittedConfig {
     /// The full ID of the commit the settings were read from.
     pub commit: String,
-    /// The git tree ID of `.malefica/config/` at that commit. ADR-0009's results and
-    /// ADR-0002's `config` digest describe the settings through it.
+    /// The git tree ID of `.malefica/config/` at that commit. the pull-request-check decision's results and
+    /// the evidence-record decision's `config` digest describe the settings through it.
     pub tree: String,
     /// Each file's path below `.malefica/config/`, with its bytes.
     pub files: BTreeMap<String, Vec<u8>>,
@@ -65,7 +65,7 @@ impl CommittedConfig {
 
     /// The paths among `paths` that `classes`, the base's file classes, judge as
     /// implementation and these settings' classes do not: what these settings would move
-    /// out of the edit and commit checks once merged (ADR-0007).
+    /// out of the edit and commit checks once merged (the gates-configuration decision).
     ///
     /// # Errors
     ///
@@ -169,7 +169,7 @@ pub(crate) struct TreeEntry {
 }
 
 /// Reads `.malefica/config/` as committed at `commit`, or `None` when that commit has
-/// no settings directory, which means Malefica is not configured there (ADR-0012).
+/// no settings directory, which means Malefica is not configured there (the settings-from-the-base decision).
 ///
 /// # Errors
 ///

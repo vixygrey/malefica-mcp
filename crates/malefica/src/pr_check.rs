@@ -1,6 +1,6 @@
 //! The pull request check [the Hearing]: judges a pull request's head against the
 //! base commit's rules, from its commits and evidence slices, read only through git
-//! (ADR-0003, ADR-0009, ADR-0011, ADR-0013, ADR-0017, ADR-0018, decided on #107).
+//! (the evidence-slices decision, the pull-request-check decision, the file-classes decision, the git-only decision, the slice-disclosure decision, the pull-request-check decision, decided on #107).
 //!
 //! It never runs anything from the pull request. Its verdict and the properties it
 //! lists depend only on the head commit, the base commit, the rules there, and
@@ -27,7 +27,7 @@ use crate::settings_signature::{self, Signature};
 use crate::slice::{self, EVIDENCE_DIR, MergedChain, Slice, parse_file_name};
 
 /// The verifier's identity, which changes whenever its logic changes materially
-/// (ADR-0009).
+/// (the pull-request-check decision).
 pub const VERIFIER_ID: &str = "https://malefica-mcp.dev/verifier/check-pr/v1";
 
 /// The most slice files one pull request may bring to be read, base slices included.
@@ -39,7 +39,7 @@ pub const MAX_SLICE_BYTES: u64 = 256 << 20;
 /// The most items the report lists under one heading.
 const MAX_LISTED: usize = 20;
 
-/// A claim the check makes, by its ADR-0009 property name.
+/// A claim the check makes, by its the pull-request-check decision property name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Property {
     SettingsIsolated,
@@ -133,7 +133,7 @@ pub enum Verdict {
         head: ObjectId,
     },
     /// The base has no `.malefica/config/` and the head does, so the pull request
-    /// adopts Malefica and nothing is judged (ADR-0003, ADR-0009).
+    /// adopts Malefica and nothing is judged (the evidence-slices decision, the pull-request-check decision).
     Adoption(Box<Adoption>),
     Judged(Box<Judgement>),
 }
@@ -146,7 +146,7 @@ impl Judgement {
             .all(|outcome| !outcome.required || outcome.holds())
     }
 
-    /// The properties that hold and the rules require, in ADR-0009's order.
+    /// The properties that hold and the rules require, in the pull-request-check decision's order.
     pub fn properties(&self) -> Vec<&'static str> {
         self.outcomes
             .iter()
@@ -155,7 +155,7 @@ impl Judgement {
             .collect()
     }
 
-    /// The unsigned in-toto Statement of ADR-0009, or `None` when the check failed.
+    /// The unsigned in-toto Statement of the pull-request-check decision, or `None` when the check failed.
     pub fn statement(&self, time_created: jiff::Timestamp) -> Option<Value> {
         self.passed().then(|| {
             json!({
@@ -784,7 +784,7 @@ fn adoption<G: Fn() -> Command>(
     })))
 }
 
-/// Each chain's newest disclosed `detected` entry (ADR-0023).
+/// Each chain's newest disclosed `detected` entry (the project-trust decision).
 fn detections(chains: &BTreeMap<ChainId, MergedChain>) -> Vec<Detection> {
     chains
         .iter()
@@ -799,7 +799,7 @@ fn detections(chains: &BTreeMap<ChainId, MergedChain>) -> Vec<Detection> {
 }
 
 /// The detection a merged entry gives, when it is a `detected` entry with every field
-/// it needs disclosed. A slice Malefica cuts discloses every one (ADR-0023), so an
+/// it needs disclosed. A slice Malefica cuts discloses every one (the project-trust decision), so an
 /// entry that hides any is not read as a detection.
 fn detection(chain: &ChainId, entry: &Entry) -> Option<Detection> {
     if disclosed(entry, "kind")?.as_str()? != "detected" {
@@ -826,7 +826,7 @@ fn is_judged(classes: &FileClasses, path: &str) -> bool {
     !matches!(classes.classify(path), Ok(FileClass::Other))
 }
 
-/// The files ADR-0018 judges, with their content at the head.
+/// The files the pull-request-check decision judges, with their content at the head.
 fn judged_paths(
     base: &Tree,
     head: &Tree,
@@ -1106,7 +1106,7 @@ fn observation(chain: &ChainId, entry: &Entry, commands: &Sha256Digest) -> Optio
 }
 
 /// Problems with the pull request's trailers: one that is not a head, or names a head
-/// no slice in the pull request reaches (ADR-0013 section 4).
+/// no slice in the pull request reaches (the git-only decision).
 fn trailer_problems<G: Fn() -> Command>(
     root: &Path,
     base: &ObjectId,

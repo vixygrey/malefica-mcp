@@ -1,4 +1,4 @@
-# The fuzz targets for the parsers that read hostile input (ADR-0003, ADR-0009),
+# The fuzz targets for the parsers that read hostile input (the evidence-slices decision, the pull-request-check decision),
 # run by `cargo xtask fuzz` with cargo-fuzz and the nightly that xtask/tools.toml
 # pins. This is its own workspace, so stable builds and cargo-deny never see
 # libfuzzer-sys, which only fuzzing uses.

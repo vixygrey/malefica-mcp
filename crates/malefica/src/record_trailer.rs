@@ -1,7 +1,7 @@
 //! The `Malefica-Record` commit trailer: a chain head kept in shared history.
 //!
 //! When the commit check passes, the `commit-msg` hook (#12) adds
-//! `Malefica-Record: <chain> <seq> <hash>` to the commit (ADR-0002). Once the commit
+//! `Malefica-Record: <chain> <seq> <hash>` to the commit (the evidence-record decision). Once the commit
 //! is pushed, rewriting the record afterwards is detectable by anyone who runs
 //! `malefica record verify` against the record and that history.
 

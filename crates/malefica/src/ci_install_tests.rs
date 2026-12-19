@@ -158,7 +158,7 @@ fn the_test_workflow_is_as_written() {
 fn the_evidence_workflow_holds_the_decided_safeguards() {
     let [evidence, _] = workflows(&release());
     let text = evidence.contents;
-    // `pull_request_target` is its only trigger (ADR-0009, section 5).
+    // `pull_request_target` is its only trigger (the pull-request-check decision).
     assert!(text.contains("\non:\n  pull_request_target:\n\npermissions: {}\n"));
     // The base commit is checked out, with no credentials stored (#109, decision 3).
     assert!(text.contains(
@@ -504,7 +504,7 @@ fn the_setup_steps_name_the_required_check_and_the_token_advice() {
     assert!(steps.contains("Block force pushes, and block deletion."));
     assert!(steps.contains("Malefica changes no repository setting itself"));
     assert!(steps.contains("no Administration and no Actions write permission"));
-    assert!(steps.contains("(ADR-0008, proposed)"));
+    assert!(steps.contains("(the branch-protection decision, proposed)"));
 }
 
 #[cfg(unix)]

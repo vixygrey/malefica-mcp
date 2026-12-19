@@ -1,6 +1,6 @@
 //! The tools' inputs and outputs, whose JSON Schemas the server publishes. Every doc
 //! comment here is a schema description a model reads, so all of it stays plain
-//! (ADR-0005).
+//! (the identity decision).
 
 use malefica::base_config::Pending;
 use malefica::base_ref::Standing;

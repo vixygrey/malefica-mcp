@@ -1,5 +1,5 @@
 //! Installing Malefica's git hooks, or saying how to add them to the hook manager a
-//! project already uses (ADR-0003, ADR-0022; #12 decisions 1 to 3).
+//! project already uses (the evidence-slices decision; #12 decisions 1 to 3).
 //!
 //! With no hook manager in use, `malefica init` writes one small script per hook in
 //! `<git common dir>/malefica/hooks/` and points `core.hooksPath` there, in the

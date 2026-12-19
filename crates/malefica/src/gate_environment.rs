@@ -1,10 +1,10 @@
-//! Which environment variables a gate command inherits (ADR-0007).
+//! Which environment variables a gate command inherits (the gates-configuration decision).
 //!
 //! A gate starts with an empty environment and inherits only a small default set of
 //! names, plus the names `gates.toml` lists in `environment.allow`. The list comes only
 //! from the committed settings, never from Malefica's own environment, because anything
 //! that sets that environment, such as an agent-edited `.mcp.json`, could otherwise widen
-//! what a gate inherits (ADR-0003, ADR-0012). Trust covers the list (ADR-0004).
+//! what a gate inherits (the evidence-slices decision, the settings-from-the-base decision). Trust covers the list (the project-trust decision).
 //!
 //! Credential-like names and Malefica's reserved `MALEFICA_` prefix are rejected, so a
 //! gate cannot be handed a secret through its environment. Only names are checked;

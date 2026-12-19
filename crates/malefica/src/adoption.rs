@@ -1,5 +1,5 @@
 //! The adoption report: what a pull request that adopts Malefica decides, for a
-//! reviewer to check before it takes effect (ADR-0003, ADR-0007, ADR-0009, ADR-0023,
+//! reviewer to check before it takes effect (the evidence-slices decision, the gates-configuration decision, the pull-request-check decision, the project-trust decision,
 //! decided on #108).
 //!
 //! A base with no `.malefica/config/` has no rules to judge by, so nothing is judged
@@ -52,7 +52,7 @@ pub struct Decisions {
 }
 
 /// What `malefica init` detected, as one chain's newest disclosed `detected` entry
-/// records it (ADR-0023).
+/// records it (the project-trust decision).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Detection {
     pub chain: ChainId,
@@ -184,7 +184,7 @@ impl Adoption {
         Ok(out)
     }
 
-    /// The commands compared with what `malefica init` detected (ADR-0023).
+    /// The commands compared with what `malefica init` detected (the project-trust decision).
     fn comparison(&self, out: &mut String, decisions: &Decisions) -> std::fmt::Result {
         writeln!(out, "\n## Compared with what `malefica init` detected\n")?;
         let Some(detected) = &self.slices.detected else {
