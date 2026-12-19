@@ -1,10 +1,12 @@
 //! The evidence record's entry kinds and the fields every entry carries.
 //!
-//! the evidence-record decision lists the kinds in phase 1, the project-trust decision adds `trusted`, the settings-from-the-base decision adds
-//! `base`, and the project-trust decision adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
-//! entry has the shared fields below, and each kind adds its own. A list becomes one
-//! field per item, named by position (`files.0`, `files.1`), so a slice can hide one
-//! item without hiding the rest (the evidence-slices decision). `docs/formats/record.md` lists every field.
+//! The evidence-record decision lists the kinds in phase 1, the project-trust decision
+//! adds `trusted` and `detected`, and the settings-from-the-base decision adds `base`.
+//! Each entry is turned into named fields for [`crate::record_hash`]: every entry has
+//! the shared fields below, and each kind adds its own. A list becomes one field per
+//! item, named by position (`files.0`, `files.1`), so a slice can hide one item without
+//! hiding the rest (the evidence-slices decision). `docs/formats/record.md` lists every
+//! field.
 //!
 //! Reading an entry back is strict: a field must be disclosed, a list's positions must
 //! run from 0 without gaps, and a field Malefica does not write is refused, so each
@@ -155,8 +157,8 @@ pub struct Context {
     /// The digest of `.malefica/config/` at the base commit, or at `HEAD` when no base
     /// was chosen, from [`config_digest`]; `None` when that commit has no settings.
     pub config: Option<Sha256Digest>,
-    /// The digest of the trusted command set in force (the project-trust decision), or `None` when no
-    /// command set is in force.
+    /// The digest of the trusted command set in force (the project-trust decision), or
+    /// `None` when no command set is in force.
     pub commands: Option<Sha256Digest>,
     /// The base commit the settings came from, or `None` when no base was chosen
     /// (the settings-from-the-base decision).
@@ -230,7 +232,8 @@ pub struct GateReceipt {
     pub exit_code: Option<i32>,
     /// How long the command ran.
     pub duration_ms: u64,
-    /// How long the run waited for the gate queue before it started (the many-agents decision).
+    /// How long the run waited for the gate queue before it started (the many-agents
+    /// decision).
     pub waited_ms: u64,
     /// The SHA-256 of the exact command that ran.
     pub command: Sha256Digest,
@@ -282,8 +285,8 @@ impl GateReceipt {
     }
 }
 
-/// The test a red step selected (the red-records decision). The name is kept only as a digest, so the
-/// record holds nothing the agent wrote but paths.
+/// The test a red step selected (the red-records decision). The name is kept only as a
+/// digest, so the record holds nothing the agent wrote but paths.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RedSelector {
@@ -358,8 +361,8 @@ pub enum TrustSource {
     Trust,
 }
 
-/// One verify command `malefica init` detected (the project-trust decision). The command itself is never
-/// recorded, only its digest.
+/// One verify command `malefica init` detected (the project-trust decision). The
+/// command itself is never recorded, only its digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DetectedCommand {
@@ -395,8 +398,9 @@ pub enum Body {
         /// What the tamper check observed about red's test file. Boxed, like
         /// `selector`, because only green and refactor carry it.
         test_file: Option<Box<TestFileEvidence>>,
-        /// On red, the test it selected; `None` on green and refactor (the red-records decision).
-        /// Boxed, with `test_file`, so this kind stays close in size to the others.
+        /// On red, the test it selected; `None` on green and refactor (the red-records
+        /// decision). Boxed, with `test_file`, so this kind stays close in size to the
+        /// others.
         selector: Option<Box<RedSelector>>,
         /// On red, the skip-marker count of each file it scanned, sorted by path;
         /// empty on green and refactor (the red-records decision).
@@ -410,13 +414,15 @@ pub enum Body {
         /// The tested content when the command ended.
         #[serde(default)]
         tested_end: Vec<TestedFile>,
-        /// The paths whose content changed while the command ran (the many-agents decision).
+        /// The paths whose content changed while the command ran (the many-agents
+        /// decision).
         #[serde(default)]
         changed: Vec<String>,
     },
     /// A verify gate run finished, pass, failure, or timeout.
     VerifyGate {
-        /// One receipt for each named verify command (the gates-configuration decision).
+        /// One receipt for each named verify command (the gates-configuration
+        /// decision).
         #[serde(default)]
         receipts: Vec<GateReceipt>,
         head: Option<ObjectId>,
@@ -443,7 +449,8 @@ pub enum Body {
         key: String,
         /// The tracker reference, such as an issue number.
         tracker: Option<String>,
-        /// The requirement IDs the task traces to (the verification-and-provenance-layer decision).
+        /// The requirement IDs the task traces to (the
+        /// verification-and-provenance-layer decision).
         #[serde(default)]
         requirements: Vec<String>,
     },

@@ -1,10 +1,10 @@
 //! The evidence record on disk: appends, chain heads, and reading it back verified.
 //!
-//! The record is `.malefica/runtime/evidence.jsonl`, one entry per line (the evidence-record decision).
-//! Every append takes `.malefica/runtime/evidence.lock`, so any number of servers and
-//! hooks can append to one record (the many-agents decision), writes whole lines, and syncs them before
-//! it returns. The first append creates the record with its `opened` entry, so nothing
-//! else ever writes one.
+//! The record is `.malefica/runtime/evidence.jsonl`, one entry per line (the
+//! evidence-record decision). Every append takes `.malefica/runtime/evidence.lock`, so
+//! any number of servers and hooks can append to one record (the many-agents decision),
+//! writes whole lines, and syncs them before it returns. The first append creates the
+//! record with its `opened` entry, so nothing else ever writes one.
 //!
 //! After every append, the chain head (chain ID, `seq`, and `hash`) is written to
 //! `heads/<chain>.json` in the user state directory, outside the repository. A head

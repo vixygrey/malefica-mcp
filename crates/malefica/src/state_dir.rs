@@ -1,8 +1,10 @@
 //! The user state directory: Malefica's files that live outside every repository.
 //!
-//! The evidence record's chain heads live here (the evidence-record decision), and so do trust (the project-trust decision)
-//! and the chosen base (the settings-from-the-base decision), in [`crate::repository_state`], because a file
-//! inside the repository is one an agent can rewrite alongside the record. The directory is:
+//! The evidence record's chain heads live here (the evidence-record decision), and so
+//! do trust (the project-trust decision) and the chosen base (the
+//! settings-from-the-base decision), in [`crate::repository_state`], because a file
+//! inside the repository is one an agent can rewrite alongside the record. The
+//! directory is:
 //!
 //! - on macOS, `~/Library/Application Support/malefica`;
 //! - elsewhere, `$XDG_STATE_HOME/malefica` when `XDG_STATE_HOME` is an absolute path,

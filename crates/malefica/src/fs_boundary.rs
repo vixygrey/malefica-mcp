@@ -7,20 +7,21 @@
 //! step, so a link anywhere in a path is refused rather than followed, and a write lands
 //! in the directory that was checked.
 //!
-//! Malefica writes only under `.malefica/`. It never reads `.malefica/config/` here, and
-//! writes it only through [`RepositoryFs::write_new_setting`]: only a person changes the
-//! settings, and Malefica reads them only from a commit, through
-//! [`crate::committed_config::read_at`] (the verification-and-provenance-layer decision, the settings-from-the-base decision). The settings name is
-//! compared without ASCII case, because macOS file systems usually ignore case.
+//! Malefica writes only under `.malefica/`. It never reads `.malefica/config/` here,
+//! and writes it only through [`RepositoryFs::write_new_setting`]: only a person
+//! changes the settings, and Malefica reads them only from a commit, through
+//! [`crate::committed_config::read_at`] (the verification-and-provenance-layer
+//! decision, the settings-from-the-base decision). The settings name is compared
+//! without ASCII case, because macOS file systems usually ignore case.
 //!
 //! `malefica init`, which a person runs, makes the only two writes outside that rule
-//! (the evidence-slices decision, the project-trust decision, decided on #144): [`RepositoryFs::write_new_setting`] creates a
-//! settings file and never replaces one, and [`RepositoryFs::append_root_ignore`]
-//! appends the ignore rule to the root `.gitignore`.
-//! Writes are atomic: new content goes to a temporary file in the same directory, is
-//! synced, and is renamed or linked into place, and then the directory is synced.
-//! Appends, for the evidence record, refuse a file with other hard links, so they
-//! never change a file outside `.malefica/` through a second name.
+//! (the evidence-slices decision, the project-trust decision, decided on #144):
+//! [`RepositoryFs::write_new_setting`] creates a settings file and never replaces one,
+//! and [`RepositoryFs::append_root_ignore`] appends the ignore rule to the root
+//! `.gitignore`. Writes are atomic: new content goes to a temporary file in the same
+//! directory, is synced, and is renamed or linked into place, and then the directory is
+//! synced. Appends, for the evidence record, refuse a file with other hard links, so
+//! they never change a file outside `.malefica/` through a second name.
 //!
 //! The calls go through `rustix`, which wraps the same system calls as raw `libc`
 //! without `unsafe` code.

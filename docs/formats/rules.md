@@ -11,7 +11,7 @@ The schema checks the file's shape; Malefica also checks the rules the schema ca
 
 ## Where the file is read from
 
-Malefica reads `rules.toml` from the same commit as `gates.toml`, never from the working tree, and nothing overrides it ([evidence-slices](../decisions/evidence-slices.md), rules 1 and 2).
+Malefica reads `rules.toml` from the same commit as `gates.toml`, never from the working tree, and nothing overrides it ([settings-from-the-base](../decisions/settings-from-the-base.md)).
 Locally, that commit is the base; a repository whose developer chose no base reads it from `HEAD` ([settings-from-the-base](../decisions/settings-from-the-base.md)).
 A change to it on `HEAD` is pending, like any change to `.malefica/config/`, and takes effect only after it is merged and fetched.
 The [`gates.toml` format](gates.md#where-the-file-is-read-from) describes pending settings in full.

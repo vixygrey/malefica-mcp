@@ -1,6 +1,6 @@
-//! Everything a model reads stays plain (the identity decision, decided on #13): no themed word of
-//! the lexicon appears, as a whole word in any case, in the server instructions, a tool
-//! description, an input or output schema, or a result.
+//! Everything a model reads stays plain (the identity decision, decided on #13): no
+//! themed word of the lexicon appears, as a whole word in any case, in the server
+//! instructions, a tool description, an input or output schema, or a result.
 
 use malefica::cancel::Cancel;
 use malefica::progress::{Progress, Stage};
@@ -15,7 +15,7 @@ use super::server::tests::listed_tools;
 use super::test_place::{TEST, TestPlace, caller, write};
 use super::tools;
 
-/// the identity decision's themed words.
+/// The identity decision's themed words.
 const THEMED: [&str; 17] = [
     "ordeal",
     "inquisition",

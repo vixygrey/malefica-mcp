@@ -3,7 +3,7 @@
 # The evidence slice format
 
 This page specifies evidence slices, so a reviewer, CI, or a tool without Malefica can read a slice and verify it exactly as Malefica does.
-[evidence-slices](../decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](../decisions/slice-disclosure.md) decide what they disclose, and [git-only](../decisions/git-only.md) add the evidence commit and reject paths under `.jj/`.
+[evidence-slices](../decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](../decisions/slice-disclosure.md) decides what they disclose, and [git-only](../decisions/git-only.md) adds the evidence commit and rejects paths under `.jj/`.
 This page adds the details those decisions leave open, decided on [#106](https://github.com/vixygrey/malefica-mcp/issues/106).
 A slice is part of the evidence record, so [the record format](record.md) defines its entries, fields, digests, and hashes.
 

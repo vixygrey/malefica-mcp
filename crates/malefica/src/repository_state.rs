@@ -15,7 +15,8 @@
 //! Malefica asks again.
 //!
 //! An agent with a shell can still edit this file, through a command the host's
-//! approval shows the developer (the settings-from-the-base decision). Nothing here can stop that.
+//! approval shows the developer (the settings-from-the-base decision). Nothing here can
+//! stop that.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -41,7 +42,8 @@ pub const VERSION: u64 = 1;
 /// How long a change waits for another command's change to the same file.
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 
-/// The prefix every base ref has: a base is always a remote-tracking ref (the settings-from-the-base decision).
+/// The prefix every base ref has: a base is always a remote-tracking ref (the
+/// settings-from-the-base decision).
 pub const REMOTE_REF_PREFIX: &str = "refs/remotes/";
 
 /// What names a repository for trust.

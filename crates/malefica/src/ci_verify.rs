@@ -9,11 +9,12 @@
 //!    timeouts and environment allowlist, every one of them, even after one fails;
 //! 3. reports each result.
 //!
-//! It asks for no trust: in CI the base's commands were reviewed and merged, and running
-//! a project's tests is what CI is for (the project-trust decision, "Where trust does not apply"). It
-//! writes no evidence record and reads no state directory, because the runner is
-//! discarded and the test job's result is only as strong as the review of its workflow
-//! (the evidence-slices decision). A base with no settings is an adoption, so nothing runs.
+//! It asks for no trust: in CI the base's commands were reviewed and merged, and
+//! running a project's tests is what CI is for (the project-trust decision, "Where
+//! trust does not apply"). It writes no evidence record and reads no state directory,
+//! because the runner is discarded and the test job's result is only as strong as the
+//! review of its workflow (the evidence-slices decision). A base with no settings is an
+//! adoption, so nothing runs.
 
 use std::ffi::OsString;
 use std::fmt::Write as _;

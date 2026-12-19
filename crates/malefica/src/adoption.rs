@@ -1,6 +1,7 @@
 //! The adoption report: what a pull request that adopts Malefica decides, for a
-//! reviewer to check before it takes effect (the evidence-slices decision, the gates-configuration decision, the pull-request-check decision, the project-trust decision,
-//! decided on #108).
+//! reviewer to check before it takes effect (the evidence-slices decision, the
+//! gates-configuration decision, the pull-request-check decision, the project-trust
+//! decision, decided on #108).
 //!
 //! A base with no `.malefica/config/` has no rules to judge by, so nothing is judged
 //! and no result is produced. The report lists every command in full, warns where they
@@ -184,7 +185,8 @@ impl Adoption {
         Ok(out)
     }
 
-    /// The commands compared with what `malefica init` detected (the project-trust decision).
+    /// The commands compared with what `malefica init` detected (the project-trust
+    /// decision).
     fn comparison(&self, out: &mut String, decisions: &Decisions) -> std::fmt::Result {
         writeln!(out, "\n## Compared with what `malefica init` detected\n")?;
         let Some(detected) = &self.slices.detected else {

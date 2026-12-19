@@ -1,5 +1,6 @@
-//! `malefica init` [`convene`]: sets Malefica up in a repository (the evidence-slices decision, the project-trust decision,
-//! the settings-from-the-base decision, the project-trust decision; #12 decisions 0 to 3 and 8 to 10, and the decisions on #144).
+//! `malefica init` [`convene`]: sets Malefica up in a repository (the evidence-slices
+//! decision, the project-trust decision, the settings-from-the-base decision; #12
+//! decisions 0 to 3 and 8 to 10, and the decisions on #144).
 //!
 //! In order, it:
 //!
@@ -14,9 +15,10 @@
 //!    rules it wrote, so the adoption pull request carries the `detected` entry.
 //!
 //! It never overwrites or moves a file it does not own, and has no flag that loosens a
-//! default. Without a terminal it chooses no base and grants no trust (the project-trust decision,
-//! the settings-from-the-base decision). Everything it says asks a person to act or reports what it did, so it
-//! is plain, with no themed words (identity rule 7).
+//! default. Without a terminal it chooses no base and grants no trust (the
+//! project-trust decision, the settings-from-the-base decision). Everything it says
+//! asks a person to act or reports what it did, so it is plain, with no themed words
+//! (identity rule 7).
 
 use std::io;
 use std::path::Path;
@@ -143,7 +145,8 @@ fn problem(problem: Problem) -> String {
 }
 
 /// The context `init`'s `detected` entry records: as a task's, when a base is chosen,
-/// and otherwise the settings at `HEAD` with no base (the settings-from-the-base decision).
+/// and otherwise the settings at `HEAD` with no base (the settings-from-the-base
+/// decision).
 fn early_context<G: Fn() -> Command + Copy>(setup: &Setup<'_, G>) -> Result<Context, String> {
     let none = Context {
         config: None,

@@ -1,5 +1,6 @@
 //! The TDD step [the Inquisition]: one red, green, or refactor step, observed and
-//! recorded (the evidence-record decision, the many-agents decision, the red-records decision, decided on #10).
+//! recorded (the evidence-record decision, the many-agents decision, the red-records
+//! decision, decided on #10).
 //!
 //! - **Red** names its grouping key, the files its cycle is for, and a test. It runs the
 //!   test template with that test and passes only when the test ran and failed. It

@@ -2,7 +2,7 @@
 //!
 //! The repository root comes from git, never from an environment variable or a marker
 //! directory: git already knows the worktree a command runs in, and an override would be
-//! a setting an agent could change (the evidence-slices decision, rule 2).
+//! a setting an agent could change (the settings-from-the-base decision).
 
 use std::io;
 use std::path::{Path, PathBuf};

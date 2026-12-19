@@ -1,4 +1,5 @@
-//! Recording a task [a Charge] and a bug [an Indictment] (the verification-and-provenance-layer decision, decided on #13).
+//! Recording a task [a Charge] and a bug [an Indictment] (the
+//! verification-and-provenance-layer decision, decided on #13).
 //!
 //! A task is the anchor evidence attaches to: a name, a grouping key that the TDD cycles
 //! opened for it share, an optional tracker reference, and the requirement IDs it traces

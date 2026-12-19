@@ -1,7 +1,7 @@
 //! Questions the checks ask the evidence record.
 //!
-//! the evidence-record decision replaces TrueNorth's "a green step passed since the last commit" with two
-//! questions answered from the record itself:
+//! The evidence-record decision replaces TrueNorth's "a green step passed since the
+//! last commit" with two questions answered from the record itself:
 //!
 //! - [`covering_run`]: does a passing run's content give every committed file the ID
 //!   being committed? Matching content, not the same `HEAD`, is what counts, so
@@ -66,10 +66,10 @@ impl CycleState {
 ///
 /// A passing run is a green or refactor `tdd_step` whose receipt passed, or a
 /// `verify_gate` with at least one receipt, all passed. A run whose content changed
-/// while its command ran never passes (the many-agents decision). A run's content is its `HEAD` tree
-/// with its tested content applied; `head_ids` returns the IDs a commit's tree gives
-/// the requested paths, leaving out paths the tree does not hold. With nothing in
-/// `committed`, the latest passing run covers it.
+/// while its command ran never passes (the many-agents decision). A run's content is
+/// its `HEAD` tree with its tested content applied; `head_ids` returns the IDs a
+/// commit's tree gives the requested paths, leaving out paths the tree does not hold.
+/// With nothing in `committed`, the latest passing run covers it.
 ///
 /// # Errors
 ///
@@ -123,8 +123,8 @@ pub fn covering_run<E>(
 }
 
 /// The current TDD step of `key`: its latest `tdd_step` entry whose receipt passed and
-/// whose content held still while it ran (the many-agents decision). A step that failed, or saw its
-/// content change, leaves the cycle where it was.
+/// whose content held still while it ran (the many-agents decision). A step that
+/// failed, or saw its content change, leaves the cycle where it was.
 pub fn cycle_state(entries: &[RecordEntry], key: &str) -> Option<CycleState> {
     let counts = |entry: &RecordEntry| match &entry.body {
         Body::TddStep {

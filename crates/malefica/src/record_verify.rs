@@ -1,10 +1,11 @@
 //! `record anchor` and `record verify`: the record's current head, and a full check
 //! of the record against every head Malefica can find.
 //!
-//! the evidence-record decision: verification recomputes the chain and checks it against the head in the
-//! user state directory, heads passed on the command line, and heads named in commit
-//! trailers reachable from `HEAD`. A chain shorter than a head, or one that disagrees
-//! with a head, is tampered, and the report names the first entry that fails.
+//! The evidence-record decision: verification recomputes the chain and checks it
+//! against the head in the user state directory, heads passed on the command line, and
+//! heads named in commit trailers reachable from `HEAD`. A chain shorter than a head,
+//! or one that disagrees with a head, is tampered, and the report names the first entry
+//! that fails.
 //!
 //! Each worktree has its own record, and other clones and other developers write
 //! their own, so trailers often name other chains. Those are counted, not checked. A
