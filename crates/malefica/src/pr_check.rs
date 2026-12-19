@@ -1,6 +1,6 @@
 //! The pull request check [the Hearing]: judges a pull request's head against the
 //! base commit's rules, from its commits and evidence slices, read only through git
-//! (the evidence-slices decision, the pull-request-check decision, the file-classes decision, the git-only decision, the slice-disclosure decision, the pull-request-check decision, decided on #107).
+//! (the evidence-slices decision, the pull-request-check decision, the file-classes decision, the git-only decision, the slice-disclosure decision, decided on #107).
 //!
 //! It never runs anything from the pull request. Its verdict and the properties it
 //! lists depend only on the head commit, the base commit, the rules there, and

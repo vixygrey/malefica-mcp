@@ -15,7 +15,7 @@ use super::server::tests::listed_tools;
 use super::test_place::{TEST, TestPlace, caller, write};
 use super::tools;
 
-/// the identity decision's themed words.
+/// The identity decision's themed words.
 const THEMED: [&str; 17] = [
     "ordeal",
     "inquisition",

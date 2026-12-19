@@ -1,6 +1,6 @@
 //! Questions the checks ask the evidence record.
 //!
-//! the evidence-record decision replaces TrueNorth's "a green step passed since the last commit" with two
+//! The evidence-record decision replaces TrueNorth's "a green step passed since the last commit" with two
 //! questions answered from the record itself:
 //!
 //! - [`covering_run`]: does a passing run's content give every committed file the ID

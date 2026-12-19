@@ -1,5 +1,5 @@
 //! `malefica init` [`convene`]: sets Malefica up in a repository (the evidence-slices decision, the project-trust decision,
-//! the settings-from-the-base decision, the project-trust decision; #12 decisions 0 to 3 and 8 to 10, and the decisions on #144).
+//! the settings-from-the-base decision; #12 decisions 0 to 3 and 8 to 10, and the decisions on #144).
 //!
 //! In order, it:
 //!

@@ -4,8 +4,8 @@
 //! The `pre-commit` hook runs it (#12). A commit passes when:
 //!
 //! - it changes `.malefica/config/` and nothing else outside `.malefica/evidence/`, or
-//!   does not change `.malefica/config/` at all, once `HEAD` has settings (the evidence-slices decision,
-//!   rule 3); and
+//!   does not change `.malefica/config/` at all, once `HEAD` has settings (the
+//!   settings-from-the-base decision); and
 //! - a passing run made under the base's current trusted commands gives every staged
 //!   implementation, test, and build file the blob ID being committed, or the commit
 //!   deletes it and the run saw it gone (the evidence-record decision, the file-classes decision).
@@ -143,7 +143,8 @@ pub fn check<G: Fn() -> Command + Copy>(
             Ok(Verdict::Refused { message, link })
         };
 
-    // Settings commits stand alone, once HEAD has settings (the evidence-slices decision, rule 3).
+    // Settings commits stand alone, once HEAD has settings (the settings-from-the-base
+    // decision).
     let has_settings = match &head {
         Some(head) => read_at(worktree.root, head, worktree.git)?.is_some(),
         None => false,

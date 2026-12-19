@@ -1,7 +1,7 @@
 //! The evidence record's entry kinds and the fields every entry carries.
 //!
-//! the evidence-record decision lists the kinds in phase 1, the project-trust decision adds `trusted`, the settings-from-the-base decision adds
-//! `base`, and the project-trust decision adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
+//! The evidence-record decision lists the kinds in phase 1, the project-trust decision
+//! adds `trusted` and `detected`, and the settings-from-the-base decision adds `base`. Each entry is turned into named fields for [`crate::record_hash`]: every
 //! entry has the shared fields below, and each kind adds its own. A list becomes one
 //! field per item, named by position (`files.0`, `files.1`), so a slice can hide one
 //! item without hiding the rest (the evidence-slices decision). `docs/formats/record.md` lists every field.

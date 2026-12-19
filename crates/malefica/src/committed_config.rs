@@ -33,7 +33,7 @@ pub const MAX_CONFIG_FILE_BYTES: u64 = 256 * 1024;
 pub struct CommittedConfig {
     /// The full ID of the commit the settings were read from.
     pub commit: String,
-    /// The git tree ID of `.malefica/config/` at that commit. the pull-request-check decision's results and
+    /// The git tree ID of `.malefica/config/` at that commit. The pull-request-check decision's results and
     /// the evidence-record decision's `config` digest describe the settings through it.
     pub tree: String,
     /// Each file's path below `.malefica/config/`, with its bytes.

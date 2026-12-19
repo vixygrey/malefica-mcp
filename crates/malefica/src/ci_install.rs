@@ -320,7 +320,7 @@ fn real_directories(root: &Path, relative: &Path) -> Result<(), InstallError> {
 }
 
 /// The paths `--codeowners` gives owners: Malefica's settings, and the workflows that
-/// judge pull requests (the evidence-slices decision, rule 6).
+/// judge pull requests (`docs/pull-request-workflows.md`).
 pub const OWNED_PATHS: [&str; 2] = ["/.malefica/config/", "/.github/workflows/"];
 
 /// Where `--codeowners` creates a CODEOWNERS file when the repository has none.

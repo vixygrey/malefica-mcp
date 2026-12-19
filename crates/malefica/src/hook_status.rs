@@ -1,4 +1,4 @@
-//! Whether Malefica's git hooks run in a repository (the evidence-slices decision rule 4, the evidence-slices decision; #12
+//! Whether Malefica's git hooks run in a repository (the evidence-slices decision; #12
 //! decisions 1 and 13).
 //!
 //! `malefica init` installs its hook scripts in `<git common dir>/malefica/hooks/` and
