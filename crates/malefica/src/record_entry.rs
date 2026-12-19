@@ -4,7 +4,7 @@
 //! `base`, and the project-trust decision adds `detected`. Each entry is turned into named fields for [`crate::record_hash`]: every
 //! entry has the shared fields below, and each kind adds its own. A list becomes one
 //! field per item, named by position (`files.0`, `files.1`), so a slice can hide one
-//! item without hiding the rest (the evidence-slices decision). `docs/record-format.md` lists every field.
+//! item without hiding the rest (the evidence-slices decision). `docs/formats/record.md` lists every field.
 //!
 //! Reading an entry back is strict: a field must be disclosed, a list's positions must
 //! run from 0 without gaps, and a field Malefica does not write is refused, so each

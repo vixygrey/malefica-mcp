@@ -14,7 +14,7 @@ The cost is that the record is tamper-evident, not tamper-proof, until its heads
 ## Decision
 
 - The record is `.malefica/runtime/evidence.jsonl`, one per worktree, ignored by git, append-only.
-- Entries are hash-chained and their fields salted, so a slice can hide a field and still verify ([record-format.md](../record-format.md)).
+- Entries are hash-chained and their fields salted, so a slice can hide a field and still verify ([formats/record.md](../formats/record.md)).
 - Failures and refusals are recorded too.
 - Each append writes the chain head to the user state directory, and a commit may carry it in a `Malefica-Record` trailer.
 - A commit passes the commit check only when a passing run observed its judged files' content ([file-classes](file-classes.md)).

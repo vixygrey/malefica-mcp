@@ -100,7 +100,7 @@ fn an_entry_hash_covers_the_digests_prev_and_seq() {
 
 #[test]
 fn the_documented_example_line_verifies() {
-    let document = include_str!("../../../docs/record-format.md");
+    let document = include_str!("../../../docs/formats/record.md");
     let example = document.find("## Example").unwrap();
     let fence = "```text\n";
     let start = example + document[example..].find(fence).unwrap() + fence.len();

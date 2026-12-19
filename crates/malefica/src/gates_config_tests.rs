@@ -613,7 +613,7 @@ fn the_schema_rejects_the_structural_mistakes_malefica_rejects() {
 
 #[test]
 fn the_example_in_the_specification_is_valid() {
-    let spec = include_str!("../../../docs/gates-format.md");
+    let spec = include_str!("../../../docs/formats/gates.md");
     let section = spec.split("## The file\n").nth(1).unwrap();
     let example = section
         .split("```toml\n")

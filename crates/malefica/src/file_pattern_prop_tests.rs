@@ -1,7 +1,7 @@
 //! Property tests for the file pattern matcher.
 //!
 //! The matcher is checked three ways: against a reference model that states the
-//! rules in `docs/gates-format.md` as directly as possible, against `globset` on the
+//! rules in `docs/formats/gates.md` as directly as possible, against `globset` on the
 //! syntax both share, and for the syntax check itself, against an independent
 //! statement of which patterns version 1 accepts.
 

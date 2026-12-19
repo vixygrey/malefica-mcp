@@ -4,7 +4,7 @@
 //!
 //! Like `gates.toml`, the file is read only from the base's committed tree (the settings-from-the-base decision),
 //! every problem is reported at once, and none of a file with problems is applied.
-//! `docs/rules-format.md` specifies it, and `docs/rules.schema.json` publishes it for
+//! `docs/formats/rules.md` specifies it, and `docs/rules.schema.json` publishes it for
 //! editors and CI.
 //!
 //! A missing `rules.toml` means every default, which the evidence-slices decision chose as the most private

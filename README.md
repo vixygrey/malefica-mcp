@@ -147,10 +147,11 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
 - [docs/design.md](docs/design.md): how each decision works.
-- [docs/record-format.md](docs/record-format.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
-- [docs/gates-format.md](docs/gates-format.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
-- [docs/rules-format.md](docs/rules-format.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
-- [docs/slice-format.md](docs/slice-format.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
+- [Requirements](docs/requirements/README.md): the requirements on each format other tools read, each with the test that shows it.
+- [docs/formats/record.md](docs/formats/record.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
+- [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
+- [docs/formats/rules.md](docs/formats/rules.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
+- [docs/formats/slice.md](docs/formats/slice.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
 - [docs/pull-request-workflows.md](docs/pull-request-workflows.md): the evidence and test workflows that `malefica ci install` writes, for the people who review them.
 - [docs/tooling.md](docs/tooling.md): what `cargo xtask` checks, how tool versions are pinned, and how fuzzing works, for contributors changing the repository's tooling.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.

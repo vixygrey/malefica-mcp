@@ -21,7 +21,7 @@ The cost is a failing test before editing an unfamiliar file type with no logic,
 
 - A path takes the first matching class: under `.malefica/`, other; then `files.test`, `files.build`, `files.other`; else implementation.
 - Patterns in `other` name file types that cannot carry program logic, never directories.
-- `init` writes the default lists into `gates.toml` ([gates-format.md](../gates-format.md#default-file-classes)).
+- `init` writes the default lists into `gates.toml` ([formats/gates.md](../formats/gates.md#default-file-classes)).
 
 ## Options considered
 

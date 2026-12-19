@@ -6,7 +6,7 @@
 //! left out, and changing them never asks for trust again.
 //!
 //! The digest is the SHA-256 of the set's RFC 8785 canonical JSON, which
-//! `docs/record-format.md` specifies, so a reviewer holding the base's `gates.toml` can
+//! `docs/formats/record.md` specifies, so a reviewer holding the base's `gates.toml` can
 //! recompute it without Malefica. It is not salted: the commands are already public in
 //! the committed file.
 

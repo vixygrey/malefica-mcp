@@ -14,7 +14,7 @@ The cost is that the agent repeats the test name at green and refactor.
 ## Decision
 
 - On red, `selector` is `file`, the test file path; `name`, the SHA-256 of the test name, or `null`; `blob`, the test file's blob ID; and `bytes`, its size.
-- On red, `markers` lists `{"path", "count"}` for each file scanned for skip markers, sorted by path, each item its own field ([record-format.md](../record-format.md#fields-and-kinds)).
+- On red, `markers` lists `{"path", "count"}` for each file scanned for skip markers, sorted by path, each item its own field ([formats/record.md](../formats/record.md#fields-and-kinds)).
 - On green and refactor, `selector` is `null` and `markers` is empty.
 - Green and refactor read both from the red entry that opened the key's current cycle, and refuse a test file or name digest that differs from red's.
 

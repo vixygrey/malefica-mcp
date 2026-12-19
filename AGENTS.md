@@ -24,11 +24,12 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | :--- | :--- |
 | Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design.md](docs/design.md) |
-| The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/record-format.md](docs/record-format.md) |
+| The record, slice, `gates.toml`, or `rules.toml` format, or code under a requirement area's `paths` | The area in [docs/requirements/](docs/requirements/README.md), and its reference in [docs/formats/](docs/formats/) |
+| The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record.md](docs/formats/record.md) |
 | The workflows `ci install` writes, or their templates | [evidence-slices](docs/decisions/evidence-slices.md), [pull-request-check](docs/decisions/pull-request-check.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
 | Branch protection checks, the protection workflow, or token guidance | [branch-protection](docs/decisions/branch-protection.md) |
 | Signing, the pull request check's signed result, or `malefica/attestations` | [pull-request-check](docs/decisions/pull-request-check.md) |
-| File classes, or which files the edit, commit, and pull request checks judge | [gates-configuration](docs/decisions/gates-configuration.md), [file-classes](docs/decisions/file-classes.md), [protected-directory](docs/decisions/protected-directory.md), [docs/gates-format.md](docs/gates-format.md) |
+| File classes, or which files the edit, commit, and pull request checks judge | [gates-configuration](docs/decisions/gates-configuration.md), [file-classes](docs/decisions/file-classes.md), [protected-directory](docs/decisions/protected-directory.md), [docs/formats/gates.md](docs/formats/gates.md) |
 | Anything that runs a project command | [project-trust](docs/decisions/project-trust.md), [gates-configuration](docs/decisions/gates-configuration.md), [settings-from-the-base](docs/decisions/settings-from-the-base.md) |
 | Where settings are read from, or the base branch | [evidence-slices](docs/decisions/evidence-slices.md), [settings-from-the-base](docs/decisions/settings-from-the-base.md) |
 | Concurrency, cycles, or the gate queue | [many-agents](docs/decisions/many-agents.md) |
@@ -45,7 +46,8 @@ Documents are layered; derived documents must never contradict their sources.
 2. `docs/decisions/<topic>.md`, and the estate-wide records in Muniment: design decisions, recorded only above the threshold in Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md).
    **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
    Cite a record by its topic, with a relative link; the Former numbers table in [docs/decisions/](docs/decisions/README.md#former-numbers) resolves the old `ADR-NNNN` numbers.
-3. `docs/design.md`: how each decision works.
+3. `docs/requirements/<area>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) format. Every area is anchored: a pull request that changes an area's `paths` changes the area too, and each `Test:` names a test `cargo test --workspace -- --list` prints.
+   `docs/design.md`: how each decision works. `docs/formats/`: each format byte for byte.
 4. Everything else: the README, the other docs, the port checklist, and the code.
 
 Behavior changes start in the documents. Code follows.
@@ -54,7 +56,7 @@ When you change a source document, update every derived document **in the same c
 ## Writing style
 
 - **One sentence per line** in prose, so diffs stay readable.
-- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records, which start with the frontmatter Hedgewitch reads.
+- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records and requirement areas, which start with the frontmatter Hedgewitch reads.
   `rumdl`, which lints the Markdown, honors it.
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses, especially that the record is tamper-evident, not tamper-proof, until its heads are signed.

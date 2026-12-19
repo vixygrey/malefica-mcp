@@ -16,7 +16,7 @@ The cost is that a reviewer may not see which test or declared files a hidden ru
 - Published paths are every path in the slice's commit tree and its settings' base tree, or the parent's tree with no base.
 - A `tdd_step` or `verify_gate` entry is disclosed when its tested content includes a published path, or its `head` is the slice's parent commit or an ancestor.
 - A `refused` entry is disclosed when a path it names is published, `task` and `bug` entries follow their steps, `opened`, `trusted`, and `detected` always are, and the rest are stubs.
-- In a disclosed entry, a value naming a path shows only when that path is published ([slice-format.md](../slice-format.md#what-a-slice-discloses)).
+- In a disclosed entry, a value naming a path shows only when that path is published ([formats/slice.md](../formats/slice.md#what-a-slice-discloses)).
 
 ## Options considered
 

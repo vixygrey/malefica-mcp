@@ -1,5 +1,5 @@
 //! Evidence slices: redacted parts of the record that travel with commits
-//! (the evidence-slices decision, the slice-disclosure decision, decided on #106). `docs/slice-format.md` specifies them.
+//! (the evidence-slices decision, the slice-disclosure decision, decided on #106). `docs/formats/slice.md` specifies them.
 //!
 //! A slice is `.malefica/evidence/<chain>-<from>-<to>.jsonl`: a header line, then one
 //! line per entry from `<from>` to `<to>`, in the record's own line format. An entry

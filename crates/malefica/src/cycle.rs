@@ -7,7 +7,7 @@
 //! when an open cycle, of any key, covers the file.
 //!
 //! Declared files are plain paths or patterns in the version 1 syntax of
-//! `docs/gates-format.md`, the same rules as `gates.toml`'s file classes, except that
+//! `docs/formats/gates.md`, the same rules as `gates.toml`'s file classes, except that
 //! every entry is anchored at the repository root: `main.go` is the root's `main.go`,
 //! not every `main.go`, because an agent names a cycle's files as paths. A pattern with
 //! no literal text, such as `**` or `*`, is refused, because one red would then make

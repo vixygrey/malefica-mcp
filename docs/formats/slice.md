@@ -3,9 +3,9 @@
 # The evidence slice format
 
 This page specifies evidence slices, so a reviewer, CI, or a tool without Malefica can read a slice and verify it exactly as Malefica does.
-[evidence-slices](decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](decisions/slice-disclosure.md) decide what they disclose, and [git-only](decisions/git-only.md) add the evidence commit and reject paths under `.jj/`.
+[evidence-slices](../decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](../decisions/slice-disclosure.md) decide what they disclose, and [git-only](../decisions/git-only.md) add the evidence commit and reject paths under `.jj/`.
 This page adds the details those decisions leave open, decided on [#106](https://github.com/vixygrey/malefica-mcp/issues/106).
-A slice is part of the evidence record, so [the record format](record-format.md) defines its entries, fields, digests, and hashes.
+A slice is part of the evidence record, so [the record format](record.md) defines its entries, fields, digests, and hashes.
 
 Slices are self-reported: the contributor's machine wrote them, and nothing signs them yet.
 They are tamper-evident, not tamper-proof.
@@ -17,8 +17,8 @@ A slice is the file `.malefica/evidence/<chain>-<from>-<to>.jsonl`, committed wi
 Names are unique for each chain and range, so slices never conflict in a merge.
 
 A slice holds every entry since the chain's previous slice in the tree it is committed in: `<from>` is one more than the highest `<to>` among that chain's slices there, or 0 when it has none, and `<to>` is the record's last entry.
-Slices of one chain on different branches can overlap, which is deliberate: each branch's slices hold every entry since its own last slice ([evidence-slices](decisions/evidence-slices.md)).
-When `evidence.share` is `"none"` in [`rules.toml`](rules-format.md), no slices are written.
+Slices of one chain on different branches can overlap, which is deliberate: each branch's slices hold every entry since its own last slice ([evidence-slices](../decisions/evidence-slices.md)).
+When `evidence.share` is `"none"` in [`rules.toml`](rules.md), no slices are written.
 
 ## Lines
 
@@ -29,26 +29,26 @@ The first line is the **header**:
 | Key | Value |
 | :--- | :--- |
 | `chain` | The chain ID, as in the file name. |
-| `config` | The settings digest of the base the writer read ([the settings digest](record-format.md#the-settings-digest)), or `null` when that commit had no settings. |
+| `config` | The settings digest of the base the writer read ([the settings digest](record.md#the-settings-digest)), or `null` when that commit had no settings. |
 | `from`, `to` | The range, as in the file name. |
 | `root` | The repository's root commit, as the chain's `opened` entry names it, or `null`. |
 | `v` | The slice format version, `1`. |
 
-Every later line is one entry, in exactly the record's line format ([Lines](record-format.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
+Every later line is one entry, in exactly the record's line format ([Lines](record.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
 A field is disclosed, `{"salt", "value"}`, or hidden, `{"digest"}`.
 A **stub** is an entry with every field hidden: it keeps the chain unbroken and shows only that an entry was there, and the names of its fields.
-The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record-format.md#chains)).
+The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record.md#chains)).
 
 ## What a slice discloses
 
-A slice's **published paths** are every path in the tree of the commit it is committed in, and every path in the tree of the base commit its settings came from; with no base chosen, the parent commit's tree takes the base's place ([slice-disclosure](decisions/slice-disclosure.md)).
+A slice's **published paths** are every path in the tree of the commit it is committed in, and every path in the tree of the base commit its settings came from; with no base chosen, the parent commit's tree takes the base's place ([slice-disclosure](../decisions/slice-disclosure.md)).
 
 An entry is disclosed when:
 
-- it is a `tdd_step` or `verify_gate` entry whose tested content, at start or end, includes a published path, or whose `head` is the commit the slice is committed on top of or an ancestor of it, so its view of every unchanged file is published ([slice-disclosure](decisions/slice-disclosure.md));
+- it is a `tdd_step` or `verify_gate` entry whose tested content, at start or end, includes a published path, or whose `head` is the commit the slice is committed on top of or an ancestor of it, so its view of every unchanged file is published ([slice-disclosure](../decisions/slice-disclosure.md));
 - it is a `refused` entry with a published path among its `paths`;
 - it is a `task` entry with the key of a disclosed `tdd_step` entry, or a `bug` entry whose `red` is a disclosed `tdd_step` entry;
-- it is an `opened`, `trusted`, or `detected` entry, which is always disclosed ([project-trust](decisions/project-trust.md)).
+- it is an `opened`, `trusted`, or `detected` entry, which is always disclosed ([project-trust](../decisions/project-trust.md)).
 
 Every other entry is a stub.
 
@@ -65,7 +65,7 @@ Slices from a pull request are hostile input, so a reader refuses any slice that
 - The file name is a slice's name, and the header is canonical, version 1, and names the same chain and range.
 - Every entry line is canonical, holds the next `seq`, and the entries form a chain.
 - Each entry is a stub, or discloses its `v`, which is `1`, and its `kind`, which is a known kind.
-  A disclosed entry has exactly its kind's fields ([Fields and kinds](record-format.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
+  A disclosed entry has exactly its kind's fields ([Fields and kinds](record.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
 - Every disclosed path is repository-relative and normalized: not empty, not starting with `/`, with no empty, `.`, or `..` segment, no control character, and no segment that is `.git` or `.jj` in any case.
 - Nothing in a slice is ever run.
 
