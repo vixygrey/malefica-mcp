@@ -1,12 +1,12 @@
 //! The tested content: every file that differs from `HEAD`, with its git blob ID.
 //!
-//! The evidence-record decision binds evidence to content. Together, `HEAD` and the tested content say
-//! exactly what a command ran against: every file that differs from `HEAD` (modified,
-//! added, deleted, or untracked and not ignored), each with the ID git would give it.
-//! Files under `.malefica/` are left out, so the record and its slices never appear in
-//! their own tested content. A run records it when its command starts and again when
-//! it ends, and one whose content changed in between never counts as passing
-//! (the many-agents decision).
+//! The evidence-record decision binds evidence to content. Together, `HEAD` and the
+//! tested content say exactly what a command ran against: every file that differs from
+//! `HEAD` (modified, added, deleted, or untracked and not ignored), each with the ID
+//! git would give it. Files under `.malefica/` are left out, so the record and its
+//! slices never appear in their own tested content. A run records it when its command
+//! starts and again when it ends, and one whose content changed in between never counts
+//! as passing (the many-agents decision).
 //!
 //! Git decides every ID, so Malefica agrees with the user's git:
 //!

@@ -117,8 +117,8 @@ pub fn context(
     })
 }
 
-/// Records a refusal for untrusted commands, as the project-trust decision requires of the TDD tool and
-/// the verify gate.
+/// Records a refusal for untrusted commands, as the project-trust decision requires of
+/// the TDD tool and the verify gate.
 ///
 /// # Errors
 ///

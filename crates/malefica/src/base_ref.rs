@@ -54,8 +54,8 @@ pub fn short_name(name: &str) -> &str {
     name.strip_prefix(REMOTE_REF_PREFIX).unwrap_or(name)
 }
 
-/// A base Malefica will not use, so nothing may run or be judged (the settings-from-the-base decision: the checks
-/// fail closed).
+/// A base Malefica will not use, so nothing may run or be judged (the
+/// settings-from-the-base decision: the checks fail closed).
 #[derive(Debug, Error)]
 pub enum BaseError {
     #[error(
@@ -129,7 +129,8 @@ pub fn current_base(
     };
     let commit = check_forward(repo_root, &name, &accepted, &git)?;
     if commit != accepted {
-        // Signed settings protect the base locally too (the settings-from-the-base decision).
+        // Signed settings protect the base locally too (the settings-from-the-base
+        // decision).
         let problems = unsigned_settings_commits(repo_root, &accepted, &commit, &git)?;
         if !problems.is_empty() {
             return Err(BaseError::UnsignedSettings {

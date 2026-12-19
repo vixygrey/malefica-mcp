@@ -1,5 +1,6 @@
-//! The push check, `malefica hook pre-push`: the pull request check's rules, applied
-//! to the commits being pushed before they leave the machine (the git-only decision; #12 decision 6).
+//! The push check, `malefica hook pre-push`: the pull request check's rules, applied to
+//! the commits being pushed before they leave the machine (the git-only decision; #12
+//! decision 6).
 //!
 //! git gives the hook one line per ref being pushed, `<local ref> <local commit>
 //! <remote ref> <remote commit>`. Each branch's pushed commit is judged by

@@ -1,6 +1,6 @@
-//! Everything a model reads stays plain (the identity decision, decided on #13): no themed word of
-//! the lexicon appears, as a whole word in any case, in the server instructions, a tool
-//! description, an input or output schema, or a result.
+//! Everything a model reads stays plain (the identity decision, decided on #13): no
+//! themed word of the lexicon appears, as a whole word in any case, in the server
+//! instructions, a tool description, an input or output schema, or a result.
 
 use malefica::cancel::Cancel;
 use malefica::progress::{Progress, Stage};

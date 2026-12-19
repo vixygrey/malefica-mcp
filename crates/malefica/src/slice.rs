@@ -1,5 +1,6 @@
-//! Evidence slices: redacted parts of the record that travel with commits
-//! (the evidence-slices decision, the slice-disclosure decision, decided on #106). `docs/formats/slice.md` specifies them.
+//! Evidence slices: redacted parts of the record that travel with commits (the
+//! evidence-slices decision, the slice-disclosure decision, decided on #106).
+//! `docs/formats/slice.md` specifies them.
 //!
 //! A slice is `.malefica/evidence/<chain>-<from>-<to>.jsonl`: a header line, then one
 //! line per entry from `<from>` to `<to>`, in the record's own line format. An entry
@@ -190,10 +191,10 @@ fn canonical_line(value: &impl Serialize) -> Result<String, SliceError> {
 // Published paths (the slice-disclosure decision)
 // ---------------------------------------------------------------------------
 
-/// The paths a slice may disclose evidence about: every path in each of `trees`,
-/// given as tree or commit IDs, read with git (the slice-disclosure decision). For a slice, they
-/// are the tree being committed and the base's commit, or the parent's when no base
-/// was chosen.
+/// The paths a slice may disclose evidence about: every path in each of `trees`, given
+/// as tree or commit IDs, read with git (the slice-disclosure decision). For a slice,
+/// they are the tree being committed and the base's commit, or the parent's when no
+/// base was chosen.
 ///
 /// # Errors
 ///
@@ -232,10 +233,10 @@ pub fn published_paths(
     Ok(paths)
 }
 
-/// The `head` commits of the runs in `record` that are `tip` or its ancestors, as
-/// git decides, so a slice committed on top of `tip` discloses them (the slice-disclosure decision). There
-/// are none when `tip` is `None`, before the first commit. A `head` the repository no
-/// longer holds is not in the history.
+/// The `head` commits of the runs in `record` that are `tip` or its ancestors, as git
+/// decides, so a slice committed on top of `tip` discloses them (the slice-disclosure
+/// decision). There are none when `tip` is `None`, before the first commit. A `head`
+/// the repository no longer holds is not in the history.
 ///
 /// # Errors
 ///
@@ -932,8 +933,9 @@ pub struct MergedChain {
     pub entries: BTreeMap<u64, Entry>,
 }
 
-/// Merges slices by chain and `seq` (the evidence-slices decision): copies of one entry must agree, a
-/// disclosed field wins over a hidden one, and neighbouring entries must chain.
+/// Merges slices by chain and `seq` (the evidence-slices decision): copies of one entry
+/// must agree, a disclosed field wins over a hidden one, and neighbouring entries must
+/// chain.
 ///
 /// # Errors
 ///

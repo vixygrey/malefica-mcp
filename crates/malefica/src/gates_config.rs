@@ -1,4 +1,5 @@
-//! Reads `gates.toml`, version 1 (the gates-configuration decision), into checked settings.
+//! Reads `gates.toml`, version 1 (the gates-configuration decision), into checked
+//! settings.
 //!
 //! The file is walked by hand rather than through serde, so every problem names its
 //! exact key, every problem in the file is reported at once, and the settings are
@@ -6,7 +7,8 @@
 //! and `docs/gates.schema.json` publishes it for editors and CI.
 //!
 //! The text comes only from a commit's tree, which [`crate::base_config`] chooses;
-//! nothing here reads the working tree or the environment (the evidence-slices decision, the settings-from-the-base decision).
+//! nothing here reads the working tree or the environment (the evidence-slices
+//! decision, the settings-from-the-base decision).
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -120,7 +122,8 @@ impl GatesConfig {
         &self.environment
     }
 
-    /// How long a run waits for the gate queue before giving up (the many-agents decision).
+    /// How long a run waits for the gate queue before giving up (the many-agents
+    /// decision).
     pub fn max_wait(&self) -> Duration {
         self.max_wait
     }

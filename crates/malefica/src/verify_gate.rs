@@ -1,5 +1,6 @@
 //! The verify gate [the Ordeal]: Malefica runs every verify command itself and records
-//! what it observed (the evidence-record decision, the project-trust decision, the many-agents decision, the gates-configuration decision).
+//! what it observed (the evidence-record decision, the project-trust decision, the
+//! many-agents decision, the gates-configuration decision).
 //!
 //! A run:
 //!

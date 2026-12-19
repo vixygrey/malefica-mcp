@@ -1,5 +1,6 @@
 //! `malefica ci install`: writes the pull request workflows from templates in the
-//! binary (the verification-and-provenance-layer decision, the evidence-slices decision, #109).
+//! binary (the verification-and-provenance-layer decision, the evidence-slices
+//! decision, #109).
 //!
 //! - **The evidence workflow**, `.github/workflows/malefica-evidence.yml`, runs
 //!   `check-pr` from the base branch's copy (`pull_request_target`), reading the pull
@@ -14,8 +15,8 @@
 //!
 //! With `--codeowners`, it also gives the settings and the workflows code owners, in
 //! the one file it edits rather than creates (#109, decision 8). It changes no
-//! repository setting, so it prints the branch protection steps for a person to
-//! follow (the evidence-slices decision, the branch-protection decision, #109 decision 9).
+//! repository setting, so it prints the branch protection steps for a person to follow
+//! (the evidence-slices decision, the branch-protection decision, #109 decision 9).
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write as _};
@@ -28,7 +29,8 @@ use crate::adoption::CODEOWNERS_PATHS;
 /// Where releases are published, one directory per tag.
 pub const RELEASES: &str = "https://github.com/vixygrey/malefica-mcp/releases/download";
 
-/// The target the workflows run: GitHub's x64 Linux runners (the supported-platforms decision).
+/// The target the workflows run: GitHub's x64 Linux runners (the supported-platforms
+/// decision).
 pub const RUNNER_TARGET: &str = "x86_64-unknown-linux-musl";
 
 /// The version a build from source that is not a release carries.
@@ -521,8 +523,9 @@ pub fn add_codeowners(root: &Path, owners: &Owners) -> Result<CodeOwners, Instal
     Ok(result)
 }
 
-/// The repository settings a person makes after `ci install`, because Malefica
-/// changes none itself (the evidence-slices decision), with the branch-protection decision's advice on agents' credentials.
+/// The repository settings a person makes after `ci install`, because Malefica changes
+/// none itself (the evidence-slices decision), with the branch-protection decision's
+/// advice on agents' credentials.
 pub fn setup_steps() -> Vec<String> {
     vec![
         "Then, in the repository's settings on GitHub, protect the base branch with a branch ruleset:".to_string(),

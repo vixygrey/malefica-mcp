@@ -891,8 +891,9 @@ fn entry(id: char) -> TreeEntry {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
 
-    /// The pull-request-check decision: a file is judged exactly when the head's content differs from both
-    /// the base tip's and the merge base's, among judged classes.
+    /// The pull-request-check decision: a file is judged exactly when the head's
+    /// content differs from both the base tip's and the merge base's, among judged
+    /// classes.
     #[test]
     fn a_file_is_judged_exactly_when_the_pull_request_changed_it(
         states in proptest::collection::vec((0..3u8, 0..3u8, 0..3u8, any::<bool>()), 1..12),

@@ -3,10 +3,10 @@
 //!
 //! Local checks read `.malefica/config/` from the base, a remote-tracking ref the
 //! developer chose, so a commit that loosens settings changes nothing until a person
-//! merges it. Choosing and storing the base is trust's job (the settings-from-the-base decision); this
-//! module is given the choice and reads exactly that commit. When the developer chose
-//! no base, as a repository with no remote may, settings come from `HEAD` instead
-//! (section 3), and nothing is ever pending.
+//! merges it. Choosing and storing the base is trust's job (the settings-from-the-base
+//! decision); this module is given the choice and reads exactly that commit. When the
+//! developer chose no base, as a repository with no remote may, settings come from
+//! `HEAD` instead (section 3), and nothing is ever pending.
 //!
 //! Settings at `HEAD` that differ from the base are pending: they are reported, never
 //! applied (section 4). No flag or environment variable applies them early.
@@ -21,7 +21,8 @@ use crate::gates_config::{GATES_FILE, GatesConfig, GatesError, parse};
 use crate::record_entry::ObjectId;
 use crate::rules_config::{RULES_FILE, RulesConfig, RulesError, parse as parse_rules};
 
-/// Where the settings come from, as the developer chose (the settings-from-the-base decision).
+/// Where the settings come from, as the developer chose (the settings-from-the-base
+/// decision).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Base<'a> {
     /// A remote-tracking ref, such as `origin/main`, at the commit it was last fetched
@@ -69,8 +70,8 @@ pub struct Settings {
     pub pending: Pending,
 }
 
-/// Settings Malefica cannot use, so nothing may be run or judged (the settings-from-the-base decision: with no
-/// settings, the checks fail closed).
+/// Settings Malefica cannot use, so nothing may be run or judged (the
+/// settings-from-the-base decision: with no settings, the checks fail closed).
 #[derive(Debug, Error)]
 pub enum SettingsError {
     #[error(

@@ -1,5 +1,6 @@
 //! The commit check [the commit Interdict]: decides whether a staged commit's judged
-//! files were observed by a passing run (the evidence-record decision, the evidence-slices decision, the file-classes decision, decided on #10).
+//! files were observed by a passing run (the evidence-record decision, the
+//! evidence-slices decision, the file-classes decision, decided on #10).
 //!
 //! The `pre-commit` hook runs it (#12). A commit passes when:
 //!
@@ -8,7 +9,8 @@
 //!   settings-from-the-base decision); and
 //! - a passing run made under the base's current trusted commands gives every staged
 //!   implementation, test, and build file the blob ID being committed, or the commit
-//!   deletes it and the run saw it gone (the evidence-record decision, the file-classes decision).
+//!   deletes it and the run saw it gone (the evidence-record decision, the file-classes
+//!   decision).
 //!
 //! A run under other commands does not count, so a fetch that changes what passing
 //! means needs a new run. Only a base with no settings yet, before adoption merges, and

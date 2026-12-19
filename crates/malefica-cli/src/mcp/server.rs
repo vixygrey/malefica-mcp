@@ -1,4 +1,5 @@
-//! The MCP server and its six tools (the verification-and-provenance-layer decision, decided on #13).
+//! The MCP server and its six tools (the verification-and-provenance-layer decision,
+//! decided on #13).
 //!
 //! Each call runs its tool on a blocking thread, because the tools wait on git, the
 //! gate commands, and file locks. Cancelling a call stops its gate run, which records

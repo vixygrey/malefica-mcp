@@ -1,9 +1,10 @@
 //! Reading the record for an agent: entries filtered by kind, grouping key, and `seq`
-//! range, a page at a time (the verification-and-provenance-layer decision, decided on #13).
+//! range, a page at a time (the verification-and-provenance-layer decision, decided on
+//! #13).
 //!
 //! A key filter matches the entries that carry a grouping key: TDD steps and tasks. The
-//! record holds no source, command output, or command lines (the evidence-record decision), so every entry
-//! can be shown as it is.
+//! record holds no source, command output, or command lines (the evidence-record
+//! decision), so every entry can be shown as it is.
 
 use thiserror::Error;
 

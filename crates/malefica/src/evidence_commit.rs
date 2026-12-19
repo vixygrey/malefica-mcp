@@ -2,12 +2,12 @@
 //! (the git-only decision; #12 decision 7).
 //!
 //! It slices every entry no staged slice holds yet, under the same rules as the
-//! `pre-commit` hook (the slice-disclosure decision), and commits only `.malefica/evidence/` with
-//! `git commit`, with the `Malefica-Record` trailer when the base asks for one. Other
-//! staged changes stay staged and out of the commit, no file outside
-//! `.malefica/evidence/` is touched, and no existing commit is rewritten. It is the evidence-slices decision's
-//! "one more commit after a rebase", and the commit that follows committing first and
-//! verifying after (the slice-disclosure decision).
+//! `pre-commit` hook (the slice-disclosure decision), and commits only
+//! `.malefica/evidence/` with `git commit`, with the `Malefica-Record` trailer when the
+//! base asks for one. Other staged changes stay staged and out of the commit, no file
+//! outside `.malefica/evidence/` is touched, and no existing commit is rewritten. It is
+//! the evidence-slices decision's "one more commit after a rebase", and the commit that
+//! follows committing first and verifying after (the slice-disclosure decision).
 
 use std::process::Command;
 

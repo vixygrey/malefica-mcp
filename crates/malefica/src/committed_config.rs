@@ -1,9 +1,10 @@
 //! Reads Malefica's settings, `.malefica/config/`, as committed at one commit.
 //!
-//! Settings come only from a commit, never from the working tree (the evidence-slices decision), and the
-//! commit is the base the developer chose (the settings-from-the-base decision). Choosing the base is not this
-//! module's job: callers pass the commit, and this module reads exactly that commit's
-//! tree through git, so git's view of the content is the one Malefica judges by.
+//! Settings come only from a commit, never from the working tree (the evidence-slices
+//! decision), and the commit is the base the developer chose (the
+//! settings-from-the-base decision). Choosing the base is not this module's job:
+//! callers pass the commit, and this module reads exactly that commit's tree through
+//! git, so git's view of the content is the one Malefica judges by.
 //!
 //! The settings directory is input an agent can write, so it is read strictly: only
 //! regular files, a bounded number of them, each of bounded size.
@@ -33,8 +34,9 @@ pub const MAX_CONFIG_FILE_BYTES: u64 = 256 * 1024;
 pub struct CommittedConfig {
     /// The full ID of the commit the settings were read from.
     pub commit: String,
-    /// The git tree ID of `.malefica/config/` at that commit. The pull-request-check decision's results and
-    /// the evidence-record decision's `config` digest describe the settings through it.
+    /// The git tree ID of `.malefica/config/` at that commit. The pull-request-check
+    /// decision's results and the evidence-record decision's `config` digest describe
+    /// the settings through it.
     pub tree: String,
     /// Each file's path below `.malefica/config/`, with its bytes.
     pub files: BTreeMap<String, Vec<u8>>,
@@ -64,8 +66,9 @@ impl CommittedConfig {
     }
 
     /// The paths among `paths` that `classes`, the base's file classes, judge as
-    /// implementation and these settings' classes do not: what these settings would move
-    /// out of the edit and commit checks once merged (the gates-configuration decision).
+    /// implementation and these settings' classes do not: what these settings would
+    /// move out of the edit and commit checks once merged (the gates-configuration
+    /// decision).
     ///
     /// # Errors
     ///
@@ -169,7 +172,8 @@ pub(crate) struct TreeEntry {
 }
 
 /// Reads `.malefica/config/` as committed at `commit`, or `None` when that commit has
-/// no settings directory, which means Malefica is not configured there (the settings-from-the-base decision).
+/// no settings directory, which means Malefica is not configured there (the
+/// settings-from-the-base decision).
 ///
 /// # Errors
 ///

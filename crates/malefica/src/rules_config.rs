@@ -2,13 +2,13 @@
 //! the record's head, who may sign settings commits, and the opt-in issue reference
 //! check (the evidence-slices decision, decided on #105).
 //!
-//! Like `gates.toml`, the file is read only from the base's committed tree (the settings-from-the-base decision),
-//! every problem is reported at once, and none of a file with problems is applied.
-//! `docs/formats/rules.md` specifies it, and `docs/rules.schema.json` publishes it for
-//! editors and CI.
+//! Like `gates.toml`, the file is read only from the base's committed tree (the
+//! settings-from-the-base decision), every problem is reported at once, and none of a
+//! file with problems is applied. `docs/formats/rules.md` specifies it, and
+//! `docs/rules.schema.json` publishes it for editors and CI.
 //!
-//! A missing `rules.toml` means every default, which the evidence-slices decision chose as the most private
-//! settings that still answer a reviewer's question.
+//! A missing `rules.toml` means every default, which the evidence-slices decision chose
+//! as the most private settings that still answer a reviewer's question.
 
 use std::fmt;
 
@@ -72,7 +72,8 @@ pub struct Evidence {
     pub time: Time,
     pub refusals: Refusals,
     /// Whether the `commit-msg` hook adds a `Malefica-Record` trailer, and the pull
-    /// request check asks for trailers (the evidence-record decision, the git-only decision).
+    /// request check asks for trailers (the evidence-record decision, the git-only
+    /// decision).
     pub commit_trailer: bool,
 }
 
@@ -138,9 +139,9 @@ impl RulesConfig {
     }
 
     /// The repository-relative path of the allowed-signers file every settings commit
-    /// must be signed against, or `None` when settings commits need no signature
-    /// (the settings-from-the-base decision). It is always under `.malefica/config/`, and the file was
-    /// present at the commit the settings came from.
+    /// must be signed against, or `None` when settings commits need no signature (the
+    /// settings-from-the-base decision). It is always under `.malefica/config/`, and
+    /// the file was present at the commit the settings came from.
     pub fn signed_by(&self) -> Option<&str> {
         self.signed_by.as_deref()
     }

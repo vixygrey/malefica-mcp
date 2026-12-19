@@ -1,6 +1,7 @@
-//! The pull request check [the Hearing]: judges a pull request's head against the
-//! base commit's rules, from its commits and evidence slices, read only through git
-//! (the evidence-slices decision, the pull-request-check decision, the file-classes decision, the git-only decision, the slice-disclosure decision, decided on #107).
+//! The pull request check [the Hearing]: judges a pull request's head against the base
+//! commit's rules, from its commits and evidence slices, read only through git (the
+//! evidence-slices decision, the pull-request-check decision, the file-classes
+//! decision, the git-only decision, the slice-disclosure decision, decided on #107).
 //!
 //! It never runs anything from the pull request. Its verdict and the properties it
 //! lists depend only on the head commit, the base commit, the rules there, and
@@ -133,7 +134,8 @@ pub enum Verdict {
         head: ObjectId,
     },
     /// The base has no `.malefica/config/` and the head does, so the pull request
-    /// adopts Malefica and nothing is judged (the evidence-slices decision, the pull-request-check decision).
+    /// adopts Malefica and nothing is judged (the evidence-slices decision, the
+    /// pull-request-check decision).
     Adoption(Box<Adoption>),
     Judged(Box<Judgement>),
 }
@@ -146,7 +148,8 @@ impl Judgement {
             .all(|outcome| !outcome.required || outcome.holds())
     }
 
-    /// The properties that hold and the rules require, in the pull-request-check decision's order.
+    /// The properties that hold and the rules require, in the pull-request-check
+    /// decision's order.
     pub fn properties(&self) -> Vec<&'static str> {
         self.outcomes
             .iter()
@@ -155,7 +158,8 @@ impl Judgement {
             .collect()
     }
 
-    /// The unsigned in-toto Statement of the pull-request-check decision, or `None` when the check failed.
+    /// The unsigned in-toto Statement of the pull-request-check decision, or `None`
+    /// when the check failed.
     pub fn statement(&self, time_created: jiff::Timestamp) -> Option<Value> {
         self.passed().then(|| {
             json!({
@@ -799,8 +803,8 @@ fn detections(chains: &BTreeMap<ChainId, MergedChain>) -> Vec<Detection> {
 }
 
 /// The detection a merged entry gives, when it is a `detected` entry with every field
-/// it needs disclosed. A slice Malefica cuts discloses every one (the project-trust decision), so an
-/// entry that hides any is not read as a detection.
+/// it needs disclosed. A slice Malefica cuts discloses every one (the project-trust
+/// decision), so an entry that hides any is not read as a detection.
 fn detection(chain: &ChainId, entry: &Entry) -> Option<Detection> {
     if disclosed(entry, "kind")?.as_str()? != "detected" {
         return None;

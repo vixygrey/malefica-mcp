@@ -1,17 +1,20 @@
-//! Classifies repository files as implementation, test, build, or other (the file-classes decision).
+//! Classifies repository files as implementation, test, build, or other (the
+//! file-classes decision).
 //!
 //! The edit, commit, and pull request checks decide by what a file is, not by what the
 //! agent calls the change. A path takes the first class that matches:
 //!
 //! 1. Anything under `.malefica/` is other, whatever the lists say. Malefica owns that
-//!    directory, and committed slices must never count as implementation (the evidence-slices decision).
+//!    directory, and committed slices must never count as implementation (the
+//!    evidence-slices decision).
 //! 2. Test, from `files.test`.
 //! 3. Build, from `files.build`.
 //! 4. Other, from `files.other`.
 //! 5. Everything else is implementation, so source code in any language is judged.
 //!
-//! Each list a project sets in `gates.toml` replaces that class's defaults (the gates-configuration decision),
-//! and a list it leaves out keeps them. The patterns follow [`crate::file_pattern`].
+//! Each list a project sets in `gates.toml` replaces that class's defaults (the
+//! gates-configuration decision), and a list it leaves out keeps them. The patterns
+//! follow [`crate::file_pattern`].
 //!
 //! Paths are matched as git lists them, case-sensitively. A caller holding a path from
 //! somewhere else, such as an edit hook on a file system that ignores case, must pass
