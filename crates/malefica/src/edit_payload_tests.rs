@@ -16,6 +16,66 @@ fn patch_files() -> Vec<String> {
 }
 
 #[test]
+fn the_session_id_is_kept_only_when_it_is_an_identifier() {
+    use serde_json::json;
+    let session = |host: Host, payload: Value| parse(host, &payload.to_string()).unwrap().session;
+    let edit = |key: &str, id: Value| {
+        serde_json::json!({
+            key: id,
+            "tool_name": "Edit",
+            "tool_input": {"file_path": "a.rs"},
+        })
+    };
+    for id in [
+        "abc123",
+        "thr_123",
+        "550e8400-e29b-41d4-a716-446655440000",
+        "a.b:c",
+    ] {
+        assert_eq!(
+            session(Host::ClaudeCode, edit("session_id", json!(id))).as_deref(),
+            Some(id)
+        );
+    }
+    let longest = "s".repeat(128);
+    assert_eq!(
+        session(Host::ClaudeCode, edit("session_id", json!(longest))).as_deref(),
+        Some(&*longest)
+    );
+    for id in [
+        json!("s".repeat(129)),
+        json!(""),
+        json!("has space"),
+        json!("line\nbreak"),
+        json!("é"),
+        json!(7),
+    ] {
+        assert_eq!(
+            session(Host::ClaudeCode, edit("session_id", id.clone())),
+            None,
+            "{id}"
+        );
+    }
+    assert_eq!(
+        session(Host::ClaudeCode, edit("sessionId", json!("abc"))),
+        None
+    );
+    let copilot = |key: &str| {
+        serde_json::json!({
+            key: "cop-1",
+            "toolName": "edit",
+            "toolArgs": {"path": "a.rs"},
+        })
+    };
+    for key in ["sessionId", "session_id"] {
+        assert_eq!(
+            session(Host::Copilot, copilot(key)).as_deref(),
+            Some("cop-1")
+        );
+    }
+}
+
+#[test]
 fn host_names_round_trip() {
     for host in Host::ALL {
         assert_eq!(Host::parse(host.name()), Some(host));

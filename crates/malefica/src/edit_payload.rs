@@ -62,6 +62,31 @@ pub struct EditRequest {
     pub cwd: Option<PathBuf>,
     /// The edited paths, as the payload wrote them. Empty for a tool that does not edit.
     pub paths: Vec<String>,
+    /// The host's session ID, when the payload carries one shaped like an identifier
+    /// (the many-agents decision).
+    pub session: Option<String>,
+}
+
+/// The longest session ID kept, in bytes.
+const MAX_SESSION_BYTES: usize = 128;
+
+/// The session ID `value` names, kept only when it is 1 to [`MAX_SESSION_BYTES`] ASCII
+/// letters, digits, `.`, `_`, `:`, or `-`, so a payload cannot put free text in the
+/// record.
+fn session_id(host: Host, value: &Value) -> Option<String> {
+    let keys: &[&str] = match host {
+        Host::Copilot => &["sessionId", "session_id"],
+        _ => &["session_id"],
+    };
+    keys.iter()
+        .find_map(|key| text(value, key))
+        .filter(|id| {
+            id.len() <= MAX_SESSION_BYTES
+                && id
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"._:-".contains(&byte))
+        })
+        .map(str::to_string)
 }
 
 /// The patch-header prefixes that name a file, in the Codex `apply_patch` grammar that
@@ -100,6 +125,7 @@ pub fn parse(host: Host, payload: &str) -> Result<EditRequest, PayloadError> {
         detail: error.to_string(),
     })?;
     let cwd = text(&value, "cwd").map(PathBuf::from);
+    let session = session_id(host, &value);
     let (tool, input) = match host {
         Host::Copilot => copilot_tool(&value),
         _ => (
@@ -117,7 +143,11 @@ pub fn parse(host: Host, payload: &str) -> Result<EditRequest, PayloadError> {
         }
         Some(paths) => paths,
     };
-    Ok(EditRequest { cwd, paths })
+    Ok(EditRequest {
+        cwd,
+        paths,
+        session,
+    })
 }
 
 /// The tool name and input from a Copilot CLI payload.

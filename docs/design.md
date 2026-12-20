@@ -435,6 +435,40 @@ The edit check refuses the host's file-edit tools on every path under `.malefica
 - Removing or disabling Malefica's hook is caught by the pull request check: code committed without the hook fails it, unless a later slice shows a passing run observed that code.
 - The TDD tool and the verify gate report in their results when Malefica's hooks are not installed or not active, so the agent and the developer find out before the pull request.
 
+## Host adapters
+
+A host runs the edit check before its file-edit tools change a file, through Malefica's adapter for that host ([host-adapters](decisions/host-adapters.md)).
+The edit check's rules are in [Many agents](#many-agents) and [Protected directory](#protected-directory); this section describes how a host reaches it.
+
+### `check-edit`
+
+`malefica check-edit --host <name>` reads one host's pre-edit hook payload on standard input.
+The names are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, and `opencode`.
+Hosts call it, so it has no themed alias ([identity](decisions/identity.md)).
+
+- It finds the repository from its working directory, as git does, and resolves the payload's relative paths against the payload's `cwd`, or its own directory when the payload names none.
+- A tool call that edits no file is allowed before any settings or record are read.
+- An edit tool whose payload names no path is blocked, so a payload shape Malefica does not know never lets an edit through.
+- A payload over 64 MiB is blocked unread.
+- It exits 0 to allow the edit, and 2 to block it, with the reason on standard error after `malefica:`, which Claude Code and Codex show the agent.
+  For Copilot CLI it also writes `{"permissionDecision": "deny", "permissionDecisionReason": ...}` on standard output, which is how Copilot passes a reason to the agent.
+- Every error blocks the edit and says what happened and what to do: an unreadable payload, a path it cannot resolve, a base or settings it cannot read, and a refusal it cannot record.
+- Each refusal is a `refused` entry with the check `edit` ([formats/record.md](formats/record.md#fields-and-kinds)).
+  Its `client` is the host's name, and its `session` is the host's session ID when the payload carries one: `session_id` from Claude Code and Codex, and `sessionId` or `session_id` from Copilot CLI ([many-agents](decisions/many-agents.md)).
+  A session ID is kept only when it is 1 to 128 ASCII letters, digits, `.`, `_`, `:`, or `-`, so a payload cannot put free text in the record; otherwise `session` is `null`.
+- In a repository with no commits nothing is configured, so only protected paths are refused.
+- **Cost:** one process per edit tool call, which reads the base's settings and the record each time.
+
+### Adapters
+
+- Each adapter is a project file the host loads: a hook entry in the host's settings for Claude Code, Codex, and Copilot CLI, and a TypeScript plugin for Pi, Oh My Pi, and OpenCode.
+  [#172](https://github.com/vixygrey/malefica-mcp/issues/172) builds them with `malefica init --host <name>`, `malefica adapters install`, and `malefica adapters print`, [#173](https://github.com/vixygrey/malefica-mcp/issues/173) adds Antigravity, and [#174](https://github.com/vixygrey/malefica-mcp/issues/174) checks edits made through Hexward as its pre-apply check.
+- When `check-edit` cannot start, or exits with a code other than 0 or 2, an adapter warns and lets the edit run ([host-adapters](decisions/host-adapters.md)).
+  The commit check and the pull request check still judge what the edit changed.
+- An install adds only Malefica's hook entry, after any already there, and changes no other tool's, as the hook coexistence rules Malefica shares with Hexward require ([malefica-boundary](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/malefica-boundary.md)).
+- Adapter files are not protected paths, so an edit tool can remove Malefica's entry.
+  Edits after that are neither checked nor recorded, while the commit and pull request checks still apply.
+
 ## Settings from the base
 
 Malefica reads `.malefica/config/` from one commit chosen outside the working tree, so an edit to settings takes effect only after a person merges it ([settings-from-the-base](decisions/settings-from-the-base.md)).

@@ -7,11 +7,13 @@ use std::process::{Command, ExitCode};
 
 use clap::{ArgGroup, Parser, Subcommand};
 use malefica::cancel::Cancel;
+use malefica::check_edit::{self, Answer, check_edit};
 use malefica::ci_install;
 use malefica::ci_verify;
 use malefica::commit_hooks;
 use malefica::config::repo_root;
 use malefica::config_check::check_config;
+use malefica::edit_payload::Host;
 use malefica::evidence_commit;
 use malefica::fs_boundary::RepositoryFs;
 use malefica::init;
@@ -86,6 +88,16 @@ enum Commands {
         /// Where to write the unsigned in-toto statement, only when the check passes.
         #[arg(long, value_name = "FILE")]
         result: Option<PathBuf>,
+    },
+    /// Judge a host's file edit before it happens, from the host's pre-edit hook payload
+    /// on standard input. Exits 0 to allow the edit and 2 to block it, with the reason on
+    /// standard error. A host's adapter runs this; run it only from one.
+    #[command(name = "check-edit")]
+    CheckEdit {
+        /// The host whose payload is on standard input: claude-code, codex, copilot, pi,
+        /// oh-my-pi, or opencode.
+        #[arg(long, value_name = "HOST", value_parser = parse_host)]
+        host: Host,
     },
     /// The git hooks Malefica runs in. git calls these; run them only from a hook.
     Hook {
@@ -195,6 +207,13 @@ enum RecordCommand {
     },
 }
 
+fn parse_host(text: &str) -> Result<Host, String> {
+    Host::parse(text).ok_or_else(|| {
+        let names: Vec<&str> = Host::ALL.iter().map(|host| host.name()).collect();
+        format!("the host is one of {}", names.join(", "))
+    })
+}
+
 fn parse_head(text: &str) -> Result<Head, String> {
     Head::from_value(text).ok_or_else(|| {
         "a head is `<chain> <seq> <hash>`, as `malefica record anchor` prints it, in quotes"
@@ -259,6 +278,7 @@ fn main() -> ExitCode {
         Commands::Init => Worktree::find().and_then(|worktree| run_init(&worktree)),
         Commands::CheckConfig => Worktree::find().and_then(|worktree| run_check_config(&worktree)),
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
+        Commands::CheckEdit { host } => return run_check_edit(host),
         Commands::Hook { command } => {
             Worktree::find().and_then(|worktree| run_hook(&worktree, &command))
         }
@@ -384,6 +404,36 @@ fn run_check_pr(base: &str, head: &str, result: Option<&Path>) -> Result<u8, Str
             Ok(0)
         }
     }
+}
+
+/// Answers a host's hook payload on standard input. Every failure blocks the edit, in
+/// the host's own terms, so this never returns through `main`'s error path.
+fn run_check_edit(host: Host) -> ExitCode {
+    let answer = match (std::env::current_dir(), StateDir::locate()) {
+        (Err(error), _) => Answer::unchecked(
+            host,
+            &format!(
+                "cannot read the current directory: {error}; start the host in the project's directory"
+            ),
+        ),
+        (_, Err(error)) => Answer::unchecked(host, &error.to_string()),
+        (Ok(here), Ok(state)) => check_edit(
+            host,
+            io::stdin().lock(),
+            &check_edit::Place {
+                here: &here,
+                state: &state,
+                git,
+            },
+        ),
+    };
+    if let Some(text) = &answer.stdout {
+        println!("{text}");
+    }
+    if let Some(text) = &answer.stderr {
+        eprintln!("{text}");
+    }
+    ExitCode::from(answer.exit)
 }
 
 /// The exit code when a hook refuses the commit.
