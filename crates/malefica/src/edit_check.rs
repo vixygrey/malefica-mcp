@@ -21,7 +21,8 @@
 //! Settings come from the base. A base that is not chosen, gone, rewritten, or holds
 //! invalid settings refuses every edit, because nothing can be classified (the
 //! settings-from-the-base decision). A base with no `.malefica/config/` yet, before the
-//! adoption pull request merges, allows every edit but a protected one.
+//! adoption pull request merges, allows every edit but a protected one, and so does a
+//! repository with no commits.
 
 use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
@@ -53,8 +54,9 @@ const MAX_LISTED: usize = 5;
 pub struct Worktree<'a, G: Fn() -> Command> {
     /// The worktree root.
     pub root: &'a Path,
-    /// The repository's trust and base file.
-    pub store: &'a RepositoryStore<'a>,
+    /// The repository's trust and base file, or `None` when the repository has no
+    /// commits, so nothing can be configured and only protected paths are refused.
+    pub store: Option<&'a RepositoryStore<'a>>,
     /// The worktree's evidence record, which records each refusal.
     pub record: &'a Record<'a, G>,
     /// How to run git.
@@ -146,11 +148,16 @@ pub fn check<G: Fn() -> Command + Copy>(
     if inside.is_empty() {
         return Ok(Verdict::Allowed);
     }
-    let resolved = current_base(worktree.root, worktree.store, worktree.git)?;
-    let settings = match load(worktree.root, resolved.as_base(), worktree.git) {
-        Ok(settings) => Some(settings),
-        Err(SettingsError::NotConfigured { .. } | SettingsError::NoCommits) => None,
-        Err(error) => return Err(EditError::Settings(error)),
+    let settings = match worktree.store {
+        None => None,
+        Some(store) => {
+            let resolved = current_base(worktree.root, store, worktree.git)?;
+            match load(worktree.root, resolved.as_base(), worktree.git) {
+                Ok(settings) => Some(settings),
+                Err(SettingsError::NotConfigured { .. } | SettingsError::NoCommits) => None,
+                Err(error) => return Err(EditError::Settings(error)),
+            }
+        }
     };
     let context = Context {
         config: match &settings {
@@ -327,4 +334,4 @@ fn listed(paths: &[String]) -> String {
 
 #[cfg(test)]
 #[path = "edit_check_tests.rs"]
-mod tests;
+pub(crate) mod tests;

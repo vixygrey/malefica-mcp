@@ -7,13 +7,12 @@ use tempfile::TempDir;
 use super::*;
 use crate::record_entry::TrustSource;
 use crate::record_store::Record;
-use crate::repository_state::BaseChoice;
 use crate::tdd::TddStep;
 use crate::tdd_step::{Request, tdd_step};
-use crate::test_git::{committed_repo, hermetic_git, write};
+use crate::test_git::{hermetic_git, write};
 use crate::test_project::{Project, gates};
 
-fn project() -> Project {
+pub(crate) fn project() -> Project {
     let project = Project::new(&[
         (
             ".malefica/config/gates.toml",
@@ -35,7 +34,7 @@ fn check_from(project: &Project, cwd: &Path, paths: &[&str]) -> Result<Verdict, 
     let record = project.record();
     let worktree = Worktree {
         root: project.root(),
-        store: &store,
+        store: Some(&store),
         record: &record,
         git: hermetic_git,
         session: Some("h".repeat(32)),
@@ -46,7 +45,7 @@ fn check_from(project: &Project, cwd: &Path, paths: &[&str]) -> Result<Verdict, 
 }
 
 /// Opens a cycle for `files` with key `key`, through a real red step.
-fn open(project: &Project, key: &str, files: &[&str]) {
+pub(crate) fn open(project: &Project, key: &str, files: &[&str]) {
     let settings = project.settings();
     let store = project.store();
     let record = project.record();
@@ -330,20 +329,17 @@ fn invalid_settings_on_the_base_are_an_error() {
 }
 
 #[test]
-fn a_repository_with_no_base_and_no_commits_allows_edits() {
+fn a_repository_with_no_commits_refuses_only_protected_paths() {
     let repo = TempDir::new().unwrap();
     crate::test_git::git(repo.path(), &["init", "-q"]);
-    // Trust is keyed by the root commit, so the store needs one; use a second repo for it.
-    let other = committed_repo(&[("a", "")]);
+    // With no commits there is no root commit to key a store by, so there is none.
     let state_dir = TempDir::new().unwrap();
     let state = crate::state_dir::StateDir::at(state_dir.path().to_path_buf());
-    let store = RepositoryStore::open(other.path(), &state, hermetic_git).unwrap();
-    store.update(|s| s.base = Some(BaseChoice::NoBase)).unwrap();
     let fs = crate::fs_boundary::RepositoryFs::open(repo.path()).unwrap();
     let record = Record::new(repo.path(), &fs, &state, hermetic_git);
     let worktree = Worktree {
         root: repo.path(),
-        store: &store,
+        store: None,
         record: &record,
         git: hermetic_git,
         session: None,
@@ -351,6 +347,13 @@ fn a_repository_with_no_base_and_no_commits_allows_edits() {
     };
     let verdict = check(&worktree, repo.path(), &["src/a.rs".to_string()]).unwrap();
     assert_eq!(verdict, Verdict::Allowed);
+    let verdict = check(
+        &worktree,
+        repo.path(),
+        &[".malefica/config/gates.toml".to_string()],
+    )
+    .unwrap();
+    assert!(matches!(verdict, Verdict::Refused { .. }), "{verdict:?}");
 }
 
 #[test]

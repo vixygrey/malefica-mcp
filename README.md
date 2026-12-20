@@ -19,8 +19,8 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 
 > **Status: pre-release.**
 > The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
-> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, and `check-config` commands, and `malefica mcp`, which serves six of the eight tools.
-> The commit hooks run the commit check and put a slice in each commit, the push hook applies the pull request check before a push, and `evidence commit` commits evidence after a rebase; the edit check exists as library code, but no host hook calls it yet.
+> Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, `check-config`, and `check-edit` commands, and `malefica mcp`, which serves six of the eight tools.
+> The commit hooks run the commit check and put a slice in each commit, the push hook applies the pull request check before a push, and `evidence commit` commits evidence after a rebase; `check-edit` runs the edit check, but no host adapter calls it yet ([#14](https://github.com/vixygrey/malefica-mcp/issues/14)).
 > `ci install` refuses to run until there is a release to pin ([docs/pull-request-workflows.md](docs/pull-request-workflows.md)).
 > `init` sets a repository up: it writes the detected commands, installs the git hooks, and asks for the base and trust.
 > Everything else described here, including the host edit hooks, the skills, the eval suite, signing, and releases, is intended behavior.
@@ -50,8 +50,7 @@ Next: commit any change to `.gitignore` on its own, then commit `.malefica/confi
 What an agent sees when it skips the failing test:
 
 ```text
-refused: src/billing/invoice.rs is not covered by an open TDD cycle.
-Write a failing test, then call malefica_tdd_cycle with step "red" and files ["src/billing/invoice.rs"].
+malefica: refused: src/billing/invoice.rs is not covered by an open TDD cycle. Write a failing test, then call malefica_tdd_cycle with step "red" and files ["src/billing/invoice.rs"].
 ```
 
 What a reviewer sees on the pull request:

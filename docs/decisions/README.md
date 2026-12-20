@@ -19,6 +19,7 @@ Write a record only for a decision above the threshold that record sets: copy [_
 | [File classes](file-classes.md) | evidence | repo | Accepted |
 | [Gates configuration](gates-configuration.md) | configuration | repo | Accepted |
 | [Git only](git-only.md) | vcs | repo | Accepted |
+| [Host adapters](host-adapters.md) | adapters | repo | Accepted |
 | [Identity](identity.md) | identity | repo | Accepted |
 | [Many agents](many-agents.md) | concurrency | repo | Accepted |
 | [Project trust](project-trust.md) | safety | repo | Accepted |
