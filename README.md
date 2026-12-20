@@ -21,7 +21,7 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 > The port of the hardened core from TrueNorth MCP is in progress ([#3](https://github.com/vixygrey/malefica-mcp/issues/3), [docs/port-checklist.md](docs/port-checklist.md)), and the [decision records](docs/decisions/) say which designs are accepted and which are still proposed.
 > Landed: the evidence record, `gates.toml`, project trust, the verify gate, TDD cycles, evidence slices, and the pull request check, with the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook`, `evidence commit`, `check-config`, `check-edit`, and `adapters` commands, and `malefica mcp`, which serves six of the eight tools.
 > The commit hooks run the commit check and put a slice in each commit, the push hook applies the pull request check before a push, and `evidence commit` commits evidence after a rebase.
-> The host adapters run the edit check before Claude Code, Codex, Copilot CLI, Pi, Oh My Pi, and OpenCode edit a file; Antigravity's comes later ([#173](https://github.com/vixygrey/malefica-mcp/issues/173)).
+> The host adapters run the edit check before Claude Code, Codex, Copilot CLI, Pi, Oh My Pi, OpenCode, and Antigravity edit a file.
 > `ci install` refuses to run until there is a release to pin ([docs/pull-request-workflows.md](docs/pull-request-workflows.md)).
 > `init` sets a repository up: it writes the detected commands, installs the git hooks, and asks for the base and trust.
 > Everything else described here, including the skills, the eval suite, signing, and releases, is intended behavior.
@@ -107,7 +107,7 @@ malefica ci install
 ```
 
 Point your agent host at `malefica mcp` as an MCP server.
-`--host` installs the adapter that makes that host run the edit check before it edits a file; the hosts are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, and `opencode`, and `malefica adapters install` adds one later ([design](docs/design.md#host-adapters)).
+`--host` installs the adapter that makes that host run the edit check before it edits a file; the hosts are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, `opencode`, and `antigravity`, and `malefica adapters install` adds one later ([design](docs/design.md#host-adapters)).
 Malefica supports macOS on Apple silicon and Linux on x64 and arm64, as static binaries that run on any distribution ([supported-platforms](docs/decisions/supported-platforms.md)). Native Windows comes later; use WSL until then.
 
 ## The tribunal

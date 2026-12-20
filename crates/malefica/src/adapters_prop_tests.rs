@@ -1,6 +1,7 @@
 //! Property tests for merging Malefica's hook entry into a shared settings file: for
 //! any settings of the shape a host reads, however they are formatted, the merge adds
-//! exactly Malefica's entry, last, and keeps every other byte.
+//! exactly Malefica's entry, last, and keeps every other byte. Both shared shapes are
+//! covered: Claude Code's `hooks.PreToolUse` list, and Antigravity's map of hook names.
 
 use proptest::prelude::*;
 
@@ -60,6 +61,29 @@ fn formatted(value: &Value, pretty: Option<&str>) -> String {
     }
 }
 
+/// An Antigravity hooks file: other tools' hooks under their own names.
+fn named_hooks() -> impl Strategy<Value = Value> {
+    proptest::collection::btree_map("[a-z][a-z-]{0,12}", json_value(), 0..5)
+        .prop_map(|hooks| Value::Object(hooks.into_iter().collect()))
+}
+
+/// Whether `merged` is `text` with one insertion: what comes before it and after it is
+/// the original text, byte for byte.
+fn is_one_insertion(text: &str, merged: &str) -> bool {
+    let prefix = text
+        .bytes()
+        .zip(merged.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let suffix = text
+        .bytes()
+        .rev()
+        .zip(merged.bytes().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    prefix + suffix >= text.len()
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
     #[test]
@@ -73,26 +97,46 @@ proptest! {
             text.push('\n');
         }
         let adapter = adapter(Host::ClaudeCode).contents;
-        let merged = merged(text.as_bytes(), adapter);
+        let merged = merged(Shared::PreToolUse, Host::ClaudeCode, text.as_bytes(), adapter);
         // `merged` refuses any result that does not read back as the settings with
         // exactly the entry added, so success is the property.
         let merged = merged.map_err(|reason| TestCaseError::fail(format!("{reason}: {text}")))?;
         let merged = merged.ok_or_else(|| TestCaseError::fail("nothing to add"))?;
-        // The merge is one insertion: what comes before it and after it is the
-        // original text, byte for byte.
-        let prefix = text.bytes().zip(merged.bytes()).take_while(|(a, b)| a == b).count();
-        let suffix = text
-            .bytes()
-            .rev()
-            .zip(merged.bytes().rev())
-            .take_while(|(a, b)| a == b)
-            .count();
-        prop_assert!(prefix + suffix >= text.len(), "{}\n---\n{}", text, merged);
+        prop_assert!(is_one_insertion(&text, &merged), "{}\n---\n{}", text, merged);
         let read: Value = serde_json::from_str(&merged).unwrap();
         let entries = read["hooks"]["PreToolUse"].as_array().unwrap();
         prop_assert!(runs_check_edit(entries.last().unwrap()), "{}", merged);
         prop_assert_eq!(merged.ends_with('\n'), trailing_newline);
         // Merging again changes nothing.
-        prop_assert_eq!(super::merged(merged.as_bytes(), adapter), Ok(None));
+        prop_assert_eq!(
+            super::merged(Shared::PreToolUse, Host::ClaudeCode, merged.as_bytes(), adapter),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn the_named_hook_is_added_last_and_nothing_else_changes(
+        hooks in named_hooks(),
+        pretty in proptest::option::of(prop_oneof![Just("  "), Just("    "), Just("\t")]),
+        trailing_newline in any::<bool>(),
+    ) {
+        let mut text = formatted(&hooks, pretty);
+        if trailing_newline {
+            text.push('\n');
+        }
+        let adapter = adapter(Host::Antigravity).contents;
+        let merged = merged(Shared::Named, Host::Antigravity, text.as_bytes(), adapter);
+        // As above, success means the result read back as the hooks plus Malefica's.
+        let merged = merged.map_err(|reason| TestCaseError::fail(format!("{reason}: {text}")))?;
+        let merged = merged.ok_or_else(|| TestCaseError::fail("nothing to add"))?;
+        prop_assert!(is_one_insertion(&text, &merged), "{}\n---\n{}", text, merged);
+        let ours: Value = serde_json::from_str(adapter).unwrap();
+        let read: Value = serde_json::from_str(&merged).unwrap();
+        prop_assert_eq!(&read["malefica-check-edit"], &ours["malefica-check-edit"]);
+        prop_assert_eq!(merged.ends_with('\n'), trailing_newline);
+        prop_assert_eq!(
+            super::merged(Shared::Named, Host::Antigravity, merged.as_bytes(), adapter),
+            Ok(None)
+        );
     }
 }

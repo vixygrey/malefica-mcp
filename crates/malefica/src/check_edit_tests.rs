@@ -85,14 +85,14 @@ fn a_covered_edit_and_a_test_file_edit_are_allowed() {
         Host::ClaudeCode,
         &claude(project.root(), "tests/x.rs"),
     );
-    assert_eq!(test_file, Answer::allowed());
+    assert_eq!(test_file, Answer::allowed(Host::ClaudeCode));
     open(&project, "invoice", &["src/a.rs"]);
     let covered = answer(
         &project,
         Host::ClaudeCode,
         &claude(project.root(), "src/a.rs"),
     );
-    assert_eq!(covered, Answer::allowed());
+    assert_eq!(covered, Answer::allowed(Host::ClaudeCode));
     let uncovered = answer(
         &project,
         Host::ClaudeCode,
@@ -178,6 +178,54 @@ fn copilot_also_gets_its_deny_decision_on_standard_output() {
     assert_eq!(entry.context.client.as_deref(), Some("copilot"));
 }
 
+/// An Antigravity `PreToolUse` payload for a `write_file` of `path`, run in `cwd`.
+fn antigravity(cwd: &Path, path: &str) -> Value {
+    json!({
+        "toolCall": {"id": "toolu_01", "name": "write_file", "args": {"Path": path, "Content": ""}},
+        "stepIdx": 3,
+        "hookEventName": "PreToolUse",
+        "cwd": cwd,
+        "conversationId": SESSION,
+        "rootConversationId": SESSION,
+        "workspacePaths": [cwd],
+    })
+}
+
+#[test]
+fn antigravity_gets_its_decision_on_standard_output_and_exit_0_either_way() {
+    let project = project();
+    let blocked = answer(
+        &project,
+        Host::Antigravity,
+        &antigravity(project.root(), "src/a.rs"),
+    );
+    // Antigravity lets a call run when its hook exits with anything but 0.
+    assert_eq!(blocked.exit, 0);
+    let decision: Value = serde_json::from_str(blocked.stdout.as_deref().unwrap()).unwrap();
+    assert_eq!(decision["decision"], "deny");
+    assert_eq!(decision["reason"].as_str(), blocked.stderr.as_deref());
+    assert!(
+        stderr(&blocked).contains("src/a.rs is not covered"),
+        "{blocked:?}"
+    );
+    let entry = project.record().read().unwrap().pop().unwrap();
+    assert_eq!(entry.context.session.as_deref(), Some(SESSION));
+    assert_eq!(entry.context.client.as_deref(), Some("antigravity"));
+    let allowed = answer(
+        &project,
+        Host::Antigravity,
+        &antigravity(project.root(), "tests/x.rs"),
+    );
+    assert_eq!(allowed.exit, 0);
+    assert_eq!(allowed.stdout.as_deref(), Some(r#"{"decision":"allow"}"#));
+    assert_eq!(allowed.stderr, None);
+    // A payload it cannot read is a deny too, never a failed hook Antigravity ignores.
+    let unchecked = answer_in(project.root(), &project.state, Host::Antigravity, b"{");
+    assert_eq!(unchecked.exit, 0);
+    let decision: Value = serde_json::from_str(unchecked.stdout.as_deref().unwrap()).unwrap();
+    assert_eq!(decision["decision"], "deny");
+}
+
 #[test]
 fn a_tool_that_edits_nothing_is_allowed_without_reading_anything() {
     // Not even a repository: nothing is read for a call that edits no file.
@@ -190,7 +238,7 @@ fn a_tool_that_edits_nothing_is_allowed_without_reading_anything() {
         Host::ClaudeCode,
         payload.to_string().as_bytes(),
     );
-    assert_eq!(answer, Answer::allowed());
+    assert_eq!(answer, Answer::allowed(Host::ClaudeCode));
     assert!(!dir.path().join("state").exists());
 }
 
@@ -297,6 +345,6 @@ fn a_repository_with_no_commits_blocks_only_protected_paths() {
             claude(repo.path(), path).to_string().as_bytes(),
         )
     };
-    assert_eq!(edit("src/a.rs"), Answer::allowed());
+    assert_eq!(edit("src/a.rs"), Answer::allowed(Host::ClaudeCode));
     assert_eq!(edit(".malefica/runtime/evidence.jsonl").exit, BLOCKED);
 }
