@@ -113,6 +113,179 @@ fn bad_line() -> impl Strategy<Value = (&'static str, String)> {
     ]
 }
 
+/// The keys each table holds, and the values each key accepts.
+const KEYS: &[(&str, &[(&str, Accepts)])] = &[
+    (
+        "evidence",
+        &[
+            ("share", Accepts::OneOf(&["commit", "none"])),
+            ("time", Accepts::OneOf(&["date", "full", "none"])),
+            ("refusals", Accepts::OneOf(&["reasons", "check-only"])),
+            ("commit_trailer", Accepts::Boolean),
+        ],
+    ),
+    ("settings", &[("signed_by", Accepts::String)]),
+    (
+        "commits",
+        &[
+            ("require_reference", Accepts::Boolean),
+            ("reference_pattern", Accepts::String),
+        ],
+    ),
+];
+
+#[derive(Debug, Clone, Copy)]
+enum Accepts {
+    OneOf(&'static [&'static str]),
+    Boolean,
+    String,
+}
+
+/// A value of any TOML type JSON can also hold.
+fn any_value() -> impl Strategy<Value = toml::Value> {
+    let leaf = prop_oneof![
+        "[a-z-]{0,8}".prop_map(toml::Value::String),
+        any::<i64>().prop_map(toml::Value::Integer),
+        (-1.0e6..1.0e6_f64).prop_map(toml::Value::Float),
+        any::<bool>().prop_map(toml::Value::Boolean),
+    ];
+    leaf.prop_recursive(2, 6, 3, |inner| {
+        prop_oneof![
+            proptest::collection::vec(inner.clone(), 0..3).prop_map(toml::Value::Array),
+            proptest::collection::btree_map("[a-z]{1,4}", inner, 0..3)
+                .prop_map(|map| toml::Value::Table(map.into_iter().collect())),
+        ]
+    })
+}
+
+/// Whether `value` is one a key that accepts `accepts` takes, by type and by set.
+fn fits(accepts: Accepts, value: &toml::Value) -> bool {
+    match (accepts, value) {
+        (Accepts::OneOf(words), toml::Value::String(text)) => words.contains(&text.as_str()),
+        (Accepts::Boolean, toml::Value::Boolean(_)) | (Accepts::String, toml::Value::String(_)) => {
+            true
+        }
+        _ => false,
+    }
+}
+
+/// A structural mistake: a change to a file's shape, not to what a value means.
+#[derive(Debug, Clone)]
+enum Mistake {
+    /// A key no table of version 1 has, at the top or in a table.
+    UnknownKey {
+        table: Option<usize>,
+        name: String,
+        value: toml::Value,
+    },
+    /// A known key with a value of another type, or a word outside its set.
+    WrongValue {
+        table: usize,
+        key: usize,
+        value: toml::Value,
+    },
+    /// A known table that is not a table.
+    NotATable { table: usize, value: toml::Value },
+    /// No version, or a version other than the integer 1.
+    Version(Option<toml::Value>),
+}
+
+fn mistake() -> impl Strategy<Value = Mistake> {
+    let known = |table: Option<usize>, name: &str| match table {
+        None => name == "version" || KEYS.iter().any(|(t, _)| *t == name),
+        Some(table) => KEYS[table].1.iter().any(|(key, _)| *key == name),
+    };
+    prop_oneof![
+        (
+            proptest::option::of(0..KEYS.len()),
+            "[a-z_]{1,12}",
+            any_value()
+        )
+            .prop_filter("the key is known", move |(table, name, _)| !known(
+                *table, name
+            ))
+            .prop_map(|(table, name, value)| Mistake::UnknownKey { table, name, value }),
+        (0..KEYS.len())
+            .prop_flat_map(|table| (Just(table), 0..KEYS[table].1.len(), any_value()))
+            .prop_filter("the value fits", |(table, key, value)| {
+                !fits(KEYS[*table].1[*key].1, value)
+            })
+            .prop_map(|(table, key, value)| Mistake::WrongValue { table, key, value }),
+        (0..KEYS.len(), any_value())
+            .prop_filter("the value is a table", |(_, value)| !value.is_table())
+            .prop_map(|(table, value)| Mistake::NotATable { table, value }),
+        // A float equal to 1 is left out: JSON has one kind of number, so no schema
+        // can tell it from the version, as docs/formats/rules.md says and
+        // `the_schema_cannot_tell_a_whole_float_from_the_version` pins.
+        proptest::option::of(prop_oneof![
+            4 => any_value(),
+            1 => Just(toml::Value::Integer(0)),
+            1 => Just(toml::Value::Integer(2)),
+            1 => Just(toml::Value::String("1".to_string())),
+        ])
+        .prop_filter("the version is 1", |value| {
+            value.as_ref().and_then(|value| match value {
+                toml::Value::Integer(number) => Some(*number as f64),
+                toml::Value::Float(number) => Some(*number),
+                _ => None,
+            }) != Some(1.0)
+        })
+        .prop_map(Mistake::Version),
+    ]
+}
+
+/// `text` with `mistake` made in it.
+fn with_mistake(text: &str, mistake: &Mistake) -> String {
+    let mut file: toml::Table = text.parse().unwrap();
+    let table = |index: usize, file: &mut toml::Table| {
+        let name = KEYS[index].0.to_string();
+        let entry = file
+            .entry(name)
+            .or_insert_with(|| toml::Value::Table(toml::Table::new()));
+        entry.as_table_mut().unwrap().clone()
+    };
+    match mistake {
+        Mistake::UnknownKey {
+            table: None,
+            name,
+            value,
+        } => {
+            file.insert(name.clone(), value.clone());
+        }
+        Mistake::UnknownKey {
+            table: Some(index),
+            name,
+            value,
+        } => {
+            let mut inner = table(*index, &mut file);
+            inner.insert(name.clone(), value.clone());
+            file.insert(KEYS[*index].0.to_string(), toml::Value::Table(inner));
+        }
+        Mistake::WrongValue {
+            table: index,
+            key,
+            value,
+        } => {
+            let mut inner = table(*index, &mut file);
+            inner.insert(KEYS[*index].1[*key].0.to_string(), value.clone());
+            file.insert(KEYS[*index].0.to_string(), toml::Value::Table(inner));
+        }
+        Mistake::NotATable {
+            table: index,
+            value,
+        } => {
+            file.insert(KEYS[*index].0.to_string(), value.clone());
+        }
+        Mistake::Version(None) => {
+            file.remove("version");
+        }
+        Mistake::Version(Some(value)) => {
+            file.insert("version".to_string(), value.clone());
+        }
+    }
+    toml::to_string(&file).unwrap()
+}
+
 /// Paths from an alphabet that includes every character the rules care about.
 fn signers_path() -> impl Strategy<Value = String> {
     let segment = prop_oneof![
@@ -150,6 +323,15 @@ proptest! {
         prop_assert!(schema_accepts(&schema(), &text), "{}", text);
     }
 
+    #[test]
+    fn the_schema_rejects_every_structural_mistake_malefica_rejects(
+        (text, _) in valid_file(),
+        mistake in mistake(),
+    ) {
+        let file = with_mistake(&text, &mistake);
+        prop_assert!(parse(file.as_bytes(), |path| path == SIGNERS).is_err(), "{}", file);
+        prop_assert!(!schema_accepts(&schema(), &file), "{}", file);
+    }
     #[test]
     fn one_bad_value_anywhere_rejects_the_whole_file(
         (text, _) in valid_file(),

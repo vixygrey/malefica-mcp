@@ -337,6 +337,15 @@ fn the_schema_accepts_the_files_malefica_accepts() {
 }
 
 #[test]
+fn the_schema_cannot_tell_a_whole_float_from_the_version() {
+    // JSON has one kind of number, so `1.0` read as JSON equals the version `1`;
+    // docs/formats/rules.md names it as a mistake only Malefica catches.
+    let text = "version = 1.0\n";
+    assert!(read(text).is_err());
+    assert!(schema_accepts(&schema(), text));
+}
+
+#[test]
 fn the_schema_rejects_the_structural_mistakes_malefica_rejects() {
     let validator = schema();
     for text in [

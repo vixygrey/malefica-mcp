@@ -535,6 +535,86 @@ fn a_slice_that_does_not_parse_fails_and_gives_no_evidence() {
 }
 
 #[test]
+fn a_refused_slice_lends_its_runs_to_no_file() {
+    let pr = Pr::new();
+    write(pr.root(), "src/lib.rs", "fn a() { 11; }\n");
+    pr.observe(&["src/lib.rs"]);
+    pr.commit("feat: a");
+    let first: BTreeSet<String> = evidence_names(&pr);
+    write(pr.root(), "src/b.rs", "fn b() {}\n");
+    pr.observe(&["src/b.rs"]);
+    pr.commit("feat: b");
+    let second = evidence_names(&pr)
+        .difference(&first)
+        .next()
+        .cloned()
+        .unwrap();
+    // Break the second slice, the only one that observed `src/b.rs`.
+    let path = pr.root().join(EVIDENCE_DIR).join(&second);
+    let text = std::fs::read_to_string(&path).unwrap().replacen(
+        "\"duration_ms\":1",
+        "\"duration_ms\":2",
+        1,
+    );
+    std::fs::write(&path, text).unwrap();
+    git(pr.root(), &["commit", "-q", "--amend", "-a", "--no-edit"]);
+    let judgement = pr.judge();
+    assert!(!outcome(&judgement, Property::SlicesConsistent).holds());
+    let observed = |path: &str| {
+        judgement
+            .files
+            .iter()
+            .find(|file| file.path == path)
+            .unwrap()
+            .observed_by
+            .is_some()
+    };
+    assert!(observed("src/lib.rs"), "the unbroken slice still counts");
+    assert!(
+        !observed("src/b.rs"),
+        "nothing from the refused slice counts"
+    );
+}
+
+#[test]
+fn nothing_a_slice_holds_is_run() {
+    let pr = Pr::new();
+    let name = "src/$(touch ran-a)`touch ran-b`;touch ran-c.rs";
+    write(pr.root(), name, "fn c() {}\n");
+    pr.observe(&[name]);
+    pr.commit("feat: c");
+    let judgement = pr.judge();
+    assert!(judgement.passed(), "{}", report(&judgement));
+    for marker in ["ran-a", "ran-b", "ran-c.rs"] {
+        assert!(!pr.root().join(marker).exists(), "{marker}");
+        assert!(!pr.root().join("src").join(marker).exists(), "{marker}");
+        assert!(
+            !std::env::current_dir().unwrap().join(marker).exists(),
+            "{marker}"
+        );
+    }
+}
+
+/// The slice files committed at `HEAD`.
+fn evidence_names(pr: &Pr) -> BTreeSet<String> {
+    git_output(
+        pr.root(),
+        &[
+            "ls-tree",
+            "--name-only",
+            "HEAD",
+            &format!("{EVIDENCE_DIR}/"),
+        ],
+    )
+    .lines()
+    .map(|line| {
+        line.trim_start_matches(&format!("{EVIDENCE_DIR}/"))
+            .to_string()
+    })
+    .collect()
+}
+
+#[test]
 fn trailers_must_name_a_head_a_slice_reaches() {
     let pr = Pr::new();
     write(pr.root(), "src/lib.rs", "fn a() { 9; }\n");
@@ -592,6 +672,47 @@ fn trailers_must_name_a_head_a_slice_reaches() {
     );
     assert!(problems.iter().any(|p| p.contains("that is not a head")));
     assert!(!judgement.passed());
+}
+
+#[test]
+fn a_base_that_asks_for_no_trailer_has_no_trailer_judged() {
+    let pr = Pr::with(&[
+        (".malefica/config/gates.toml", GATES),
+        (
+            ".malefica/config/rules.toml",
+            "version = 1\n[evidence]\ncommit_trailer = false\n",
+        ),
+    ]);
+    write(pr.root(), "src/lib.rs", "fn a() { 12; }\n");
+    pr.observe(&["src/lib.rs"]);
+    pr.commit("feat: a");
+    // This trailer is not a head, which fails a base that asks for trailers, as
+    // `trailers_must_name_a_head_a_slice_reaches` shows.
+    git(
+        pr.root(),
+        &[
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "chore: junk\n\nMalefica-Record: nonsense",
+        ],
+    );
+    let judgement = pr.judge();
+    assert!(judgement.passed(), "{}", report(&judgement));
+    assert!(
+        outcome(&judgement, Property::TrailersAnchored)
+            .problems
+            .is_empty()
+    );
+    assert_eq!(
+        judgement.properties(),
+        [
+            "MALEFICA_SETTINGS_ISOLATED",
+            "MALEFICA_SLICES_CONSISTENT",
+            "MALEFICA_FINAL_CODE_SELF_REPORTED",
+        ]
+    );
 }
 
 #[test]

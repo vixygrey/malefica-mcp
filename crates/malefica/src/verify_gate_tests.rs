@@ -341,6 +341,34 @@ fn a_run_that_waits_past_the_queue_limit_gives_up_and_records_nothing() {
 }
 
 #[test]
+fn commands_run_through_bin_sh_in_the_worktree_root() {
+    let project = Project::with_gates(&gates(&[("t", "true")], "true {name}"));
+    let root = std::fs::canonicalize(project.root()).unwrap();
+    // `$0` is the shell's own name under `sh -c`, and `pwd -P` the directory it ran
+    // in; the test process runs in another directory.
+    let check = format!(
+        "test \\\"$0\\\" = /bin/sh && test \\\"$(pwd -P)\\\" = '{}'",
+        root.display()
+    );
+    project.upstream_commit(&[(
+        ".malefica/config/gates.toml",
+        &gates(&[("where", &check)], "true {name}"),
+    )]);
+    project.choose_main();
+    trust::grant(
+        &project.store(),
+        &project.record(),
+        &project.settings(),
+        TrustSource::Trust,
+        now(),
+    )
+    .unwrap();
+    assert_ne!(std::env::current_dir().unwrap(), root);
+    let verified = run(&project).unwrap();
+    assert!(verified.passed(), "{:?}", verified.failures);
+}
+
+#[test]
 fn commands_get_only_the_environment_trust_covers() {
     let project = trusted(&[("env", "env >&2; exit 1")]);
     let verified = run(&project).unwrap();

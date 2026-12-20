@@ -135,6 +135,40 @@ fn appends_extend_the_chain_and_move_the_head_forward() {
 }
 
 #[test]
+fn every_field_of_every_entry_gets_its_own_salt() {
+    let fixture = Fixture::new();
+    let record = fixture.record();
+    for index in 0..4 {
+        let body = Body::Refused {
+            check: Check::Commit,
+            paths: (0..3).map(|n| format!("src/{index}_{n}.rs")).collect(),
+            reason: "same reason".to_string(),
+        };
+        record.append(&context(), &body).unwrap();
+    }
+    let mut salts = Vec::new();
+    for line in fixture.lines() {
+        let entry: Value = serde_json::from_str(&line).unwrap();
+        for (name, field) in entry["fields"].as_object().unwrap() {
+            let salt = field["salt"].as_str().unwrap().to_string();
+            // 128 bits, as 32 lowercase hexadecimal characters.
+            assert_eq!(salt.len(), 32, "{name}: {salt}");
+            assert!(
+                salt.bytes()
+                    .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')),
+                "{name}: {salt}"
+            );
+            salts.push(salt);
+        }
+    }
+    // The opened entry and four refusals, each with the nine shared fields, plus
+    // three paths, a check, and a reason; the opened entry adds three of its own.
+    assert_eq!(salts.len(), 9 + 3 + 4 * (9 + 3 + 2));
+    let distinct: std::collections::BTreeSet<&String> = salts.iter().collect();
+    assert_eq!(distinct.len(), salts.len(), "a salt was reused");
+}
+
+#[test]
 fn a_repository_without_commits_opens_a_record_with_no_root() {
     let repo = TempDir::new().unwrap();
     crate::test_git::git(repo.path(), &["init", "-q", "-b", "main"]);

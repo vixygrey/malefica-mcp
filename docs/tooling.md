@@ -34,7 +34,7 @@ Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain th
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 `xtask/tools.toml` also pins `actionlint`, which `cargo xtask check workflows` runs on every workflow and on the templates `malefica ci install` writes, with its shellcheck and pyflakes integrations off, so its findings never depend on what else is installed.
 `cargo xtask install-tools` builds it with `go install` and the `go` on `PATH`, so installing the tools needs Go.
-`xtask/tools.toml` also pins the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them.
+`xtask/tools.toml` also pins the Go toolchain the verify gate's cross-language tests run, which CI installs with `actions/setup-go`; those tests also need `node` and `npm` and `python3` on `PATH`, as the CI runners have them, and the `init` test that shows detection runs nothing needs `npm` too.
 The hook manager tests, `crates/malefica-cli/tests/hook_managers.rs`, run Malefica's hooks from husky, lefthook, and the pre-commit framework, at the versions `xtask/tools.toml` pins ([#144](https://github.com/vixygrey/malefica-mcp/issues/144)).
 lefthook is a Go program, pinned and built like `actionlint`.
 husky and pre-commit are pinned under `[downloads]` by version and the SHA-256 of one release file: husky's npm tarball, which has no dependencies, and pre-commit's zip application, which bundles its own.

@@ -24,7 +24,7 @@ Writers and verifiers of records and slices follow these requirements; [docs/for
   Salts MUST be 32 lowercase hexadecimal characters, and digests and hashes MUST be 64 lowercase hexadecimal characters.
   Test: `record_hash::tests::lines_outside_the_entry_shape_are_malformed`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
 - **RECORD-5:** A writer MUST draw a fresh salt of 128 random bits for every field of every entry.
-  Check: review of the writer against the reference.
+  Test: `record_store::tests::every_field_of_every_entry_gets_its_own_salt`
 - **RECORD-6:** A field name MUST be lowercase ASCII letters, digits, and `_`, starting with a letter.
   A list MUST be stored one item per field, named by its position after a dot with no leading zeros and never by its content, and an empty list MUST have no fields.
   Test: `record_hash::tests::field_names_follow_the_naming_rule`, `record_entry::tests::lists_become_one_field_per_item_and_empty_lists_none`

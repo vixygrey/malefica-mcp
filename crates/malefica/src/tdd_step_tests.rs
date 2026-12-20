@@ -372,6 +372,39 @@ fn a_test_file_that_changed_or_shrank_is_reported_not_refused() {
 }
 
 #[test]
+fn the_test_template_runs_through_bin_sh_in_the_worktree_root() {
+    let project = project();
+    let root = std::fs::canonicalize(project.root()).unwrap();
+    // `$0` is the shell's own name under `sh -c`, and `pwd -P` the directory it ran
+    // in; the test process runs in another directory. Green passes only when both
+    // hold, because the test itself passes there.
+    let template = format!(
+        "test \\\"$0\\\" = /bin/sh && test \\\"$(pwd -P)\\\" = '{}' && sh {{file}}",
+        root.display()
+    );
+    project.upstream_commit(&[(
+        ".malefica/config/gates.toml",
+        &gates(&[("test", "true")], &template),
+    )]);
+    project.choose_main();
+    trust::grant(
+        &project.store(),
+        &project.record(),
+        &project.settings(),
+        TrustSource::Trust,
+        now(),
+    )
+    .unwrap();
+    assert_ne!(std::env::current_dir().unwrap(), root);
+    let files = files();
+    let red = run(&project, &red(&files)).unwrap();
+    assert!(red.passed(), "{:?}", red.summary());
+    write(project.root(), "src/a.txt", "fixed\n");
+    let green = run(&project, &after(TddStep::Green)).unwrap();
+    assert!(green.passed(), "{:?}", green.summary());
+}
+
+#[test]
 fn untrusted_commands_are_refused_before_anything_runs() {
     let project = Project::with_gates(&gates(&[("test", "true")], "touch ran; sh {file}"));
     project.choose_main();
