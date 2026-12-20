@@ -14,11 +14,13 @@
 //! decision, the settings-from-the-base decision). The settings name is compared
 //! without ASCII case, because macOS file systems usually ignore case.
 //!
-//! `malefica init`, which a person runs, makes the only two writes outside that rule
-//! (the evidence-slices decision, the project-trust decision, decided on #144):
-//! [`RepositoryFs::write_new_setting`] creates a settings file and never replaces one,
-//! and [`RepositoryFs::append_root_ignore`] appends the ignore rule to the root
-//! `.gitignore`. Writes are atomic: new content goes to a temporary file in the same
+//! Commands a person runs make the only three writes outside that rule. `malefica
+//! init` creates a settings file with [`RepositoryFs::write_new_setting`], never
+//! replacing one, and appends the ignore rule to the root `.gitignore` with
+//! [`RepositoryFs::append_root_ignore`] (the evidence-slices decision, the
+//! project-trust decision, decided on #144). `malefica init --host` and `malefica
+//! adapters install` write the host adapter files with [`RepositoryFs::write_adapter`],
+//! and only those (the host-adapters decision, decided on #172). Writes are atomic: new content goes to a temporary file in the same
 //! directory, is synced, and is renamed or linked into place, and then the directory is
 //! synced. Appends, for the evidence record, refuse a file with other hard links, so
 //! they never change a file outside `.malefica/` through a second name.
@@ -383,6 +385,28 @@ impl RepositoryFs {
         }
         self.directory(path.parent().unwrap_or(&path), true, &path)?;
         self.place(&path, bytes, false)
+    }
+
+    /// Writes `bytes` to `path`, one of the host adapter targets
+    /// [`crate::adapters::TARGETS`] names, creating its directories. With `replace`
+    /// unset it creates the file and fails with [`FsError::AlreadyExists`] if one is
+    /// there; with it set it replaces the file atomically. Only `malefica init --host`
+    /// and `malefica adapters install`, which a person runs, call this (the
+    /// host-adapters decision).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`FsError`] when `path` is not an adapter target, a link is in the way,
+    /// or the write fails.
+    pub fn write_adapter(&self, path: &Path, bytes: &[u8], replace: bool) -> Result<(), FsError> {
+        if !crate::adapters::is_target(path) {
+            return Err(FsError::InvalidPath {
+                path: path.to_path_buf(),
+                reason: "Malefica writes outside .malefica/ only to the host adapter files it names",
+            });
+        }
+        self.directory(path.parent().unwrap_or(path), true, path)?;
+        self.place(path, bytes, replace)
     }
 
     /// Appends `rule` as a line of its own to the root `.gitignore`, creating the file

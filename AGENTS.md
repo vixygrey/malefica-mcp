@@ -13,9 +13,9 @@ It is a verification and provenance layer, **not** a workflow framework ([verifi
 
 **Current status: the port is in progress.** The decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
 Landed: the workspace and its checks, `init` with its command detection and git hooks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, project trust with the verify gate, TDD cycles, the edit and commit checks, evidence slices, and the pull request check with its adoption report.
-The CLI has the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook pre-commit`, `hook commit-msg`, `hook post-commit`, `hook pre-push`, `evidence commit`, `check-config`, `check-edit`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
-Still to come: the host edit adapters that call `check-edit` ([#14](https://github.com/vixygrey/malefica-mcp/issues/14)), `malefica_trace_report` ([#103](https://github.com/vixygrey/malefica-mcp/issues/103)), the skills and `malefica_get_skill` ([#15](https://github.com/vixygrey/malefica-mcp/issues/15)), releases ([#17](https://github.com/vixygrey/malefica-mcp/issues/17)), signing, and the eval suite, called the Trials ([#16](https://github.com/vixygrey/malefica-mcp/issues/16)).
-The edit check runs through `check-edit`, but no host calls it until its adapter lands.
+The CLI has the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook pre-commit`, `hook commit-msg`, `hook post-commit`, `hook pre-push`, `evidence commit`, `check-config`, `check-edit`, `adapters install`, `adapters print`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
+The host adapters for Claude Code, Codex, Copilot CLI, Pi, Oh My Pi, and OpenCode run `check-edit` before each file edit; `init --host` and `adapters install` install them.
+Still to come: the Antigravity adapter ([#173](https://github.com/vixygrey/malefica-mcp/issues/173)), checking edits made through Hexward ([#174](https://github.com/vixygrey/malefica-mcp/issues/174)), `malefica_trace_report` ([#103](https://github.com/vixygrey/malefica-mcp/issues/103)), the skills and `malefica_get_skill` ([#15](https://github.com/vixygrey/malefica-mcp/issues/15)), releases ([#17](https://github.com/vixygrey/malefica-mcp/issues/17)), signing, and the eval suite, called the Trials ([#16](https://github.com/vixygrey/malefica-mcp/issues/16)).
 The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://github.com/vixygrey/malefica-mcp/issues/3), with [docs/port-checklist.md](docs/port-checklist.md) as their detailed reference. The checklist is deleted when the port is complete.
 
 ## Read before you change anything
@@ -109,7 +109,7 @@ cargo xtask ci
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
 CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
 
-- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go toolchain the tests run, are written only in `xtask/tools.toml`.
+- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go and Node toolchains the tests run, are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
 - Rust 2024 edition. `rust-toolchain.toml` pins the Rust release Malefica builds with, and Dependabot moves it to each new stable release.
   `Cargo.toml`'s `rust-version` is the oldest Rust Malefica supports; raise it only when the code needs a newer release.

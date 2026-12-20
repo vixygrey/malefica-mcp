@@ -123,6 +123,24 @@ fn relative_paths_are_resolved_against_the_payloads_directory() {
 }
 
 #[test]
+fn the_repository_is_the_one_the_payloads_directory_is_in() {
+    let project = project();
+    // The host started the hook outside any repository, but the session is in the
+    // project.
+    let elsewhere = TempDir::new().unwrap();
+    let blocked = answer_in(
+        elsewhere.path(),
+        &project.state,
+        Host::ClaudeCode,
+        claude(project.root(), "src/a.rs").to_string().as_bytes(),
+    );
+    assert!(
+        stderr(&blocked).contains("src/a.rs is not covered"),
+        "{blocked:?}"
+    );
+}
+
+#[test]
 fn a_protected_path_is_blocked() {
     let project = project();
     let blocked = answer(

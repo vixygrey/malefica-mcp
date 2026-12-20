@@ -2,7 +2,8 @@
 //! call (the host-adapters decision, decided on #14 and #171).
 //!
 //! It reads the host's pre-edit hook payload, takes the paths the call edits from it,
-//! and asks the edit check whether the call may go ahead. The answer is an exit code
+//! and asks the edit check, in the repository the payload's directory is in, whether
+//! the call may go ahead. The answer is an exit code
 //! the host understands: 0 allows the edit, and [`BLOCKED`] blocks it, with the reason
 //! on standard error, which Claude Code and Codex show the agent. For Copilot CLI the
 //! reason is also its deny decision on standard output, which is how Copilot passes a
@@ -140,7 +141,13 @@ fn judge<G: Fn() -> Command + Copy>(
     place: &Place<'_, G>,
     request: edit_payload::EditRequest,
 ) -> Result<Verdict, String> {
-    let root = repo_root(place.here, place.git).map_err(|error| error.to_string())?;
+    // The payload's directory is the session's, which can differ from the one the host
+    // started the hook in, for example after a session moves into another worktree.
+    let start = request
+        .cwd
+        .as_deref()
+        .map_or_else(|| place.here.to_path_buf(), |cwd| place.here.join(cwd));
+    let root = repo_root(&start, place.git).map_err(|error| error.to_string())?;
     let fs = RepositoryFs::open(&root).map_err(|error| error.to_string())?;
     let store = open_store(&root, place.state, place.git).map_err(|error| error.to_string())?;
     let record = Record::new(&root, &fs, place.state, place.git);
@@ -152,8 +159,7 @@ fn judge<G: Fn() -> Command + Copy>(
         session: request.session,
         client: Some(host.name().to_string()),
     };
-    let cwd = request.cwd.as_deref().unwrap_or(place.here);
-    edit_check::check(&worktree, cwd, &request.paths).map_err(|error| error.to_string())
+    edit_check::check(&worktree, &start, &request.paths).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

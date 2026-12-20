@@ -72,7 +72,7 @@ Malefica writes only:
 - its own workspace under `.malefica/`, including the evidence slices it commits;
 - one ignore rule and one `.gitattributes` line for that workspace;
 - its git hooks (`pre-commit`, `commit-msg`, `pre-push`, and `post-commit`) and the `core.hooksPath` setting that enables them, only when the project uses no hook manager; otherwise `init` prints the lines to add to the project's own hooks ([evidence-slices](decisions/evidence-slices.md), [git-only](decisions/git-only.md));
-- the opt-in host hook adapters;
+- the opt-in host adapters, only when a person runs `init --host` or `adapters install` ([host-adapters](decisions/host-adapters.md));
 - the pull request workflows, when `malefica ci install` writes them, and CODEOWNERS entries only when asked with `--codeowners` ([pull-request-workflows.md](pull-request-workflows.md)).
 
 Outside the repository, it writes only to the user state directory: the record's chain heads ([evidence-record](decisions/evidence-record.md)) and trust decisions ([project-trust](decisions/project-trust.md)).
@@ -446,7 +446,8 @@ The edit check's rules are in [Many agents](#many-agents) and [Protected directo
 The names are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, and `opencode`.
 Hosts call it, so it has no themed alias ([identity](decisions/identity.md)).
 
-- It finds the repository from its working directory, as git does, and resolves the payload's relative paths against the payload's `cwd`, or its own directory when the payload names none.
+- It finds the repository from the payload's `cwd`, as git does, and resolves the payload's relative paths against it; with no `cwd`, it uses its own working directory.
+  The payload's directory is the session's, which can differ from where the host started the hook, as after a session moves into another worktree.
 - A tool call that edits no file is allowed before any settings or record are read.
 - An edit tool whose payload names no path is blocked, so a payload shape Malefica does not know never lets an edit through.
 - A payload over 64 MiB is blocked unread.
@@ -461,13 +462,49 @@ Hosts call it, so it has no themed alias ([identity](decisions/identity.md)).
 
 ### Adapters
 
-- Each adapter is a project file the host loads: a hook entry in the host's settings for Claude Code, Codex, and Copilot CLI, and a TypeScript plugin for Pi, Oh My Pi, and OpenCode.
-  [#172](https://github.com/vixygrey/malefica-mcp/issues/172) builds them with `malefica init --host <name>`, `malefica adapters install`, and `malefica adapters print`, [#173](https://github.com/vixygrey/malefica-mcp/issues/173) adds Antigravity, and [#174](https://github.com/vixygrey/malefica-mcp/issues/174) checks edits made through Hexward as its pre-apply check.
-- When `check-edit` cannot start, or exits with a code other than 0 or 2, an adapter warns and lets the edit run ([host-adapters](decisions/host-adapters.md)).
-  The commit check and the pull request check still judge what the edit changed.
-- An install adds only Malefica's hook entry, after any already there, and changes no other tool's, as the hook coexistence rules Malefica shares with Hexward require ([malefica-boundary](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/malefica-boundary.md)).
+Each adapter is a project file the host loads, embedded in the binary so the shipped file is the tested one.
+Each was written against its host's documentation as of December 2026.
+
+| Host | File | What the host runs |
+| :--- | :--- | :--- |
+| Claude Code | `.claude/settings.json`, shared | A `PreToolUse` hook on `Edit`, `Write`, and `NotebookEdit` |
+| Codex | `.codex/hooks.json`, shared | A `PreToolUse` hook on `apply_patch`, which Codex also matches for `Edit` and `Write` |
+| Copilot CLI | `.github/hooks/malefica-check-edit.json` | A `preToolUse` hook on `edit`, `create`, `str_replace_editor`, and `apply_patch` |
+| Pi | `.pi/extensions/malefica-check-edit.ts` | An extension's `tool_call` handler for `edit` and `write` |
+| Oh My Pi | `.omp/hooks/pre/malefica-check-edit.ts` | A hook's `tool_call` handler for `edit` and `write` |
+| OpenCode | `.opencode/plugins/malefica-check-edit.ts` | A plugin's `execute.before` tool hook for `edit`, `write`, and `patch` |
+
+- The TypeScript adapters send `check-edit` the session's directory, the tool's name and input, and, for Pi and Oh My Pi, the host's session ID.
+  The OpenCode adapter is a plugin in OpenCode's current API and imports nothing from OpenCode.
+- When `check-edit` cannot start, or exits with a code other than 0 or 2, the edit runs ([host-adapters](decisions/host-adapters.md)), and the commit check and the pull request check still judge what it changed:
+  - Claude Code and Codex already let a call run when a hook fails that way, and show the failure.
+  - Copilot CLI denies a call on any non-zero exit, so its adapter exits 0 itself and writes the warning to standard error.
+    Copilot documents no place where it shows a passing hook's standard error, so its warning may not reach the person.
+  - The TypeScript adapters show the warning through the host's notice, or on standard error without one.
+- Some hosts run a project's adapter only once a person allows it: Codex runs project hooks only in a trusted project, after a person reviews and trusts them with `/hooks`, and Pi loads project extensions only in a trusted project.
+  The install says so for each.
+- The adapter files are project files to commit, so every clone gets them.
+  The commit check judges them like any other file: the JSON files are build files and the TypeScript files implementation, under the default file classes ([file-classes](decisions/file-classes.md)).
 - Adapter files are not protected paths, so an edit tool can remove Malefica's entry.
   Edits after that are neither checked nor recorded, while the commit and pull request checks still apply.
+- [#173](https://github.com/vixygrey/malefica-mcp/issues/173) adds Antigravity, and [#174](https://github.com/vixygrey/malefica-mcp/issues/174) checks edits made through Hexward as its pre-apply check.
+
+### Installing adapters
+
+`malefica init --host <name>` installs adapters while it sets a repository up, and `malefica adapters install <name>...` installs them in a repository already set up.
+`malefica adapters print <name>` prints one adapter and says where it goes, to review it or install it by hand.
+People run these, and they have no themed alias.
+
+- An install plans every target before it writes any; when one target cannot take its adapter, nothing is written, and the command says why for each.
+- A shared settings file gains Malefica's hook entry after the entries already there, and no other entry changes, as the hook coexistence rules Malefica shares with Hexward require ([malefica-boundary](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/malefica-boundary.md)).
+  The entry is inserted into the file's text, indented like its neighbours, so every other byte stays as it was.
+  The result must read back as the old settings with exactly that entry added, or nothing is written.
+- A settings file that names `hooks` or `hooks.PreToolUse` twice is never changed, because which one a host reads is not certain.
+- A settings file that already runs `malefica check-edit` is left as it is, and so is an adapter file that matches Malefica's.
+  An adapter file with other content is never replaced: the install says to compare it with `adapters print` and remove it.
+- A settings file that is not a JSON object with an object `hooks` and a list `hooks.PreToolUse` is never changed.
+- A target that changed between planning and writing stops the install there.
+- Every write goes through the file boundary, which refuses links in the path and writes outside `.malefica/` only to these six files.
 
 ## Settings from the base
 
@@ -1200,7 +1237,7 @@ Two commands that a person runs have a themed alias, which works the same way:
 | `init` | `convene` |
 | `check-config` | `examine` |
 
-`evidence commit`, which a person runs, has no themed alias.
+`evidence commit`, `adapters install`, and `adapters print`, which a person runs, have no themed alias.
 Commands that other programs call have no alias: `mcp`, `hook pre-commit`, `hook commit-msg`, `hook post-commit` ([evidence-slices](decisions/evidence-slices.md)), `hook pre-push` ([git-only](decisions/git-only.md)), `check-edit`, `check-pr`, and `check-result` ([pull-request-check](decisions/pull-request-check.md)).
 
 ### The lexicon

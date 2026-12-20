@@ -4,6 +4,7 @@
 //! in a hash-chained evidence record, and presents that evidence to reviewers.
 //! See `docs/decisions/` for the design.
 
+pub mod adapters;
 pub mod adoption;
 pub mod base_config;
 pub mod base_ref;
