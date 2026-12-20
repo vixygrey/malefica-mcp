@@ -145,6 +145,57 @@ fn an_adoption_detects_writes_trusts_and_carries_the_detected_entry_to_the_pull_
 }
 
 #[test]
+fn detecting_runs_nothing_and_changes_no_project_file_even_once_trusted() {
+    const MARKER: &str = "ran-by-npm-test";
+    let package = format!(
+        "{{\"name\": \"a\", \"private\": true, \"scripts\": {{\"test\": \"touch {MARKER}\"}}}}\n"
+    );
+    let project = Project::new(&[
+        ("package.json", &package),
+        ("go.mod", "module example.com/a\n"),
+        ("pytest.ini", "[pytest]\n"),
+        ("src/lib.rs", "fn a() {}\n"),
+    ]);
+    let mut script = Script::new(&[Some(""), Some("y")]);
+    assert_eq!(init(&project, &mut script), Ok(true), "{}", script.shown);
+    for command in [
+        "  verify go-test: go test ./...",
+        "  verify python-test: python3 -m pytest",
+        "  verify javascript-test: npm test",
+    ] {
+        assert!(
+            script.shown.contains(command),
+            "{command}: {}",
+            script.shown
+        );
+    }
+    assert!(bodies(&project).iter().any(|body| body.kind() == "trusted"));
+    // init wrote only its own files: the ignore rule and `.malefica/`.
+    let status = git_output(
+        project.root(),
+        &["status", "--porcelain", "--untracked-files=all"],
+    );
+    let changed: Vec<&str> = status
+        .lines()
+        .map(|line| &line[3..])
+        .filter(|path| !path.starts_with(".malefica/"))
+        .collect();
+    assert_eq!(changed, [".gitignore"], "{status}");
+    assert!(!project.root().join(MARKER).exists());
+
+    // The marker does appear when the detected `npm test` runs, so its absence above
+    // shows init ran none of the commands it trusted. A verify gate runs every
+    // command even after one fails, so running them would have reached this one.
+    let ran = std::process::Command::new("npm")
+        .args(["test", "--silent"])
+        .current_dir(project.root())
+        .status()
+        .unwrap();
+    assert!(ran.success());
+    assert!(project.root().join(MARKER).exists());
+}
+
+#[test]
 fn without_a_terminal_it_writes_the_files_but_chooses_and_trusts_nothing() {
     let project = Project::new(&[("go.mod", "module example.com/a\n")]);
     let mut script = Script::not_interactive();

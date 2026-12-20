@@ -51,6 +51,7 @@ reference_pattern = "#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+"
 
 Every table and every key but `version` may be left out, and each key left out takes its default.
 A file holding only `version = 1` is the same as no file.
+`version` is the integer `1`, and Malefica refuses the float `1.0`; JSON has one kind of number, so the schema cannot tell them apart.
 
 - **The allowed-signers file** is named by its path from the repository root, and must be under `.malefica/config/`, because every allowed-signers file is a setting read from the base ([settings-from-the-base](../decisions/settings-from-the-base.md)).
   A file anywhere else could change without counting as a settings change.

@@ -1,5 +1,6 @@
 //! Tests for checking commit signatures, with real git and ssh-keygen.
 
+use std::collections::BTreeSet;
 use std::process::Command;
 
 use tempfile::TempDir;
@@ -83,6 +84,50 @@ fn an_unlisted_key_or_no_signature_does_not_verify() {
         verify(repo.path(), &unsigned, listed.as_bytes(), hermetic_git).unwrap(),
         Signature::Unsigned
     );
+}
+
+#[test]
+fn git_alone_reads_the_allowed_signers_file() {
+    let repo = repo();
+    let keys = TempDir::new().unwrap();
+    let (key, line) = ssh_key(keys.path(), "maintainer");
+    write(repo.path(), "a.txt", "a\n");
+    let signed = commit(repo.path(), "signed", Some(&key));
+    let (principal, public) = line.split_once(' ').unwrap();
+    // Files that list the key, each read by git in a way a reader of its own could
+    // get wrong: options, comments, line endings, and patterns.
+    let files = [
+        format!("{line}\n"),
+        format!("{principal} namespaces=\"git\" {public}\n"),
+        format!("{principal} namespaces=\"file\" {public}\n"),
+        format!("{principal} valid-before=\"19700102\" {public}\n"),
+        format!("# {line}\n"),
+        format!("{line}\r\n"),
+        format!("*@e.st {public}\n"),
+        format!("{principal},other@e.st {public}\n"),
+        format!("other@e.st {public}\n"),
+    ];
+    let mut outcomes = BTreeSet::new();
+    for file in files {
+        let verdict = verify(repo.path(), &signed, file.as_bytes(), hermetic_git).unwrap();
+        let path = keys.path().join("allowed_signers");
+        fs::write(&path, &file).unwrap();
+        let setting = format!("gpg.ssh.allowedSignersFile={}", path.display());
+        let git_verifies = hermetic_git()
+            .args(["-c", &setting, "verify-commit", signed.as_str()])
+            .current_dir(repo.path())
+            .output()
+            .unwrap()
+            .status
+            .success();
+        assert_eq!(
+            verdict == Signature::Verified,
+            git_verifies,
+            "{file:?}: {verdict:?}"
+        );
+        outcomes.insert(git_verifies);
+    }
+    assert_eq!(outcomes.len(), 2, "the files must include both outcomes");
 }
 
 #[test]

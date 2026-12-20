@@ -26,7 +26,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   Test: `gates_config::tests::verify_commands_are_bounded_and_named_once_each`, `gates_config::tests::command_names_are_plain_identifiers`
 - **GATES-5:** Every command MUST be one non-empty line of at most 4096 bytes with no control characters.
   A gate MUST run it through `/bin/sh -c` in the worktree root with standard input closed.
-  Test: `gates_config::tests::commands_are_single_lines_of_bounded_plain_text`, `gate_runner::tests::standard_input_is_closed`
+  Test: `gates_config::tests::commands_are_single_lines_of_bounded_plain_text`, `gate_runner::tests::standard_input_is_closed`, `verify_gate::tests::commands_run_through_bin_sh_in_the_worktree_root`, `tdd_step::tests::the_test_template_runs_through_bin_sh_in_the_worktree_root`
 - **GATES-6:** A duration MUST be a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours.
   A reader MUST default `verify.timeout` to 10 minutes, a command's own timeout to `verify.timeout`, `test.timeout` to 5 minutes, and `queue.max_wait` to 15 minutes.
   Test: `gates_config::tests::durations_are_whole_numbers_of_one_unit`, `gates_config::tests::a_minimal_file_gets_every_default`
@@ -52,7 +52,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
 - **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the reference's order, the first giving the test template.
   It MUST only read those files, run nothing, and never replace existing settings.
-  Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`, `init::tests::a_configured_repository_keeps_its_settings_and_trusts_the_bases_commands`
+  Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`, `init::tests::detecting_runs_nothing_and_changes_no_project_file_even_once_trusted`, `init::tests::a_configured_repository_keeps_its_settings_and_trusts_the_bases_commands`
 
 ## Non-goals
 

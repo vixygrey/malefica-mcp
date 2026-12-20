@@ -46,7 +46,7 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 - **SLICE-13:** A reader MUST refuse a disclosed path that is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case.
   Test: `slice::tests::paths_outside_the_repository_or_under_version_control_state_are_refused`
 - **SLICE-14:** A reader MUST use nothing from a slice it refuses, and MUST NOT run anything a slice holds.
-  Check: review of the reader against the reference.
+  Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`, `pr_check::tests::nothing_a_slice_holds_is_run`
 - **SLICE-15:** Merging by `seq` MUST refuse copies that differ in `prev`, `hash`, field names, or a disclosed value's digest, neighbours that do not chain, and slices naming different root commits.
   It MUST disclose a field any copy discloses, and allow gaps.
   Test: `slice::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`, `slice::tests::overlapping_slices_merge_with_the_disclosed_copy_winning`
