@@ -5,6 +5,7 @@ use std::fs;
 
 use super::*;
 use crate::command_set::CommandSet;
+use crate::edit_payload::Host;
 use crate::pr_check::{Verdict, check};
 use crate::record_entry::RecordEntry;
 use crate::test_git::{git, git_output, hermetic_git, write};
@@ -27,6 +28,7 @@ fn init(project: &Project, script: &mut Script) -> Result<bool, String> {
             store: Some(&store),
             record: &record,
             git: hermetic_git,
+            hosts: &[],
         },
         script,
         now(),
@@ -195,6 +197,65 @@ fn detecting_runs_nothing_and_changes_no_project_file_even_once_trusted() {
     assert!(project.root().join(MARKER).exists());
 }
 
+fn init_with_hosts(project: &Project, hosts: &[Host]) -> (Result<bool, String>, String) {
+    let store = project.store();
+    let record = project.record();
+    let mut script = Script::not_interactive();
+    let result = run(
+        &Setup {
+            root: project.root(),
+            fs: &project.fs,
+            store: Some(&store),
+            record: &record,
+            git: hermetic_git,
+            hosts,
+        },
+        &mut script,
+        now(),
+    );
+    (result, script.shown)
+}
+
+#[test]
+fn hosts_named_with_host_get_their_adapters() {
+    let project = Project::new(&[("go.mod", "module example.com/a\n")]);
+    let (result, shown) = init_with_hosts(&project, &[Host::ClaudeCode, Host::Codex]);
+    // Without a terminal, nothing is trusted, so init is not complete either way.
+    assert_eq!(result, Ok(false), "{shown}");
+    assert!(
+        shown.contains("Adapter for claude-code: wrote .claude/settings.json."),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("Adapter for codex: wrote .codex/hooks.json."),
+        "{shown}"
+    );
+    assert!(shown.contains("open /hooks in Codex"), "{shown}");
+    assert_eq!(
+        read(&project, ".claude/settings.json"),
+        crate::adapters::adapter(Host::ClaudeCode).contents
+    );
+}
+
+#[test]
+fn an_adapter_that_cannot_be_installed_leaves_init_incomplete_and_writes_none() {
+    let project = Project::new(&[("go.mod", "module example.com/a\n")]);
+    write(
+        project.root(),
+        ".opencode/plugins/malefica-check-edit.ts",
+        "// mine\n",
+    );
+    let (result, shown) = init_with_hosts(&project, &[Host::Pi, Host::OpenCode]);
+    assert_eq!(result, Ok(false));
+    assert!(
+        shown.contains("Adapter for opencode: not installed, because .opencode/plugins/malefica-check-edit.ts: it exists with other content"),
+        "{shown}"
+    );
+    assert!(!project.root().join(".pi").exists());
+    // The rest of the setup still happened.
+    assert!(read(&project, ".malefica/config/gates.toml").contains("go-test"));
+}
+
 #[test]
 fn without_a_terminal_it_writes_the_files_but_chooses_and_trusts_nothing() {
     let project = Project::new(&[("go.mod", "module example.com/a\n")]);
@@ -352,6 +413,7 @@ fn a_repository_with_no_commits_is_set_up_without_a_base_or_trust() {
         store: None,
         record: &record,
         git: hermetic_git,
+        hosts: &[],
     };
     assert_eq!(run(&setup, &mut script, now()), Ok(false));
     assert!(
@@ -426,6 +488,7 @@ fn with_no_remote_the_person_may_read_settings_from_head() {
         store: Some(&store),
         record: &record,
         git: hermetic_git,
+        hosts: &[],
     };
     assert_eq!(
         run(&setup, &mut script, now()),
@@ -630,6 +693,7 @@ fn a_git_that_fails_while_slicing_is_reported_with_what_to_do() {
         store: Some(&store),
         record: &record,
         git,
+        hosts: &[],
     };
     let error = run(&setup, &mut Script::not_interactive(), now()).unwrap_err();
     assert_eq!(

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use clap::{ArgGroup, Parser, Subcommand};
+use malefica::adapters;
 use malefica::cancel::Cancel;
 use malefica::check_edit::{self, Answer, check_edit};
 use malefica::ci_install;
@@ -48,7 +49,17 @@ enum Commands {
     /// own. Exits 0 when everything is in place, 1 when something is left to do, and 2
     /// when it cannot set up.
     #[command(visible_alias = "convene")]
-    Init,
+    Init {
+        /// Also install the edit-check adapter for this host: claude-code, codex,
+        /// copilot, pi, oh-my-pi, or opencode. May be given more than once.
+        #[arg(long = "host", value_name = "HOST", value_parser = parse_host)]
+        hosts: Vec<Host>,
+    },
+    /// The adapters that make an agent host run the edit check before it edits a file.
+    Adapters {
+        #[command(subcommand)]
+        command: AdaptersCommand,
+    },
     /// Read and check the evidence record (the Dossier) of this worktree.
     Record {
         #[command(subcommand)]
@@ -157,6 +168,27 @@ enum HookCommand {
         /// repository with no base chosen.
         #[arg(long, value_name = "COMMIT", requires = "to")]
         from: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum AdaptersCommand {
+    /// Install the edit-check adapters for these hosts in this repository: all of them,
+    /// or, when one target cannot take its adapter, none. Adds Malefica's entry to a
+    /// settings file other tools share and changes no other entry; never replaces a
+    /// file it does not own. Exits 0 when every adapter is in place, 1 when one could
+    /// not be installed, and 2 when it cannot install.
+    Install {
+        /// The hosts: claude-code, codex, copilot, pi, oh-my-pi, or opencode.
+        #[arg(value_name = "HOST", required = true, value_parser = parse_host)]
+        hosts: Vec<Host>,
+    },
+    /// Print one host's adapter on standard output, and where it goes on standard
+    /// error, to review it or install it by hand.
+    Print {
+        /// The host: claude-code, codex, copilot, pi, oh-my-pi, or opencode.
+        #[arg(value_name = "HOST", value_parser = parse_host)]
+        host: Host,
     },
 }
 
@@ -275,7 +307,24 @@ fn main() -> ExitCode {
             };
             Worktree::find().and_then(|worktree| run_trust(&worktree, action))
         }
-        Commands::Init => Worktree::find().and_then(|worktree| run_init(&worktree)),
+        Commands::Init { hosts } => {
+            Worktree::find().and_then(|worktree| run_init(&worktree, &hosts))
+        }
+        Commands::Adapters {
+            command: AdaptersCommand::Install { hosts },
+        } => Worktree::find().and_then(|worktree| run_adapters_install(&worktree, &hosts)),
+        Commands::Adapters {
+            command: AdaptersCommand::Print { host },
+        } => {
+            let adapter = adapters::adapter(host);
+            eprintln!(
+                "malefica: the {} adapter goes in {}",
+                host.name(),
+                adapter.target
+            );
+            print!("{}", adapter.contents);
+            Ok(0)
+        }
         Commands::CheckConfig => Worktree::find().and_then(|worktree| run_check_config(&worktree)),
         Commands::CheckPr { base, head, result } => run_check_pr(&base, &head, result.as_deref()),
         Commands::CheckEdit { host } => return run_check_edit(host),
@@ -578,7 +627,19 @@ fn run_evidence_commit(worktree: &Worktree, message: Option<&str>) -> Result<u8,
 /// The exit code when `init` left something for a person to do.
 const INCOMPLETE: u8 = 1;
 
-fn run_init(worktree: &Worktree) -> Result<u8, String> {
+fn run_adapters_install(worktree: &Worktree, hosts: &[Host]) -> Result<u8, String> {
+    let plans = adapters::plan(&worktree.fs, hosts).map_err(|error| error.to_string())?;
+    let conflict = adapters::has_conflict(&plans);
+    if !conflict {
+        adapters::apply(&worktree.fs, &plans).map_err(|error| error.to_string())?;
+    }
+    for line in adapters::report(&plans) {
+        println!("{line}");
+    }
+    Ok(if conflict { INCOMPLETE } else { 0 })
+}
+
+fn run_init(worktree: &Worktree, hosts: &[Host]) -> Result<u8, String> {
     let store = commit_hooks::open_store(&worktree.root, &worktree.state, git)
         .map_err(|error| error.to_string())?;
     let record = worktree.record();
@@ -588,6 +649,7 @@ fn run_init(worktree: &Worktree) -> Result<u8, String> {
         store: store.as_ref(),
         record: &record,
         git,
+        hosts,
     };
     let complete = init::run(&setup, &mut StandardTerminal, jiff::Timestamp::now())?;
     Ok(if complete { 0 } else { INCOMPLETE })

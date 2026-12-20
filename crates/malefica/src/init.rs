@@ -24,12 +24,14 @@ use std::io;
 use std::path::Path;
 use std::process::Command;
 
+use crate::adapters;
 use crate::base_config::{SettingsError, load};
 use crate::base_ref::current_base;
 use crate::command_set::CommandSet;
 use crate::committed_config::{CONFIG_DIR, head_commit, read_at};
 use crate::config_check::record_ignored;
 use crate::detect::{Detected, detect};
+use crate::edit_payload::Host;
 use crate::file_class::{ClassKey, DEFAULT_BUILD, DEFAULT_OTHER, DEFAULT_TEST};
 use crate::fs_boundary::{FsError, RepositoryFs};
 use crate::gates_config::{GATES_FILE, GatesConfig};
@@ -81,6 +83,9 @@ pub struct Setup<'a, G: Fn() -> Command> {
     pub record: &'a Record<'a, G>,
     /// How to run git.
     pub git: G,
+    /// The hosts whose edit-check adapters to install, from `--host` (the
+    /// host-adapters decision).
+    pub hosts: &'a [Host],
 }
 
 /// Sets Malefica up, talking to `terminal`, and returns whether everything is in
@@ -101,12 +106,33 @@ pub fn run<G: Fn() -> Command + Copy>(
     let ignored = ignore_rule(setup, terminal)?;
     let settings = settings(setup, terminal, &context)?;
     let hooks = hooks(setup, terminal)?;
+    let adapters = host_adapters(setup, terminal)?;
     let trusted = base_and_trust(setup, terminal, now, settings.written())?;
     if settings.written().is_some() {
         first_slice(setup, terminal)?;
         next_steps(setup, terminal)?;
     }
-    Ok(ignored && hooks && trusted && !matches!(settings, SettingsStep::NoneFound))
+    Ok(ignored && hooks && adapters && trusted && !matches!(settings, SettingsStep::NoneFound))
+}
+
+/// Installs the edit-check adapters for the hosts `--host` named, all of them or none,
+/// and returns whether they are in place.
+fn host_adapters<G: Fn() -> Command + Copy>(
+    setup: &Setup<'_, G>,
+    terminal: &mut impl Terminal,
+) -> Result<bool, String> {
+    if setup.hosts.is_empty() {
+        return Ok(true);
+    }
+    let plans = adapters::plan(setup.fs, setup.hosts).map_err(|error| error.to_string())?;
+    let conflict = adapters::has_conflict(&plans);
+    if !conflict {
+        adapters::apply(setup.fs, &plans).map_err(|error| error.to_string())?;
+    }
+    for line in adapters::report(&plans) {
+        say(terminal, &line)?;
+    }
+    Ok(!conflict)
 }
 
 /// What the settings step found or did.
