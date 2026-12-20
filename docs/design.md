@@ -446,8 +446,22 @@ The edit check's rules are in [Many agents](#many-agents) and [Protected directo
 The names are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, `opencode`, and `antigravity`.
 Hosts call it, so it has no themed alias ([identity](decisions/identity.md)).
 
-- It finds the repository from the payload's `cwd`, as git does, and resolves the payload's relative paths against it; with no `cwd`, or an empty one, it uses its own working directory.
+- The session's repository is the one the payload's `cwd` is in, found as git does; with no `cwd`, or an empty one, it uses its own working directory.
   The payload's directory is the session's, which can differ from where the host started the hook, as after a session moves into another worktree.
+  A `cwd` outside any repository blocks the edit.
+- It judges each path in the repository the path is in ([#179](https://github.com/vixygrey/malefica-mcp/issues/179)).
+  It resolves a relative path against `cwd`, follows links as the edit check does, then asks git for the worktree root (`git rev-parse --show-toplevel`) from the path's nearest existing directory.
+  A path with a `.git` or `.jj` segment is looked up from the directory above that segment, so version control state belongs to the worktree it serves and stays protected there.
+  - The session's repository is always judged, with its own base, settings, cycles, and record, so it refuses every edit while no base is chosen.
+  - Another repository is judged the same way only when Malefica is set up in it: a base is chosen for it in the user state, or its `HEAD` commit has `.malefica/config/`.
+    Otherwise its paths are allowed and nothing is written there, so an edit in an unrelated checkout never gives it a `.malefica/` directory.
+    A fresh clone of a repository that uses Malefica is judged, and refuses until someone chooses its base, as the session's does.
+  - A path in no repository is allowed.
+    When git finds no worktree but a `.git` is there, or cannot be read, the edit is blocked, so a broken repository is never taken for no repository.
+  - A file inside a submodule or a nested repository belongs to that repository, as the record treats it ([formats/record.md](formats/record.md)), so the outer repository does not judge it, and an edit there is allowed unless that repository is set up.
+  - One call with paths in several repositories is judged in each, each refusal is recorded in its own repository's record, and any refusal blocks the call.
+    The reason gives each refusal, after `in <root>:` for any repository but the session's.
+    A refusal for an uncovered file there also says to open the cycle with a Malefica server started in that repository, because Malefica's tools work in the worktree their server started in.
 - A tool call that edits no file is allowed before any settings or record are read.
 - An edit tool whose payload names no path is blocked, so a payload shape Malefica does not know never lets an edit through.
 - A payload over 64 MiB is blocked unread.
@@ -460,7 +474,7 @@ Hosts call it, so it has no themed alias ([identity](decisions/identity.md)).
   Its `client` is the host's name, and its `session` is the host's session ID when the payload carries one: `session_id` from Claude Code and Codex, `sessionId` or `session_id` from Copilot CLI, and `conversationId` from Antigravity, whose subagents each have their own ([many-agents](decisions/many-agents.md)).
   A session ID is kept only when it is 1 to 128 ASCII letters, digits, `.`, `_`, `:`, or `-`, so a payload cannot put free text in the record; otherwise `session` is `null`.
 - In a repository with no commits nothing is configured, so only protected paths are refused.
-- **Cost:** one process per edit tool call, which reads the base's settings and the record each time.
+- **Cost:** one process per edit tool call, which reads the base's settings and the record each time, and one `git rev-parse` for each path it judges.
 
 ### Adapters
 
@@ -496,7 +510,7 @@ Each was written against its host's documentation as of December 2026.
   The commit check judges them like any other file: the JSON files are build files and the TypeScript files implementation, under the default file classes ([file-classes](decisions/file-classes.md)).
 - Adapter files are not protected paths, so an edit tool can remove Malefica's entry.
   Edits after that are neither checked nor recorded, while the commit and pull request checks still apply.
-- `check-edit` judges each path in the repository the payload's `cwd` is in, so an edit to a file in another repository, such as another folder of an Antigravity project, is outside it and allowed ([#179](https://github.com/vixygrey/malefica-mcp/issues/179)).
+- An edit to a file in another repository, such as another folder of an Antigravity project, is checked only when Malefica is set up there ([`check-edit`](#check-edit)).
 - Antigravity is reported to skip every hook under `--dangerously-skip-permissions`, so no edit is checked there.
 - Antigravity runs hooks through `cmd.exe` on Windows, where its adapter's command does not run; Malefica supports Windows only under WSL ([supported-platforms](decisions/supported-platforms.md)).
 - [#174](https://github.com/vixygrey/malefica-mcp/issues/174) checks edits made through Hexward as its pre-apply check.

@@ -6,8 +6,9 @@
 //!
 //! 1. **Protected paths are refused:** anything under `.malefica/`, and anything with a
 //!    `.git` or `.jj` segment, matched without ASCII case.
-//! 2. **Paths outside the repository are allowed**, because they are not Malefica's to
-//!    judge.
+//! 2. **Paths outside the worktree are allowed**, because they are not this
+//!    worktree's to judge. `check-edit` finds the repository each path is in with
+//!    [`repository_of`] and judges each in its own (#179).
 //! 3. **An implementation file needs an open cycle:** a TDD cycle of any key at red or
 //!    green whose declared files cover it. Test, build, and other files need none.
 //!
@@ -32,6 +33,7 @@ use thiserror::Error;
 
 use crate::base_config::{SettingsError, load};
 use crate::base_ref::{BaseError, current_base};
+use crate::config::{RootError, repo_root};
 use crate::cycle::{CoverError, covering};
 use crate::file_class::{FileClass, FileClasses};
 use crate::file_pattern::PathError;
@@ -77,6 +79,8 @@ pub enum Verdict {
     Refused {
         /// What is wrong and what to do next.
         message: String,
+        /// The reason code: [`OUTSIDE_CYCLE`] or [`PROTECTED_PATH`].
+        reason: &'static str,
         /// The `refused` entry's link.
         link: Link,
     },
@@ -110,6 +114,11 @@ pub enum EditError {
         #[source]
         source: std::io::Error,
     },
+    #[error(
+        "cannot tell which repository {} is in: {detail}; fix that repository, then try again",
+        dir.display()
+    )]
+    Repository { dir: PathBuf, detail: String },
 }
 
 /// Where a named path leads.
@@ -122,6 +131,9 @@ enum Target {
 }
 
 /// Decides whether the host may edit `paths`, resolving relative ones against `cwd`.
+///
+/// A path in a repository nested in this worktree resolves inside it, so a caller
+/// passes only the paths [`repository_of`] puts in this worktree, as `check-edit` does.
 ///
 /// # Errors
 ///
@@ -170,7 +182,7 @@ pub fn check<G: Fn() -> Command + Copy>(
         client: worktree.client.clone(),
     };
     let refuse =
-        |paths: Vec<String>, reason: &str, message: String| -> Result<Verdict, EditError> {
+        |paths: Vec<String>, reason: &'static str, message: String| -> Result<Verdict, EditError> {
             let link = worktree.record.append(
                 &context,
                 &Body::Refused {
@@ -179,7 +191,11 @@ pub fn check<G: Fn() -> Command + Copy>(
                     reason: reason.to_string(),
                 },
             )?;
-            Ok(Verdict::Refused { message, link })
+            Ok(Verdict::Refused {
+                message,
+                reason,
+                link,
+            })
         };
 
     let protected: Vec<String> = inside
@@ -249,8 +265,64 @@ pub fn is_protected(path: &str) -> bool {
         })
 }
 
-/// Where `path`, named relative to `cwd` or absolutely, leads, judged on disk.
-fn resolve(root: &Path, cwd: &Path, path: &str) -> Result<Target, EditError> {
+/// The repository `path`, named relative to `cwd` or absolutely, is in: the root of the
+/// worktree git finds from the path's nearest existing directory, canonicalized, or
+/// `None` when the path is in no repository.
+///
+/// A path with a `.git` or `.jj` segment is looked up from the directory above that
+/// segment, so version control state belongs to the worktree it serves. When git
+/// finds no worktree but a `.git` is there, the answer is an error, so a repository git
+/// cannot read is never taken for no repository.
+///
+/// # Errors
+///
+/// Returns [`EditError`] when the path cannot be resolved, git cannot run, or git
+/// cannot read the repository the path is in.
+pub fn repository_of(
+    cwd: &Path,
+    path: &str,
+    git: impl Fn() -> Command,
+) -> Result<Option<PathBuf>, EditError> {
+    let Some(resolved) = real_path(cwd, path)? else {
+        return Ok(None);
+    };
+    let Some(existing) = resolved.ancestors().find(|dir| dir.is_dir()) else {
+        return Ok(None);
+    };
+    let mut dir = PathBuf::new();
+    for part in existing.components() {
+        if let Component::Normal(name) = part
+            && (name.eq_ignore_ascii_case(".git") || name.eq_ignore_ascii_case(".jj"))
+        {
+            break;
+        }
+        dir.push(part);
+    }
+    match repo_root(&dir, git) {
+        Ok(top) => top
+            .canonicalize()
+            .map(Some)
+            .map_err(|source| EditError::Root { root: top, source }),
+        Err(RootError::NotAWorktree { .. }) if !dir.ancestors().any(may_hold_git) => Ok(None),
+        Err(error) => Err(EditError::Repository {
+            dir,
+            detail: error.to_string(),
+        }),
+    }
+}
+
+/// Whether `dir` has a `.git`, or cannot be read to tell, which counts as having one.
+fn may_hold_git(dir: &Path) -> bool {
+    match dir.join(".git").symlink_metadata() {
+        Ok(_) => true,
+        Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+    }
+}
+
+/// Where `path`, named relative to `cwd` or absolutely, leads on disk: its deepest
+/// existing part resolved with `canonicalize`, then the rest as given. `None` when `..`
+/// climbs above the file system root.
+fn real_path(cwd: &Path, path: &str) -> Result<Option<PathBuf>, EditError> {
     let unresolvable = |reason: &str| EditError::Unresolvable {
         path: path.to_string(),
         reason: reason.to_string(),
@@ -261,14 +333,18 @@ fn resolve(root: &Path, cwd: &Path, path: &str) -> Result<Target, EditError> {
         cwd.join(path)
     };
     let Some(lexical) = lexical(&joined) else {
-        return Ok(Target::Outside);
+        return Ok(None);
     };
     // Resolve the deepest part that exists, and append the rest as given.
     let mut existing = lexical.as_path();
     let mut rest: Vec<OsString> = Vec::new();
-    let resolved = loop {
+    loop {
         match existing.canonicalize() {
-            Ok(real) => break rest.iter().rev().fold(real, |acc, part| acc.join(part)),
+            Ok(real) => {
+                return Ok(Some(
+                    rest.iter().rev().fold(real, |acc, part| acc.join(part)),
+                ));
+            }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 match (existing.parent(), existing.file_name()) {
                     (Some(parent), Some(name)) => {
@@ -280,6 +356,17 @@ fn resolve(root: &Path, cwd: &Path, path: &str) -> Result<Target, EditError> {
             }
             Err(error) => return Err(unresolvable(&error.to_string())),
         }
+    }
+}
+
+/// Where `path`, named relative to `cwd` or absolutely, leads, judged on disk.
+fn resolve(root: &Path, cwd: &Path, path: &str) -> Result<Target, EditError> {
+    let unresolvable = |reason: &str| EditError::Unresolvable {
+        path: path.to_string(),
+        reason: reason.to_string(),
+    };
+    let Some(resolved) = real_path(cwd, path)? else {
+        return Ok(Target::Outside);
     };
     let Ok(relative) = resolved.strip_prefix(root) else {
         return Ok(Target::Outside);
