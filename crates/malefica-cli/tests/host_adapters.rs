@@ -2,8 +2,10 @@
 //! real repository (the host-adapters decision, decided on #172). From TrueNorth's
 //! `harness_adapters.rs` (vixygrey/truenorth-mcp at 24e28f7).
 //!
-//! - The JSON adapters (Claude Code, Codex, Copilot CLI) run their configured command
-//!   with `sh -c`, with the payload on standard input, as those hosts do.
+//! - The JSON adapters (Claude Code, Codex, Copilot CLI, Antigravity) run their
+//!   configured command with `sh -c`, with the payload on standard input, as those
+//!   hosts do. Antigravity's runs in `.agents/`, beside its hooks file, and the others
+//!   in the project.
 //! - The TypeScript adapters (Pi, Oh My Pi, OpenCode) are loaded by Node, which strips
 //!   their types, and called with a stand-in for the host's event. The Node is the one
 //!   `xtask/tools.toml` pins, which CI installs.
@@ -222,6 +224,7 @@ fn configured_command(host: Host) -> String {
     let config: Value = serde_json::from_str(adapter(host).contents).unwrap();
     let entry = match host {
         Host::Copilot => &config["hooks"]["preToolUse"][0],
+        Host::Antigravity => &config["malefica-check-edit"]["PreToolUse"][0]["hooks"][0],
         _ => &config["hooks"]["PreToolUse"][0]["hooks"][0],
     };
     entry
@@ -234,11 +237,21 @@ fn configured_command(host: Host) -> String {
 
 /// Runs a JSON adapter's command as its host does: `sh -c` in the project.
 fn run_command(fixture: &Fixture, command: &str, payload: &Value, with_malefica: bool) -> Output {
+    run_command_in(fixture.root(), fixture, command, payload, with_malefica)
+}
+
+fn run_command_in(
+    dir: &Path,
+    fixture: &Fixture,
+    command: &str,
+    payload: &Value,
+    with_malefica: bool,
+) -> Output {
     let mut sh = Command::new("/bin/sh");
     sh.args(["-c", command])
         .env_clear()
         .envs(fixture.env(with_malefica))
-        .current_dir(fixture.root());
+        .current_dir(dir);
     with_stdin(sh, &payload.to_string())
 }
 
@@ -596,4 +609,148 @@ fn adapters_print_writes_the_adapter_and_names_its_target() {
             )
         );
     }
+}
+
+/// The `PreToolUse` input Antigravity sends for an `edit_file` of `relative`, in its
+/// documented shape (https://antigravity.google/docs/hooks).
+fn antigravity_payload(fixture: &Fixture, relative: &str) -> Value {
+    let root = fixture.root();
+    json!({
+        "toolCall": {
+            "id": "toolu_01",
+            "name": "edit_file",
+            "args": {"Path": root.join(relative), "Target": "a", "Replacement": "b"},
+        },
+        "stepIdx": 4,
+        "hookEventName": "PreToolUse",
+        "cwd": root,
+        "conversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+        "rootConversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+        "workspacePaths": [root],
+        "transcriptPath": "/tmp/t.jsonl",
+        "artifactDirectoryPath": "/tmp/a",
+        "modelName": "gemini-3.6-flash-medium",
+    })
+}
+
+/// Runs the Antigravity hook `command` as Antigravity does, beside its hooks file, and
+/// returns its exit code and its decision.
+fn run_antigravity(
+    fixture: &Fixture,
+    command: &str,
+    payload: &Value,
+    with_malefica: bool,
+) -> (Output, Value) {
+    let agents = fixture.root().join(".agents");
+    fs::create_dir_all(&agents).unwrap();
+    let output = run_command_in(&agents, fixture, command, payload, with_malefica);
+    // Antigravity reads a decision only from a hook that exits 0.
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let decision = serde_json::from_slice(&output.stdout)
+        .unwrap_or_else(|error| panic!("{error}: {}", text(&output.stdout)));
+    (output, decision)
+}
+
+#[test]
+fn the_installed_antigravity_adapter_denies_implementation_edits_until_red() {
+    let fixture = Fixture::new();
+    fixture.write(
+        ".agents/hooks.json",
+        "{\n  \"lint\": {\"PostToolUse\": [{\"matcher\": \"run_command\", \"hooks\": [{\"command\": \"true\"}]}]}\n}\n",
+    );
+    let installed = fixture.malefica(&["adapters", "install", "antigravity"]);
+    assert_eq!(
+        installed.status.code(),
+        Some(0),
+        "{}",
+        text(&installed.stderr)
+    );
+    let hooks: Value = serde_json::from_str(
+        &fs::read_to_string(fixture.root().join(".agents/hooks.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(hooks["lint"]["PostToolUse"][0]["matcher"], "run_command");
+    let entry = &hooks["malefica-check-edit"]["PreToolUse"][0];
+    assert_eq!(entry["matcher"], "write_file|edit_file");
+    let command = entry["hooks"][0]["command"].as_str().unwrap();
+    assert_eq!(command, configured_command(Host::Antigravity));
+
+    let (_, denied) = run_antigravity(
+        &fixture,
+        command,
+        &antigravity_payload(&fixture, "src/lib.rs"),
+        true,
+    );
+    assert_eq!(denied["decision"], "deny", "{denied}");
+    assert!(
+        denied["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("src/lib.rs is not covered by an open TDD cycle")),
+        "{denied}"
+    );
+    let state = fixture.state();
+    let git = || fixture.git_command();
+    let fs = RepositoryFs::open(fixture.root()).unwrap();
+    let refused = Record::new(fixture.root(), &fs, &state, git)
+        .read()
+        .unwrap()
+        .pop()
+        .unwrap();
+    assert_eq!(
+        refused.context.session.as_deref(),
+        Some("ec33ebf9-0cba-4100-8142-c61503f6c587")
+    );
+    assert_eq!(refused.context.client.as_deref(), Some("antigravity"));
+
+    let (_, test_file) = run_antigravity(
+        &fixture,
+        command,
+        &antigravity_payload(&fixture, "tests/feature.rs"),
+        true,
+    );
+    assert_eq!(test_file, json!({"decision": "allow"}));
+    fixture.red();
+    let (allowed, decision) = run_antigravity(
+        &fixture,
+        command,
+        &antigravity_payload(&fixture, "src/lib.rs"),
+        true,
+    );
+    assert_eq!(decision, json!({"decision": "allow"}));
+    assert!(allowed.stderr.is_empty(), "{}", text(&allowed.stderr));
+}
+
+#[test]
+fn the_antigravity_adapter_finds_the_project_without_a_cwd() {
+    // A payload from an Antigravity release without `cwd`, or with the empty `cwd` of
+    // a conversation with no workspace: the hook runs in `.agents/`, which is in the
+    // project.
+    let fixture = Fixture::new();
+    let mut payload = antigravity_payload(&fixture, "src/lib.rs");
+    payload["cwd"] = json!("");
+    let (_, decision) = run_antigravity(
+        &fixture,
+        &configured_command(Host::Antigravity),
+        &payload,
+        true,
+    );
+    assert_eq!(decision["decision"], "deny", "{decision}");
+}
+
+#[test]
+fn the_antigravity_adapter_lets_the_edit_run_with_a_warning_when_malefica_is_missing() {
+    let fixture = Fixture::new();
+    let (output, decision) = run_antigravity(
+        &fixture,
+        &configured_command(Host::Antigravity),
+        &antigravity_payload(&fixture, "src/lib.rs"),
+        false,
+    );
+    let warning = "malefica check-edit did not run (exit 127), so this edit was not checked";
+    assert_eq!(decision, json!({"decision": "allow", "reason": warning}));
+    assert!(
+        text(&output.stderr).contains(warning),
+        "{}",
+        text(&output.stderr)
+    );
 }

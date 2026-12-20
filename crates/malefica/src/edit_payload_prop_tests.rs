@@ -43,6 +43,10 @@ fn edit_payload(host: Host, tool_index: usize, path: &str) -> Value {
             json!({"tool_name": "multiedit", "tool_input": {"path": path}}),
             json!({"tool_name": "patch", "tool_input": {"patchText": patch}}),
         ],
+        Host::Antigravity => vec![
+            json!({"toolCall": {"name": "write_file", "args": {"Path": path, "Content": ""}}}),
+            json!({"toolCall": {"name": "edit_file", "args": {"Path": path, "Target": "a"}}}),
+        ],
     };
     shapes[tool_index % shapes.len()].clone()
 }
@@ -54,6 +58,9 @@ fn pathless_payload(host: Host, tool_index: usize) -> Value {
         if payload.get(key).is_some() {
             payload[key] = json!({"content": "unrelated"});
         }
+    }
+    if payload.get("toolCall").is_some() {
+        payload["toolCall"]["args"] = json!({"Content": "unrelated"});
     }
     payload
 }
@@ -93,6 +100,8 @@ proptest! {
         for payload in [
             json!({"tool_name": tool, "tool_input": input}),
             json!({"toolName": tool, "toolArgs": input}),
+            json!({"toolCall": {"name": tool, "args": input}}),
+            json!({"toolCall": input}),
         ] {
             let _result = parse(host, &payload.to_string());
         }

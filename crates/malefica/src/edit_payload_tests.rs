@@ -73,6 +73,17 @@ fn the_session_id_is_kept_only_when_it_is_an_identifier() {
             Some("cop-1")
         );
     }
+    let antigravity = |field: &str| {
+        serde_json::json!({
+            field: "ec33ebf9-0cba-4100-8142-c61503f6c587",
+            "toolCall": {"name": "write_file", "args": {"Path": "/repo/a.rs"}},
+        })
+    };
+    assert_eq!(
+        session(Host::Antigravity, antigravity("conversationId")).as_deref(),
+        Some("ec33ebf9-0cba-4100-8142-c61503f6c587")
+    );
+    assert_eq!(session(Host::Antigravity, antigravity("session_id")), None);
 }
 
 #[test]
@@ -131,6 +142,10 @@ fn a_tool_that_does_not_edit_yields_no_paths() {
         (
             Host::OpenCode,
             serde_json::json!({"tool_name": "read", "tool_input": {"filePath": "a.rs"}}),
+        ),
+        (
+            Host::Antigravity,
+            serde_json::json!({"toolCall": {"name": "read_file", "args": {"Path": "/repo/a.rs"}}}),
         ),
     ];
     for (host, payload) in cases {
@@ -249,4 +264,40 @@ fn patch_headers_need_the_exact_prefix() {
     assert!(
         patch_paths("** Update File: a.rs\n*** Update File:\n+*** Add File: b.rs\n").is_empty()
     );
+}
+
+#[test]
+fn antigravity_write_file_and_edit_file_name_the_path() {
+    // The documented `PreToolUse` input (https://antigravity.google/docs/hooks).
+    let payload = serde_json::json!({
+        "toolCall": {
+            "id": "toolu_01",
+            "name": "edit_file",
+            "args": {"Path": "/workspace/project/src/lib.rs", "Target": "a", "Replacement": "b"},
+        },
+        "stepIdx": 19,
+        "hookEventName": "PreToolUse",
+        "cwd": "/workspace/project",
+        "conversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+        "rootConversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+        "workspacePaths": ["/workspace/project"],
+        "transcriptPath": "/t.jsonl",
+        "artifactDirectoryPath": "/a",
+        "modelName": "gemini-3.6-flash-medium",
+    });
+    let request = parse(Host::Antigravity, &payload.to_string()).unwrap();
+    assert_eq!(request.cwd, Some(PathBuf::from("/workspace/project")));
+    assert_eq!(request.paths, ["/workspace/project/src/lib.rs"]);
+    let write = serde_json::json!({
+        "cwd": "",
+        "toolCall": {"name": "write_file", "args": {"Path": "src/new.rs", "Content": "", "Overwrite": true}},
+    });
+    let request = parse(Host::Antigravity, &write.to_string()).unwrap();
+    // A conversation with no workspace sends an empty `cwd`, which names no directory.
+    assert_eq!(request.cwd, None);
+    assert_eq!(request.paths, ["src/new.rs"]);
+    // Tool names Antigravity no longer uses are not edits it sends.
+    let retired =
+        serde_json::json!({"toolCall": {"name": "write_to_file", "args": {"TargetFile": "a.rs"}}});
+    assert!(paths(Host::Antigravity, retired).is_empty());
 }

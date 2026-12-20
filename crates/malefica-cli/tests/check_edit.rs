@@ -279,6 +279,45 @@ fn copilot_gets_its_deny_decision_on_standard_output() {
 }
 
 #[test]
+fn antigravity_gets_its_decision_on_standard_output_with_exit_0() {
+    let project = Project::new();
+    let payload = |path: &str| {
+        json!({
+            "toolCall": {"id": "toolu_01", "name": "edit_file", "args": {"Path": path, "Target": "a", "Replacement": "b"}},
+            "stepIdx": 4,
+            "hookEventName": "PreToolUse",
+            "cwd": project.root(),
+            "conversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+            "workspacePaths": [project.root()],
+        })
+        .to_string()
+    };
+    let blocked = project.check_edit(
+        project.root(),
+        "antigravity",
+        payload("src/a.rs").as_bytes(),
+    );
+    assert_eq!(blocked.status.code(), Some(0), "{}", stderr(&blocked));
+    let decision: Value = serde_json::from_slice(&blocked.stdout).unwrap();
+    assert_eq!(decision["decision"], "deny");
+    assert_eq!(
+        format!("{}\n", decision["reason"].as_str().unwrap()),
+        stderr(&blocked)
+    );
+    let allowed = project.check_edit(
+        project.root(),
+        "antigravity",
+        payload("tests/a.rs").as_bytes(),
+    );
+    assert_eq!(allowed.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&allowed.stdout),
+        "{\"decision\":\"allow\"}\n"
+    );
+    assert!(allowed.stderr.is_empty());
+}
+
+#[test]
 fn a_payload_it_cannot_read_and_a_host_it_does_not_know_are_blocked() {
     let project = Project::new();
     let unreadable = project.check_edit(project.root(), "codex", b"not json");

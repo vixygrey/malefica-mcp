@@ -1,0 +1,16 @@
+{
+  "malefica-check-edit": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "malefica check-edit --host antigravity; status=$?; if [ \"$status\" -ne 0 ]; then echo \"malefica check-edit did not run (exit $status), so this edit was not checked\" >&2; printf '{\"decision\": \"allow\", \"reason\": \"malefica check-edit did not run (exit %s), so this edit was not checked\"}\\n' \"$status\"; fi",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

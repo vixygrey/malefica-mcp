@@ -1,13 +1,14 @@
 //! `malefica check-edit`: the command a host's adapter runs before each file-edit tool
-//! call (the host-adapters decision, decided on #14 and #171).
+//! call (the host-adapters decision, decided on #14, #171, and #173).
 //!
 //! It reads the host's pre-edit hook payload, takes the paths the call edits from it,
 //! and asks the edit check, in the repository the payload's directory is in, whether
-//! the call may go ahead. The answer is an exit code
-//! the host understands: 0 allows the edit, and [`BLOCKED`] blocks it, with the reason
-//! on standard error, which Claude Code and Codex show the agent. For Copilot CLI the
-//! reason is also its deny decision on standard output, which is how Copilot passes a
-//! reason to the agent.
+//! the call may go ahead. The answer is in terms the host understands: 0 allows the
+//! edit, and [`BLOCKED`] blocks it, with the reason on standard error, which Claude
+//! Code and Codex show the agent. For Copilot CLI the reason is also its deny decision
+//! on standard output, which is how Copilot passes a reason to the agent. Antigravity
+//! ignores a hook that exits with anything but 0, so for Antigravity `check-edit`
+//! always exits 0 and its decision, allow or deny, is on standard output.
 //!
 //! Every error blocks: a payload that is too large, not UTF-8, or not a shape Malefica
 //! knows; a directory outside a repository; and anything the edit check cannot read or
@@ -38,7 +39,8 @@ pub const MAX_PAYLOAD_BYTES: u64 = 64 * 1024 * 1024;
 /// What `check-edit` tells the host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
-    /// The exit code: 0 to allow, [`BLOCKED`] to block.
+    /// The exit code: 0 to allow, [`BLOCKED`] to block, and 0 either way for
+    /// Antigravity, which reads the decision from standard output.
     pub exit: u8,
     /// What to write on standard error.
     pub stderr: Option<String>,
@@ -47,25 +49,40 @@ pub struct Answer {
 }
 
 impl Answer {
-    fn allowed() -> Self {
+    fn allowed(host: Host) -> Self {
+        // Antigravity counts a hook with no JSON output as a failed hook, which it
+        // logs, so its allow is written out.
+        let stdout = (host == Host::Antigravity).then(|| json!({"decision": "allow"}).to_string());
         Self {
             exit: 0,
             stderr: None,
-            stdout: None,
+            stdout,
         }
     }
 
     fn blocked(host: Host, reason: &str) -> Self {
         let text = format!("malefica: {reason}");
-        let stdout = (host == Host::Copilot).then(|| {
-            json!({
-                "permissionDecision": "deny",
-                "permissionDecisionReason": text,
-            })
-            .to_string()
-        });
+        let (exit, stdout) = match host {
+            Host::Copilot => (
+                BLOCKED,
+                Some(
+                    json!({
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": text,
+                    })
+                    .to_string(),
+                ),
+            ),
+            // Antigravity lets a call run when its hook exits with anything but 0, so
+            // the block is a deny decision from a hook that succeeded.
+            Host::Antigravity => (
+                0,
+                Some(json!({"decision": "deny", "reason": text}).to_string()),
+            ),
+            _ => (BLOCKED, None),
+        };
         Self {
-            exit: BLOCKED,
+            exit,
             stderr: Some(text),
             stdout,
         }
@@ -126,10 +143,10 @@ pub fn check_edit<G: Fn() -> Command + Copy>(
         Err(error) => return Answer::unchecked(host, &error.to_string()),
     };
     if request.paths.is_empty() {
-        return Answer::allowed();
+        return Answer::allowed(host);
     }
     match judge(host, place, request) {
-        Ok(Verdict::Allowed) => Answer::allowed(),
+        Ok(Verdict::Allowed) => Answer::allowed(host),
         Ok(Verdict::Refused { message, .. }) => Answer::blocked(host, &message),
         Err(error) => Answer::unchecked(host, &error),
     }

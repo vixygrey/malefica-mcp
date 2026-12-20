@@ -51,7 +51,8 @@ enum Commands {
     #[command(visible_alias = "convene")]
     Init {
         /// Also install the edit-check adapter for this host: claude-code, codex,
-        /// copilot, pi, oh-my-pi, or opencode. May be given more than once.
+        /// copilot, pi, oh-my-pi, opencode, or antigravity. May be given more than
+        /// once.
         #[arg(long = "host", value_name = "HOST", value_parser = parse_host)]
         hosts: Vec<Host>,
     },
@@ -102,11 +103,12 @@ enum Commands {
     },
     /// Judge a host's file edit before it happens, from the host's pre-edit hook payload
     /// on standard input. Exits 0 to allow the edit and 2 to block it, with the reason on
-    /// standard error. A host's adapter runs this; run it only from one.
+    /// standard error; for antigravity it exits 0 either way and prints the decision on
+    /// standard output. A host's adapter runs this; run it only from one.
     #[command(name = "check-edit")]
     CheckEdit {
         /// The host whose payload is on standard input: claude-code, codex, copilot, pi,
-        /// oh-my-pi, or opencode.
+        /// oh-my-pi, opencode, or antigravity.
         #[arg(long, value_name = "HOST", value_parser = parse_host)]
         host: Host,
     },
@@ -179,14 +181,16 @@ enum AdaptersCommand {
     /// file it does not own. Exits 0 when every adapter is in place, 1 when one could
     /// not be installed, and 2 when it cannot install.
     Install {
-        /// The hosts: claude-code, codex, copilot, pi, oh-my-pi, or opencode.
+        /// The hosts: claude-code, codex, copilot, pi, oh-my-pi, opencode, or
+        /// antigravity.
         #[arg(value_name = "HOST", required = true, value_parser = parse_host)]
         hosts: Vec<Host>,
     },
     /// Print one host's adapter on standard output, and where it goes on standard
     /// error, to review it or install it by hand.
     Print {
-        /// The host: claude-code, codex, copilot, pi, oh-my-pi, or opencode.
+        /// The host: claude-code, codex, copilot, pi, oh-my-pi, opencode, or
+        /// antigravity.
         #[arg(value_name = "HOST", value_parser = parse_host)]
         host: Host,
     },

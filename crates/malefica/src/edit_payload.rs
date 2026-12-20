@@ -2,9 +2,9 @@
 //!
 //! Each host's adapter passes the host's payload to the edit check on stdin, so payload
 //! parsing lives here and is tested in one place. The command hooks of Claude Code,
-//! Codex, and Copilot CLI send their documented JSON. The TypeScript adapters for Pi,
-//! Oh My Pi, and OpenCode send `{"cwd": ..., "tool_name": ..., "tool_input": ...}`
-//! built from the event.
+//! Codex, Copilot CLI, and Antigravity send their documented JSON. The TypeScript
+//! adapters for Pi, Oh My Pi, and OpenCode send
+//! `{"cwd": ..., "tool_name": ..., "tool_input": ...}` built from the event.
 //!
 //! A tool that does not edit files yields no edit. An edit tool whose payload names no
 //! path is an error, so a payload shape this module does not know blocks the edit
@@ -24,17 +24,19 @@ pub enum Host {
     Pi,
     OhMyPi,
     OpenCode,
+    Antigravity,
 }
 
 impl Host {
     /// Every host, in documentation order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::ClaudeCode,
         Self::Codex,
         Self::Copilot,
         Self::Pi,
         Self::OhMyPi,
         Self::OpenCode,
+        Self::Antigravity,
     ];
 
     /// The name used on the command line.
@@ -46,6 +48,7 @@ impl Host {
             Self::Pi => "pi",
             Self::OhMyPi => "oh-my-pi",
             Self::OpenCode => "opencode",
+            Self::Antigravity => "antigravity",
         }
     }
 
@@ -76,6 +79,7 @@ const MAX_SESSION_BYTES: usize = 128;
 fn session_id(host: Host, value: &Value) -> Option<String> {
     let keys: &[&str] = match host {
         Host::Copilot => &["sessionId", "session_id"],
+        Host::Antigravity => &["conversationId"],
         _ => &["session_id"],
     };
     keys.iter()
@@ -128,6 +132,7 @@ pub fn parse(host: Host, payload: &str) -> Result<EditRequest, PayloadError> {
     let session = session_id(host, &value);
     let (tool, input) = match host {
         Host::Copilot => copilot_tool(&value),
+        Host::Antigravity => antigravity_tool(&value),
         _ => (
             text(&value, "tool_name").unwrap_or_default().to_string(),
             value.get("tool_input").cloned().unwrap_or(Value::Null),
@@ -166,6 +171,16 @@ fn copilot_tool(value: &Value) -> (String, Value) {
     (
         text(value, "tool_name").unwrap_or_default().to_string(),
         value.get("tool_input").cloned().unwrap_or(Value::Null),
+    )
+}
+
+/// The tool name and arguments from an Antigravity `PreToolUse` payload, which sends
+/// them as `toolCall.name` and `toolCall.args`.
+fn antigravity_tool(value: &Value) -> (String, Value) {
+    let call = value.get("toolCall").unwrap_or(&Value::Null);
+    (
+        text(call, "name").unwrap_or_default().to_string(),
+        call.get("args").cloned().unwrap_or(Value::Null),
     )
 }
 
@@ -215,6 +230,10 @@ fn edited_paths(host: Host, tool: &str, input: &Value) -> Option<Vec<String>> {
         Host::OpenCode => match tool {
             "edit" | "write" | "multiedit" => push(&mut paths, input, &["filePath", "path"]),
             "apply_patch" | "patch" => push_patch(&mut paths, input, &["patchText"]),
+            _ => return None,
+        },
+        Host::Antigravity => match tool {
+            "write_file" | "edit_file" => push(&mut paths, input, &["Path"]),
             _ => return None,
         },
     }

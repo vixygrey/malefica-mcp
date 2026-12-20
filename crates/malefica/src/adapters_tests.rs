@@ -239,6 +239,92 @@ fn a_file_of_its_own_with_other_content_is_a_conflict_that_says_what_to_compare(
 }
 
 #[test]
+fn an_antigravity_hooks_file_gains_malefica_s_hook_after_the_others_and_keeps_the_rest() {
+    let dir = TempDir::new().unwrap();
+    let before = "{\n  \"my-linter-hook\": {\n    \"PostToolUse\": [{\"matcher\": \"run_command\", \"hooks\": [{\"command\": \"./lint.sh\"}]}]\n  },\n  \"safety-gate\": {\"enabled\": false, \"PreToolUse\": []}\n}\n";
+    write(dir.path(), ".agents/hooks.json", before);
+    let plans = install(&dir, &[Host::Antigravity]);
+    assert_eq!(plans[0].action, Action::Merge);
+    let after = read(dir.path(), ".agents/hooks.json");
+    // Every byte before the new hook is kept, and so is the end of the file.
+    let kept = before.trim_end().trim_end_matches('}').trim_end();
+    assert!(
+        after.starts_with(&format!(
+            "{kept},\n  \"malefica-check-edit\": {{\n    \"PreToolUse\": [\n"
+        )),
+        "{after}"
+    );
+    assert!(after.ends_with("    ]\n  }\n}\n"), "{after}");
+    let hooks: Value = serde_json::from_str(&after).unwrap();
+    assert_eq!(hooks["safety-gate"]["enabled"], false);
+    assert_eq!(
+        hooks["malefica-check-edit"]["PreToolUse"][0]["matcher"],
+        "write_file|edit_file"
+    );
+    let ours: Value = serde_json::from_str(adapter(Host::Antigravity).contents).unwrap();
+    assert_eq!(hooks["malefica-check-edit"], ours["malefica-check-edit"]);
+    assert_eq!(
+        install(&dir, &[Host::Antigravity])[0].action,
+        Action::Unchanged
+    );
+}
+
+#[test]
+fn an_antigravity_hooks_file_that_runs_the_check_or_uses_the_name_is_judged_by_its_content() {
+    let ours: Value = serde_json::from_str(adapter(Host::Antigravity).contents).unwrap();
+    let compact = ours.to_string();
+    let hand_written = r#"{"mine": {"PreToolUse": [{"matcher": "write_file", "hooks": [{"command": "malefica check-edit --host antigravity"}]}]}}"#;
+    // Malefica's hook formatted another way, or another hook that runs the check, is
+    // already installed.
+    for body in [compact.as_str(), hand_written] {
+        let dir = TempDir::new().unwrap();
+        write(dir.path(), ".agents/hooks.json", body);
+        let plans = install(&dir, &[Host::Antigravity]);
+        assert_eq!(plans[0].action, Action::Unchanged, "{body}");
+        assert_eq!(read(dir.path(), ".agents/hooks.json"), body);
+    }
+    let changed = r#"{"malefica-check-edit": {"enabled": false, "PreToolUse": []}}"#;
+    let twice = format!(
+        r#"{{"malefica-check-edit": {}, "malefica-check-edit": {{}}}}"#,
+        ours["malefica-check-edit"]
+    );
+    for (body, expected) in [
+        (
+            changed,
+            "it has a hook named `malefica-check-edit` that is not Malefica's, so it was not changed; compare it with `malefica adapters print antigravity`",
+        ),
+        (
+            twice.as_str(),
+            "it has `malefica-check-edit` more than once",
+        ),
+        ("[]", "it is not a JSON object"),
+        ("{\"a\": 1", "it is not valid JSON"),
+    ] {
+        let dir = TempDir::new().unwrap();
+        write(dir.path(), ".agents/hooks.json", body);
+        let fs = RepositoryFs::open(dir.path()).unwrap();
+        let plans = plan(&fs, &[Host::Antigravity]).unwrap();
+        let Action::Conflict { reason } = &plans[0].action else {
+            panic!("{body}: {plans:?}")
+        };
+        assert!(reason.starts_with(expected), "{body}: {reason}");
+    }
+}
+
+#[test]
+fn the_antigravity_report_says_its_workspace_must_be_trusted() {
+    let dir = TempDir::new().unwrap();
+    let plans = install(&dir, &[Host::Antigravity]);
+    assert_eq!(
+        report(&plans),
+        [
+            "Adapter for antigravity: wrote .agents/hooks.json.",
+            "  Antigravity runs a workspace's hooks only once every folder in the project is trusted: trust them when Antigravity asks, or in Settings > Projects in the Antigravity App.",
+        ]
+    );
+}
+
+#[test]
 fn a_target_changed_after_planning_stops_the_install() {
     let dir = TempDir::new().unwrap();
     let fs = RepositoryFs::open(dir.path()).unwrap();

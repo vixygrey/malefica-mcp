@@ -1,12 +1,12 @@
 //! The host adapters: the files that make a host run `malefica check-edit` before each
-//! file-edit tool call, and their installer (the host-adapters decision, decided on #14
-//! and #172).
+//! file-edit tool call, and their installer (the host-adapters decision, decided on #14,
+//! #172, and #173).
 //!
 //! The files live in `crates/malefica/adapters/` and are embedded here, so the shipped
-//! binary and the tests use the same bytes. Claude Code and Codex keep hooks in a
-//! settings file other tools share, so an install adds Malefica's entry after any
-//! already there and changes no other entry, as the hook coexistence rules Malefica
-//! shares with Hexward require. Every other adapter is a file of its own.
+//! binary and the tests use the same bytes. Claude Code, Codex, and Antigravity keep
+//! hooks in a settings file other tools share, so an install adds Malefica's entry
+//! after any already there and changes no other entry, as the hook coexistence rules
+//! Malefica shares with Hexward require. Every other adapter is a file of its own.
 //!
 //! An install plans every target before it writes any, so a target it cannot use leaves
 //! every file as it was. It never replaces a file it does not own, and it writes only
@@ -61,6 +61,10 @@ pub const fn adapter(host: Host) -> Adapter {
             ".opencode/plugins/malefica-check-edit.ts",
             include_str!("../adapters/opencode.ts"),
         ),
+        Host::Antigravity => (
+            ".agents/hooks.json",
+            include_str!("../adapters/antigravity.hooks.json"),
+        ),
     };
     Adapter {
         host,
@@ -77,9 +81,22 @@ pub fn is_target(path: &Path) -> bool {
         .any(|host| Path::new(adapter(*host).target) == path)
 }
 
-/// Whether the host's adapter goes in a settings file other tools share.
-const fn is_shared(host: Host) -> bool {
-    matches!(host, Host::ClaudeCode | Host::Codex)
+/// How Malefica's hook joins a settings file other tools share.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shared {
+    /// As an entry in the file's `hooks.PreToolUse` list.
+    PreToolUse,
+    /// As a hook under Malefica's own name, in a file that maps hook names to hooks.
+    Named,
+}
+
+/// How the host's adapter shares its file, or `None` when the file is its own.
+const fn shared(host: Host) -> Option<Shared> {
+    match host {
+        Host::ClaudeCode | Host::Codex => Some(Shared::PreToolUse),
+        Host::Antigravity => Some(Shared::Named),
+        Host::Copilot | Host::Pi | Host::OhMyPi | Host::OpenCode => None,
+    }
 }
 
 /// What installing one adapter does to its target.
@@ -157,11 +174,13 @@ pub fn plan(fs: &RepositoryFs, hosts: &[Host]) -> Result<Vec<Plan>, AdapterError
         let (action, contents) = match &preimage {
             None => (Action::Create, Some(adapter.contents.as_bytes().to_vec())),
             Some(bytes) if bytes == adapter.contents.as_bytes() => (Action::Unchanged, None),
-            Some(bytes) if is_shared(host) => match merged(bytes, adapter.contents) {
-                Ok(Some(text)) => (Action::Merge, Some(text.into_bytes())),
-                Ok(None) => (Action::Unchanged, None),
-                Err(reason) => (Action::Conflict { reason }, None),
-            },
+            Some(bytes) if let Some(how) = shared(host) => {
+                match merged(how, host, bytes, adapter.contents) {
+                    Ok(Some(text)) => (Action::Merge, Some(text.into_bytes())),
+                    Ok(None) => (Action::Unchanged, None),
+                    Err(reason) => (Action::Conflict { reason }, None),
+                }
+            }
             Some(_) => (
                 Action::Conflict {
                     reason: format!(
@@ -260,22 +279,45 @@ const fn before_it_runs(host: Host) -> Option<&'static str> {
         ),
         Host::Pi => Some("Pi loads a project's extensions only once you trust the project."),
         Host::OpenCode => Some("OpenCode loads it the next time it starts or reloads its plugins."),
+        Host::Antigravity => Some(
+            "Antigravity runs a workspace's hooks only once every folder in the project is trusted: trust them when Antigravity asks, or in Settings > Projects in the Antigravity App.",
+        ),
         Host::ClaudeCode | Host::Copilot | Host::OhMyPi => None,
     }
 }
 
-/// `existing` with the adapter's `hooks.PreToolUse` entry added after the entries
-/// already there, `None` when it already runs the edit check, or why it cannot be
-/// merged.
+/// `existing` with the host's adapter merged in, `None` when it already runs the edit
+/// check, or why it cannot be merged.
 ///
 /// The entry is inserted into the file's text, so every other byte stays as it was:
 /// key order, formatting, and other tools' entries. The result must read back as the
 /// existing settings with exactly that entry added, or nothing is written.
-fn merged(existing: &[u8], adapter: &str) -> Result<Option<String>, String> {
+fn merged(
+    how: Shared,
+    host: Host,
+    existing: &[u8],
+    adapter: &str,
+) -> Result<Option<String>, String> {
     let text = std::str::from_utf8(existing)
         .map_err(|_| "it is not UTF-8 text, so it was not changed".to_string())?;
     let settings: Value = serde_json::from_str(text)
         .map_err(|error| format!("it is not valid JSON ({error}), so it was not changed"))?;
+    match how {
+        Shared::PreToolUse => merged_pre_tool_use(text, &settings, adapter),
+        Shared::Named => merged_named(host, text, &settings, adapter),
+    }
+}
+
+/// The text that says the merged result did not read back as expected.
+const NOT_MERGED: &str = "Malefica could not add its entry without changing something else, so it was not changed; add the entry `malefica adapters print` shows by hand";
+
+/// `text` with the adapter's `hooks.PreToolUse` entry added after the entries already
+/// there, for Claude Code and Codex.
+fn merged_pre_tool_use(
+    text: &str,
+    settings: &Value,
+    adapter: &str,
+) -> Result<Option<String>, String> {
     let entry: Value = serde_json::from_str::<Value>(adapter)
         .map_err(|error| format!("Malefica's own adapter is not JSON ({error}); report this"))?
         .pointer("/hooks/PreToolUse/0")
@@ -320,9 +362,57 @@ fn merged(existing: &[u8], adapter: &str) -> Result<Option<String>, String> {
     }
     let reread: Result<Value, _> = serde_json::from_str(&merged);
     if reread.ok().as_ref() != Some(&expected) {
-        return Err(
-            "Malefica could not add its entry without changing something else, so it was not changed; add the entry `malefica adapters print` shows by hand".to_string(),
-        );
+        return Err(NOT_MERGED.to_string());
+    }
+    Ok(Some(merged))
+}
+
+/// `text`, a file that maps hook names to hooks, with the adapter's one hook added
+/// after the hooks already there, under its own name, for Antigravity.
+///
+/// A file where a hook already runs the edit check is left as it is. A file that uses
+/// Malefica's name for other content, or uses it twice, is not changed.
+fn merged_named(
+    host: Host,
+    text: &str,
+    settings: &Value,
+    adapter: &str,
+) -> Result<Option<String>, String> {
+    let own = || "Malefica's own adapter could not be read for merging; report this".to_string();
+    let adapter_root = skip_space(adapter, 0);
+    let [(name, start, end)] =
+        <[_; 1]>::try_from(members(adapter, adapter_root)).map_err(|_| own())?;
+    let hook: Value = serde_json::from_str(&adapter[start..end]).map_err(|_| own())?;
+    let hooks = settings
+        .as_object()
+        .ok_or("it is not a JSON object, so it was not changed")?;
+    let root = skip_space(text, 0);
+    if let Some((start, end)) = sole_member(text, root, &name)? {
+        let theirs: Value = serde_json::from_str(&text[start..end])
+            .map_err(|_| format!("its `{name}` hook could not be read, so it was not changed"))?;
+        if theirs == hook {
+            return Ok(None);
+        }
+        return Err(format!(
+            "it has a hook named `{name}` that is not Malefica's, so it was not changed; compare it with `malefica adapters print {}`, and remove it to install Malefica's",
+            host.name()
+        ));
+    }
+    if hooks.values().any(runs_check_edit) {
+        return Ok(None);
+    }
+    let piece = Piece {
+        text: &adapter[start..end],
+        indent: line_indent(adapter, start),
+    };
+    let merged = add_member(text, root, &name, &piece);
+    let mut expected = settings.clone();
+    if let Some(map) = expected.as_object_mut() {
+        map.insert(name, hook);
+    }
+    let reread: Result<Value, _> = serde_json::from_str(&merged);
+    if reread.ok().as_ref() != Some(&expected) {
+        return Err(NOT_MERGED.to_string());
     }
     Ok(Some(merged))
 }
