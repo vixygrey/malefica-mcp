@@ -176,7 +176,16 @@ impl Project {
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();
-        child.stdin.take().unwrap().write_all(payload).unwrap();
+        // A `check-edit` that exits without reading its input, as it does for a host
+        // it does not know, can close the pipe before the payload is written. That is
+        // an outcome the tests check by its exit code, not a failure (#177).
+        if let Err(error) = child.stdin.take().unwrap().write_all(payload) {
+            assert_eq!(
+                error.kind(),
+                std::io::ErrorKind::BrokenPipe,
+                "write the payload: {error}"
+            );
+        }
         child.wait_with_output().unwrap()
     }
 
@@ -281,7 +290,14 @@ fn a_payload_it_cannot_read_and_a_host_it_does_not_know_are_blocked() {
         "{}",
         stderr(&unreadable)
     );
-    let unknown = project.check_edit(project.root(), "cursor", &project.claude("src/a.rs"));
+    // A payload larger than any pipe buffer, so the refusal, which reads none of it,
+    // always closes the pipe before the payload is written (#177).
+    let large = json!({
+        "tool_name": "Write",
+        "tool_input": {"file_path": "src/a.rs", "content": "x".repeat(4 * 1024 * 1024)},
+    })
+    .to_string();
+    let unknown = project.check_edit(project.root(), "cursor", large.as_bytes());
     assert_eq!(unknown.status.code(), Some(BLOCKED));
     assert!(
         stderr(&unknown).contains("the host is one of claude-code, codex, copilot"),
