@@ -565,6 +565,18 @@ pub(super) fn schema_accepts(validator: &jsonschema::Validator, text: &str) -> b
 }
 
 #[test]
+fn the_schema_cannot_tell_a_whole_float_from_the_version() {
+    // JSON has one kind of number, so `1.0` read as JSON equals the version `1`;
+    // docs/formats/gates.md names it as a mistake only Malefica catches.
+    let text = MINIMAL.replace("version = 1\n", "version = 1.0\n");
+    assert_eq!(
+        only_message(&text),
+        "`version` must be the integer 1; write `version = 1`"
+    );
+    assert!(schema_accepts(&schema(), &text));
+}
+
+#[test]
 fn the_schema_accepts_the_examples_malefica_accepts() {
     let validator = schema();
     assert!(schema_accepts(&validator, MINIMAL));

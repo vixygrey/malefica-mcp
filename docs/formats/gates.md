@@ -65,6 +65,8 @@ max_wait = "15m"
 | `environment.allow` | No | Up to 100 variable names, as below | None beyond the built-in names |
 | `queue.max_wait` | No | A duration | `"15m"` |
 
+- **The version** is the integer `1`, and Malefica refuses the float `1.0`.
+  JSON has one kind of number, so the schema cannot tell them apart.
 - **Commands** run through `/bin/sh -c` in the worktree root, with standard input closed.
   A command is one line of plain text, at most 4096 bytes, with no control characters, so the trust prompt shows exactly what will run.
   Longer steps belong in a script in the repository.

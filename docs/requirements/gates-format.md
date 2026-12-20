@@ -49,7 +49,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   One rejected pattern MUST reject the whole file.
   Test: `file_pattern::tests::each_unsupported_form_is_rejected_with_its_reason`, `file_class::prop_tests::one_rejected_pattern_rejects_the_whole_settings`
 - **GATES-14:** The published JSON Schema MUST accept every file a conforming reader accepts, and a reader MUST still check the rules the schema cannot express.
-  Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
+  Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`, `gates_config::tests::the_schema_cannot_tell_a_whole_float_from_the_version`
 - **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the reference's order, the first giving the test template.
   It MUST only read those files, run nothing, and never replace existing settings.
   Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`, `init::tests::detecting_runs_nothing_and_changes_no_project_file_even_once_trusted`, `init::tests::a_configured_repository_keeps_its_settings_and_trusts_the_bases_commands`
