@@ -44,6 +44,7 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
         // `[toolchains]` accepts only names xtask can check.
         match toolchain.name.as_str() {
             "go" => findings.extend(compare_go(&toolchain.version, now, cooldown, &curl)?),
+            "node" => findings.extend(compare_node(&toolchain.version, now, cooldown, &curl)?),
             "rust-nightly" => {
                 findings.extend(compare_nightly(&toolchain.version, now, cooldown, &curl)?);
             }
@@ -412,6 +413,66 @@ fn compare_go(
             version: pinned,
             key: "go",
             source: "the Go module proxy",
+            then: "push, so CI installs it, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    ))
+}
+
+/// Node's release index: every release, with its date and its long-term support
+/// line, if any.
+const NODE_INDEX: &str = "https://nodejs.org/dist/index.json";
+
+/// Findings for the Node pin, against Node's long-term support releases. Only those
+/// are candidates, so a current or pre-release line never becomes the pin.
+fn compare_node(
+    pinned: &str,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let index = |reason: String| XtaskError::Registry {
+        tool: "node".to_string(),
+        reason,
+    };
+    let text = get(NODE_INDEX).map_err(index)?;
+    let json: serde_json::Value =
+        serde_json::from_str(&text).map_err(|error| index(error.to_string()))?;
+    let entries = json
+        .as_array()
+        .ok_or_else(|| index("the index is not a list of releases".to_string()))?;
+    let plain = pattern(r"^v(\d+)\.(\d+)\.(\d+)$")?;
+    let mut releases = Vec::new();
+    for entry in entries {
+        let field = |key: &str| entry.get(key).and_then(serde_json::Value::as_str);
+        let version =
+            field("version").ok_or_else(|| index("a release has no `version`".to_string()))?;
+        // `lts` is `false` outside a long-term support line, and the line's name in it.
+        let long_term = entry.get("lts").is_some_and(serde_json::Value::is_string);
+        let Some(caps) = plain.captures(version).filter(|_| long_term) else {
+            continue;
+        };
+        let part = |at: usize| caps[at].parse::<u64>().map_err(|e| index(e.to_string()));
+        // The index gives a release's UTC date; it counts as published at midnight.
+        let date = field("date").ok_or_else(|| index(format!("{version} has no `date`")))?;
+        let published = format!("{date}T00:00:00Z")
+            .parse::<Timestamp>()
+            .map_err(|error| index(format!("{version}: {error}")))?;
+        releases.push(Release {
+            version: (part(1)?, part(2)?, part(3)?),
+            text: version.trim_start_matches('v').to_string(),
+            yanked: false,
+            published,
+        });
+    }
+    Ok(judge(
+        &Pin {
+            name: "node",
+            version: pinned,
+            key: "node",
+            source: "Node's long-term support releases",
             then: "push, so CI installs it, and run the checks",
         },
         &releases,
@@ -857,6 +918,83 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("set `go` to \"1.27.5\""), "{text}");
+    }
+
+    /// Node's release index with `releases`, each `(version, date, lts)`.
+    fn node_index(
+        releases: &'static [(&'static str, &'static str, Option<&'static str>)],
+    ) -> impl Fn(&str) -> Result<String, String> {
+        move |url: &str| {
+            if url != NODE_INDEX {
+                return Err(format!("404 for {url}"));
+            }
+            let entries: Vec<serde_json::Value> = releases
+                .iter()
+                .map(|(version, date, lts)| {
+                    serde_json::json!({
+                        "version": version,
+                        "date": date,
+                        "lts": lts.map_or(serde_json::Value::Bool(false), serde_json::Value::from),
+                    })
+                })
+                .collect();
+            Ok(serde_json::Value::Array(entries).to_string())
+        }
+    }
+
+    #[test]
+    fn a_node_pin_at_the_newest_cleared_long_term_release_passes() {
+        let get = node_index(&[
+            ("v27.0.0", "2026-11-01", None),
+            ("v26.15.1", "2026-12-12", Some("Lithium")),
+            ("v26.15.0", "2026-12-01", Some("Lithium")),
+            ("v27.1.0-rc.1", "2026-11-20", None),
+        ]);
+        assert!(
+            compare_node("26.15.0", now(), WEEK, &get)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_long_term_node_release_that_cleared_the_cooldown_is_reported() {
+        let get = node_index(&[
+            ("v27.0.0", "2026-11-01", None),
+            ("v26.15.0", "2026-12-01", Some("Lithium")),
+            ("v26.14.0", "2026-11-20", Some("Lithium")),
+        ]);
+        let findings = compare_node("26.14.0", now(), WEEK, &get).unwrap();
+        assert_eq!(findings.len(), 1);
+        let text = findings[0].to_string();
+        assert!(
+            text.contains("node is pinned to 26.14.0, but 26.15.0 has been out"),
+            "{text}"
+        );
+        assert!(text.contains("set `node` to \"26.15.0\""), "{text}");
+        let missing = compare_node("27.0.0", now(), WEEK, &get).unwrap();
+        assert!(
+            missing[0]
+                .to_string()
+                .contains("node 27.0.0 is not on Node's long-term support releases"),
+            "{}",
+            missing[0]
+        );
+    }
+
+    #[test]
+    fn an_unreadable_node_index_is_an_error() {
+        for body in [
+            "not json",
+            "{}",
+            "[{\"date\": \"2026-12-01\"}]",
+            "[{\"version\": \"v26.1.0\", \"lts\": \"L\"}]",
+        ] {
+            let get = move |_: &str| Ok::<_, String>(body.to_string());
+            assert!(compare_node("26.1.0", now(), WEEK, &get).is_err(), "{body}");
+        }
+        let down = |_: &str| Err::<String, _>("connection refused".to_string());
+        assert!(compare_node("26.1.0", now(), WEEK, &down).is_err());
     }
 
     #[test]

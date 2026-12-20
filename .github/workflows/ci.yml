@@ -11,10 +11,10 @@
 # commit that passed on every platform.
 #
 # No tool or toolchain version is written here. The Rust toolchain comes from
-# rust-toolchain.toml, and the tools, the Go toolchain, and the fuzzing nightly
-# from xtask/tools.toml, which Dependabot and `cargo xtask outdated-tools` keep
-# current. `cargo xtask check workflows` fails if a version appears in this
-# file.
+# rust-toolchain.toml, and the tools, the Go and Node toolchains, and the
+# fuzzing nightly from xtask/tools.toml, which Dependabot and `cargo xtask
+# outdated-tools` keep current. `cargo xtask check workflows` fails if a version
+# appears in this file.
 name: CI
 
 on:
@@ -81,6 +81,15 @@ jobs:
         with:
           go-version-file: ${{ runner.temp }}/.go-version
           cache: false
+      # The host adapter tests load the TypeScript adapters in a Node that strips
+      # types, and other tests run node and npm. Its version comes from
+      # xtask/tools.toml, so every runner tests the same Node.
+      - name: Read the pinned Node version
+        run: cargo xtask toolchain-version node > "$RUNNER_TEMP/.node-version"
+      - name: Install the pinned Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ${{ runner.temp }}/.node-version
       - name: Restore the pinned tools
         if: ${{ !matrix.target }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

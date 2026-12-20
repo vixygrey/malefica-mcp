@@ -43,8 +43,15 @@ sha256 = "393488513aed286d7a5a978a1fe79b2f5a8802927242a2d241ff10c1a8e8c885"
 # macOS runners do not put it on PATH, so CI installs this version with
 # actions/setup-go, reading it from `cargo xtask toolchain-version go`.
 # `cargo xtask outdated-tools` compares it with the Go module proxy.
+#
+# The host adapter tests load the TypeScript adapters in Node, which must strip
+# types itself, and the cross-language and hook manager tests run node and npm.
+# CI installs this version with actions/setup-node, reading it from `cargo xtask
+# toolchain-version node`. `cargo xtask outdated-tools` compares it with Node's
+# long-term support releases.
 [toolchains]
 go = "1.27.5"
+node = "26.15.0"
 # The nightly Rust that `cargo xtask fuzz` runs cargo-fuzz with, because
 # libFuzzer needs compiler flags only nightly accepts. Nothing else builds with it.
 # `cargo xtask outdated-tools` reports it once it is more than 28 days older than

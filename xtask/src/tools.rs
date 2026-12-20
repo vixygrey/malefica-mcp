@@ -365,7 +365,7 @@ pub fn sha256(bytes: &[u8]) -> String {
 }
 
 /// The language toolchains `[toolchains]` may pin.
-pub const TOOLCHAINS: &[&str] = &["go", "rust-nightly"];
+pub const TOOLCHAINS: &[&str] = &["go", "node", "rust-nightly"];
 
 /// One language toolchain pinned to an exact version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -788,7 +788,7 @@ mod tests {
         assert!(parse_toolchains("[tools]\n", path).unwrap().is_empty());
         for (text, reason) in [
             (
-                "[toolchains]\nnode = \"22.0.0\"\n",
+                "[toolchains]\nzig = \"0.15.0\"\n",
                 "not a toolchain xtask can check",
             ),
             ("[toolchains]\ngo = \"1.27\"\n", "not an exact version"),
@@ -807,11 +807,16 @@ mod tests {
     }
 
     #[test]
-    fn the_repository_pins_go_and_a_nightly() {
+    fn the_repository_pins_go_node_and_a_nightly() {
         let root = &crate::workspace_root().unwrap();
-        let version = toolchain_version(root, "go").unwrap();
-        assert!(pattern(r"^\d+\.\d+\.\d+$").unwrap().is_match(&version));
-        assert!(toolchain_version(root, "node").is_err());
+        for name in ["go", "node"] {
+            let version = toolchain_version(root, name).unwrap();
+            assert!(
+                pattern(r"^\d+\.\d+\.\d+$").unwrap().is_match(&version),
+                "{name}"
+            );
+        }
+        assert!(toolchain_version(root, "zig").is_err());
         let nightly = toolchain_version(root, "rust-nightly").unwrap();
         assert!(nightly.parse::<jiff::civil::Date>().is_ok(), "{nightly}");
     }
