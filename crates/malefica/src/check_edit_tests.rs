@@ -1,6 +1,7 @@
 //! Tests for `check-edit`, with real git, records, and files, and payloads in each
 //! host's documented shape.
 
+use std::fs;
 use std::io;
 
 use serde_json::{Value, json};
@@ -8,8 +9,9 @@ use tempfile::TempDir;
 
 use super::*;
 use crate::edit_check::tests::{open, project};
-use crate::record_entry::{Body, Check};
-use crate::test_git::{git, hermetic_git, write};
+use crate::record_entry::{Body, Check, RecordEntry};
+use crate::repository_state::{BaseChoice, RepositoryStore};
+use crate::test_git::{committed_repo, git, hermetic_git, write};
 use crate::test_project::Project;
 
 const SESSION: &str = "550e8400-e29b-41d4-a716-446655440000";
@@ -347,4 +349,238 @@ fn a_repository_with_no_commits_blocks_only_protected_paths() {
     };
     assert_eq!(edit("src/a.rs"), Answer::allowed(Host::ClaudeCode));
     assert_eq!(edit(".malefica/runtime/evidence.jsonl").exit, BLOCKED);
+}
+
+/// A second repository with Malefica's settings committed, the way `project()` makes
+/// one, set up in `session`'s user state only when `choose` is set.
+fn other_project(session: &Project, choose: bool) -> Project {
+    let other = project();
+    if choose {
+        let accepted = other.base_commit();
+        RepositoryStore::open(other.root(), &session.state, hermetic_git)
+            .unwrap()
+            .update(|state| {
+                state.base = Some(BaseChoice::Ref {
+                    name: crate::test_project::MAIN.to_string(),
+                    accepted,
+                });
+            })
+            .unwrap();
+    }
+    other
+}
+
+/// The `refused` entries in `record`, which a new chain's `opened` entry precedes.
+fn refusals(record: Vec<RecordEntry>) -> Vec<RecordEntry> {
+    record
+        .into_iter()
+        .filter(|entry| matches!(entry.body, Body::Refused { .. }))
+        .collect()
+}
+
+/// The `refused` entries in `other`'s record, kept with `session`'s user state.
+fn record_in(other: &Project, session: &Project) -> Vec<RecordEntry> {
+    refusals(
+        Record::new(other.root(), &other.fs, &session.state, hermetic_git)
+            .read()
+            .unwrap(),
+    )
+}
+
+#[test]
+fn an_edit_in_another_repository_without_malefica_is_allowed_and_writes_nothing_there() {
+    let project = project();
+    let other = committed_repo(&[("src/b.rs", "fn b() {}\n")]);
+    let path = other.path().join("src/b.rs");
+    let allowed = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(allowed, Answer::allowed(Host::ClaudeCode));
+    assert!(!other.path().join(".malefica").exists());
+    assert!(project.record().read().unwrap().is_empty());
+}
+
+#[test]
+fn an_edit_in_another_set_up_repository_is_judged_and_recorded_there() {
+    let project = project();
+    let other = other_project(&project, true);
+    let root = other.root().canonicalize().unwrap();
+    let path = other.root().join("src/a.rs");
+    let blocked = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(blocked.exit, BLOCKED);
+    let text = stderr(&blocked);
+    assert!(
+        text.starts_with(&format!(
+            "malefica: in {}: refused: src/a.rs is not covered by an open TDD cycle.",
+            root.display()
+        )),
+        "{text}"
+    );
+    assert!(
+        text.ends_with(&format!(
+            "That repository is not this session's, so open its cycle with a Malefica server started in {}.",
+            root.display()
+        )),
+        "{text}"
+    );
+    let entries = record_in(&other, &project);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].context.session.as_deref(), Some(SESSION));
+    assert!(project.record().read().unwrap().is_empty());
+    // A test file there needs no cycle.
+    let test_file = other.root().join("tests/x.rs");
+    let allowed = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), test_file.to_str().unwrap()),
+    );
+    assert_eq!(allowed, Answer::allowed(Host::ClaudeCode));
+}
+
+#[test]
+fn another_repository_with_committed_settings_and_no_base_blocks_until_one_is_chosen() {
+    let project = project();
+    let other = other_project(&project, false);
+    let path = other.root().join("src/a.rs");
+    let blocked = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(blocked.exit, BLOCKED);
+    assert!(
+        stderr(&blocked).starts_with(&format!(
+            "malefica: in {}: the edit is blocked because Malefica could not check it: ",
+            other.root().canonicalize().unwrap().display()
+        )),
+        "{blocked:?}"
+    );
+}
+
+#[test]
+fn paths_in_two_repositories_are_each_judged_and_recorded_in_their_own() {
+    let project = project();
+    let other = other_project(&project, true);
+    let root = other.root().canonicalize().unwrap();
+    let patch = format!(
+        "*** Begin Patch\n*** Update File: src/a.rs\n@@\n-a\n+b\n*** Update File: {}\n@@\n-a\n+b\n*** End Patch\n",
+        other.root().join("src/b.rs").display()
+    );
+    let payload = json!({
+        "session_id": SESSION,
+        "cwd": project.root(),
+        "tool_name": "apply_patch",
+        "tool_input": {"command": patch},
+    });
+    let blocked = answer(&project, Host::Codex, &payload);
+    assert_eq!(blocked.exit, BLOCKED);
+    let text = stderr(&blocked);
+    assert!(
+        text.starts_with("malefica: refused: src/a.rs is not covered"),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!(
+            " in {}: refused: src/b.rs is not covered",
+            root.display()
+        )),
+        "{text}"
+    );
+    let ours = refusals(project.record().read().unwrap());
+    let theirs = record_in(&other, &project);
+    for (entries, path) in [(&ours, "src/a.rs"), (&theirs, "src/b.rs")] {
+        assert_eq!(entries.len(), 1, "{path}");
+        assert!(
+            matches!(
+                &entries[0].body,
+                Body::Refused { check: Check::Edit, paths, .. } if paths == &[path]
+            ),
+            "{:?}",
+            entries[0].body
+        );
+    }
+}
+
+#[test]
+fn a_file_in_a_nested_repository_belongs_to_it_not_to_the_outer_one() {
+    let project = project();
+    let nested = project.root().join("vendor/lib");
+    write(&nested, "src/x.rs", "fn x() {}\n");
+    git(&nested, &["init", "-q", "-b", "main"]);
+    git(&nested, &["add", "-A"]);
+    git(&nested, &["commit", "-q", "-m", "init"]);
+    // The outer project would refuse `vendor/lib/src/x.rs` as its own uncovered
+    // implementation file; the nested repository has no Malefica, so it is allowed.
+    let allowed = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), "vendor/lib/src/x.rs"),
+    );
+    assert_eq!(allowed, Answer::allowed(Host::ClaudeCode));
+    let blocked = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), "vendor/src/y.rs"),
+    );
+    assert_eq!(blocked.exit, BLOCKED, "{blocked:?}");
+}
+
+#[test]
+fn an_edit_in_a_repository_git_cannot_read_is_blocked() {
+    let project = project();
+    let broken = TempDir::new().unwrap();
+    fs::write(
+        broken.path().join(".git"),
+        "gitdir: /nonexistent/malefica\n",
+    )
+    .unwrap();
+    let path = broken.path().join("src/x.rs");
+    let blocked = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(blocked.exit, BLOCKED);
+    assert!(
+        stderr(&blocked).contains("cannot tell which repository"),
+        "{blocked:?}"
+    );
+}
+
+#[test]
+fn another_repository_whose_state_cannot_be_read_is_blocked_not_allowed() {
+    let project = project();
+    let other = other_project(&project, true);
+    // Every repository's state file is unreadable, but only the other repository's is
+    // read: the call edits nothing in the session's.
+    let states = project.state.path().join("repositories");
+    for file in fs::read_dir(&states).unwrap() {
+        let file = file.unwrap().path();
+        if file
+            .extension()
+            .is_some_and(|extension| extension == "json")
+        {
+            fs::write(file, "not json").unwrap();
+        }
+    }
+    let path = other.root().join("src/a.rs");
+    let blocked = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(blocked.exit, BLOCKED);
+    assert!(
+        stderr(&blocked).starts_with(&format!(
+            "malefica: in {}: the edit is blocked because Malefica could not check it: ",
+            other.root().canonicalize().unwrap().display()
+        )),
+        "{blocked:?}"
+    );
 }

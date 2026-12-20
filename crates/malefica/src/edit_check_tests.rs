@@ -1,5 +1,6 @@
 //! Tests for the edit check, with real git, records, and files.
 
+use std::fs;
 use std::os::unix::fs::symlink;
 
 use tempfile::TempDir;
@@ -9,7 +10,7 @@ use crate::record_entry::TrustSource;
 use crate::record_store::Record;
 use crate::tdd::TddStep;
 use crate::tdd_step::{Request, tdd_step};
-use crate::test_git::{hermetic_git, write};
+use crate::test_git::{git, hermetic_git, write};
 use crate::test_project::{Project, gates};
 
 pub(crate) fn project() -> Project {
@@ -382,4 +383,60 @@ fn protection_ignores_case_and_depth() {
     ] {
         assert!(!is_protected(path), "{path}");
     }
+}
+
+#[test]
+fn a_path_s_repository_is_the_worktree_git_finds_from_its_nearest_directory() {
+    let project = project();
+    let root = project.root().canonicalize().unwrap();
+    let of = |cwd: &Path, path: &str| repository_of(cwd, path, hermetic_git).unwrap();
+    assert_eq!(of(project.root(), "src/a.rs"), Some(root.clone()));
+    assert_eq!(
+        of(&project.root().join("src"), "../src/a.rs"),
+        Some(root.clone())
+    );
+    // A file that does not exist yet, under directories that do not either.
+    assert_eq!(of(project.root(), "new/deep/x.rs"), Some(root.clone()));
+    // Version control state belongs to the worktree it serves.
+    assert_eq!(of(project.root(), ".git/config"), Some(root.clone()));
+    assert_eq!(
+        of(project.root(), ".GIT/hooks/pre-commit"),
+        Some(root.clone())
+    );
+    // A repository inside the project is its own.
+    let nested = project.root().join("vendor/lib");
+    fs::create_dir_all(&nested).unwrap();
+    git(&nested, &["init", "-q", "-b", "main"]);
+    assert_eq!(
+        of(project.root(), "vendor/lib/src/x.rs"),
+        Some(nested.canonicalize().unwrap())
+    );
+    assert_eq!(of(project.root(), "vendor/README.md"), Some(root));
+}
+
+#[test]
+fn a_path_in_no_repository_has_none_and_a_repository_git_cannot_read_is_an_error() {
+    let dir = TempDir::new().unwrap();
+    let of = |path: &Path| repository_of(dir.path(), path.to_str().unwrap(), hermetic_git);
+    assert_eq!(of(&dir.path().join("loose/x.rs")).unwrap(), None);
+    // `..` that climbs above the file system root names no file at all.
+    assert_eq!(
+        repository_of(dir.path(), "/../x.rs", hermetic_git).unwrap(),
+        None
+    );
+    // A `.git` git cannot use is a broken repository, never no repository.
+    let broken = dir.path().join("broken");
+    fs::create_dir_all(&broken).unwrap();
+    fs::write(broken.join(".git"), "gitdir: /nonexistent/malefica\n").unwrap();
+    let error = of(&broken.join("src/x.rs")).unwrap_err();
+    assert!(matches!(error, EditError::Repository { .. }), "{error}");
+    let message = error.to_string();
+    assert!(
+        message.starts_with("cannot tell which repository"),
+        "{message}"
+    );
+    assert!(
+        message.contains("fix that repository, then try again"),
+        "{message}"
+    );
 }
