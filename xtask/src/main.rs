@@ -8,6 +8,7 @@ mod coverage;
 mod error;
 mod finding;
 mod fuzz;
+mod hedgewitch;
 mod ignored;
 mod links;
 mod markdown;
@@ -23,7 +24,7 @@ use std::process::ExitCode;
 use error::XtaskError;
 use finding::Finding;
 
-const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools | cargo xtask fuzz [seconds] | cargo xtask toolchain-version <toolchain>";
+const USAGE: &str = "usage: cargo xtask ci | cargo xtask check [links|markdown|workflows|toolchain|hedgewitch|coverage|deny] | cargo xtask install-tools [tool...] | cargo xtask outdated-tools | cargo xtask fuzz [seconds] | cargo xtask toolchain-version <toolchain>";
 
 /// What a command produced.
 #[derive(Debug)]
@@ -81,6 +82,7 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
         ["check", "links"] => links::check(&root).map(Outcome::Findings),
         ["check", "markdown"] => markdown::check(&root).map(Outcome::Findings),
         ["check", "coverage"] => coverage::check(&root).map(Outcome::Findings),
+        ["check", "hedgewitch"] => hedgewitch::check(&root).map(Outcome::Findings),
         ["outdated-tools"] => outdated::check(&root).map(Outcome::Findings),
         ["fuzz"] => fuzz::run(&root, fuzz::DEFAULT_SECONDS).map(Outcome::Findings),
         ["fuzz", seconds] => fuzz::run(&root, fuzz::seconds(seconds)?).map(Outcome::Findings),
@@ -103,12 +105,14 @@ fn run(args: &[String]) -> Result<Outcome, XtaskError> {
 /// Runs every check against the repository at `root`.
 fn check_all(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = check_documents(root)?;
+    findings.extend(hedgewitch::check(root)?);
     findings.extend(coverage::check(root)?);
     Ok(findings)
 }
 
 /// The checks that read files and run no tests. Coverage is not among them
-/// because it runs this crate's own tests, one of which calls this function.
+/// because it runs this crate's own tests, one of which calls this function, and
+/// neither is hedgewitch, which lists the workspace's tests, this crate's among them.
 fn check_documents(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     let mut findings = markdown::check(root)?;
     findings.extend(links::check(root)?);

@@ -62,9 +62,13 @@ jobs:
           {"name": "x86_64-unknown-linux-musl", "os": "ubuntu-latest", "target": "x86_64-unknown-linux-musl"},
           {"name": "aarch64-unknown-linux-musl", "os": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-musl"}]') }}
     steps:
+      # The whole history, so `origin/main` and its merge base with the checked-out
+      # commit are there: `cargo xtask check hedgewitch` compares the change with
+      # them, and fails rather than skip the comparison when they are missing.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
       - name: Add the musl target
