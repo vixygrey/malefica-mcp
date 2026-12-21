@@ -17,8 +17,8 @@ A failure on `main` on any platform gets a `bug` issue and is fixed before the n
 The `Checks` check must pass before a pull request can merge.
 It passes only when every `check` job, `commits`, `deny`, and `fuzz` passed, so a new job is required as soon as `Checks` needs it.
 The `commits` job refuses a pull request that contains a merge commit.
-Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
-`cargo xtask check` also runs Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, and test coverage.
+Run a single step on its own with `cargo xtask check links`, `markdown`, `workflows`, `toolchain`, `hedgewitch`, `coverage`, or `deny`, after `cargo xtask install-tools` has installed the tools.
+`cargo xtask check` also runs Markdown lint with [rumdl](https://github.com/rvben/rumdl), the internal link check, Hedgewitch's `tend`, and test coverage.
 The Trials, the eval suite, join it once [#16](https://github.com/vixygrey/malefica-mcp/issues/16) builds them.
 `rumdl` reads `.markdownlint.json` and the `<!-- markdownlint-disable MD013 -->` comment, so the Markdown rules are the markdownlint rules.
 Coverage runs the tests under `cargo-llvm-cov` and requires 80% of lines overall and 95% of lines in business logic, which is everything under `crates/malefica/src/`.
@@ -45,6 +45,20 @@ husky and pre-commit are pinned under `[downloads]` by version and the SHA-256 o
 They run on the system's `node` and `python3`.
 Without them the hook manager tests fail and say to run `cargo xtask install-tools lefthook husky pre-commit`, which the musl entries in CI run before their tests.
 When `cargo xtask outdated-tools` reports a newer husky or pre-commit, update its `sha256` with its `version`.
+
+`cargo xtask check hedgewitch` runs [Hedgewitch](https://github.com/vixygrey/hedgewitch)'s `tend` on the decision records and the requirement areas ([#182](https://github.com/vixygrey/malefica-mcp/issues/182)).
+It checks the records' format, length, and index, the areas' format, and every link into them, as Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) and [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) require.
+Every area is anchored, so it also gets two inputs:
+
+- The test list, from `cargo test --workspace --locked -- --list --format terse`, so every `Test:` must name a test the workspace has.
+- The base, `origin/main`, so a change since the merge base that touches an area's `paths` must touch the area too.
+  `tend` compares commits, so it judges committed changes, not uncommitted ones.
+  The check fails, saying what to fetch, when the clone has no `origin/main` or not enough history to reach the merge base, and CI's `check` job fetches the whole history for it.
+
+Its problems fail the check, and its warnings, such as a vague word with no number nearby, are printed without failing it, as `tend` treats them.
+Hedgewitch is not on crates.io yet, and its releases have Linux binaries only, while `cargo xtask ci` also runs on macOS.
+So `xtask/tools.toml` pins it under `[git-tools]` by release and by the full commit its release tag names, and `cargo xtask install-tools` builds it with `cargo install --git --rev --locked`.
+`cargo xtask outdated-tools` reports a newer release, a tag that no longer names the pinned commit, and the day it reaches crates.io, when the pin moves to `[tools]`.
 
 ## Fuzzing
 

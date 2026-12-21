@@ -16,6 +16,15 @@ rumdl = "0.4.2"
 # The fuzz targets in fuzz/ run under cargo-fuzz (`cargo xtask fuzz`).
 cargo-fuzz = "0.13.2"
 
+# Rust programs not yet on crates.io, built with `cargo install --git --rev
+# --locked` from the commit their release tag names; `rev` is that full commit
+# ID, so a moved tag changes nothing. `cargo xtask outdated-tools` checks each
+# against its GitHub releases and its tag, and reports when it reaches
+# crates.io, when the pin moves to [tools]. `cargo xtask check` runs
+# hedgewitch's `tend` on the decision records and requirement areas.
+[git-tools.hedgewitch]
+version = "0.3.0"
+rev = "f6351a0302d96efb407145d917e72889d17c8140"
 
 # Go programs, built with `go install` and the Go below, and checked by
 # `cargo xtask outdated-tools` against the Go module proxy. `cargo xtask check

@@ -47,7 +47,7 @@ Documents are layered; derived documents must never contradict their sources.
 2. `docs/decisions/<topic>.md`, and the estate-wide records in Muniment: design decisions, recorded only above the threshold in Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md).
    **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
    Cite a record by its topic, with a relative link; the Former numbers table in [docs/decisions/](docs/decisions/README.md#former-numbers) resolves the old `ADR-NNNN` numbers.
-3. `docs/requirements/<area>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) format. Every area is anchored: a pull request that changes an area's `paths` changes the area too, and each `Test:` names a test `cargo test --workspace -- --list` prints.
+3. `docs/requirements/<area>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) format. Every area is anchored: a pull request that changes an area's `paths` changes the area too, and each `Test:` names a test `cargo test --workspace -- --list` prints; `cargo xtask check hedgewitch` checks both.
    `docs/design.md`: how each decision works. `docs/formats/`: each format byte for byte.
 4. Everything else: the README, the other docs, the port checklist, and the code.
 
@@ -108,8 +108,9 @@ cargo xtask ci
 
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
 CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
+`cargo xtask check` includes Hedgewitch's `tend`, which checks the decision records and the requirement areas against the test list and `origin/main`, so a clone needs that branch and the history back to its merge base.
 
-- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go and Node toolchains the tests run, are written only in `xtask/tools.toml`.
+- Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, `hedgewitch`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go and Node toolchains the tests run, are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
 - Rust 2024 edition. `rust-toolchain.toml` pins the Rust release Malefica builds with, and Dependabot moves it to each new stable release.
   `Cargo.toml`'s `rust-version` is the oldest Rust Malefica supports; raise it only when the code needs a newer release.

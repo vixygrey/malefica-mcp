@@ -83,6 +83,12 @@ pub enum XtaskError {
     UnreadableOutput { command: String, output: String },
 
     #[error(
+        "cannot find where this change starts: `git merge-base {base} HEAD` failed ({detail}); \
+         run `git fetch origin main`, and in a shallow clone `git fetch --unshallow`, then run the check again"
+    )]
+    NoBase { base: &'static str, detail: String },
+
+    #[error(
         "cannot read the dependency cooldown from {path:?}: {reason}; set `registry.global-min-publish-age = \"7 days\"` there"
     )]
     Cooldown { path: PathBuf, reason: String },

@@ -7,6 +7,7 @@ use std::fmt;
 pub enum Check {
     Coverage,
     Fuzz,
+    Hedgewitch,
     Ignored,
     Links,
     Markdown,
@@ -20,6 +21,7 @@ impl fmt::Display for Check {
         f.write_str(match self {
             Check::Coverage => "coverage",
             Check::Fuzz => "fuzz",
+            Check::Hedgewitch => "hedgewitch",
             Check::Ignored => "ignored",
             Check::Links => "links",
             Check::Markdown => "markdown",

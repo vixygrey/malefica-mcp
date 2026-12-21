@@ -1,6 +1,7 @@
 //! Reports pinned tools that have fallen behind crates.io, the Go module proxy, the
 //! npm registry, or GitHub releases, and pinned language toolchains that have fallen
-//! behind their release channel.
+//! behind their release channel. A program pinned by git commit is also reported when
+//! its release tag no longer names that commit, and when it reaches crates.io.
 //!
 //! Dependabot cannot update `xtask/tools.toml`, so a weekly CI job runs this
 //! instead. Like Cargo's dependency cooldown, it ignores a release until it
@@ -14,7 +15,7 @@ use jiff::{SignedDuration, Timestamp};
 
 use crate::error::{XtaskError, pattern, read};
 use crate::finding::{Check, Finding};
-use crate::tools::{self, Download, DownloadPin, GoTool, Releases, Tool};
+use crate::tools::{self, Download, DownloadPin, GitPin, GitTool, GoTool, Releases, Tool};
 
 const USER_AGENT: &str = "malefica-xtask (https://github.com/vixygrey/malefica-mcp)";
 const HOURS_PER_DAY: i64 = 24;
@@ -27,6 +28,12 @@ pub fn check(root: &Path) -> Result<Vec<Finding>, XtaskError> {
     for tool in tools::pins(root)? {
         let record = fetch(&tool.name)?;
         findings.extend(compare(&tool, &record, now, cooldown)?);
+    }
+    for pin in tools::git_pins(root)? {
+        // `[git-tools]` accepts only programs xtask knows.
+        if let Some(git) = tools::git_tool(&pin.name) {
+            findings.extend(compare_git_tool(git, &pin, now, cooldown, &curl)?);
+        }
     }
     for tool in tools::go_pins(root)? {
         // `[go-tools]` accepts only programs xtask knows.
@@ -288,47 +295,7 @@ fn compare_download(
             "the npm registry"
         }
         Releases::GitHub { repository, asset } => {
-            let list = get(&format!(
-                "https://api.github.com/repos/{repository}/releases?per_page=100"
-            ))
-            .map_err(source)?;
-            let json: serde_json::Value =
-                serde_json::from_str(&list).map_err(|error| source(error.to_string()))?;
-            let entries = json
-                .as_array()
-                .ok_or_else(|| source("the releases are not a list".to_string()))?;
-            for entry in entries {
-                let flag = |key: &str| entry.get(key).and_then(serde_json::Value::as_bool);
-                let tag = entry
-                    .get("tag_name")
-                    .and_then(serde_json::Value::as_str)
-                    .ok_or_else(|| source("a release has no `tag_name`".to_string()))?;
-                let Some(number) = version(tag)? else {
-                    continue;
-                };
-                let text = tag.trim_start_matches('v').to_string();
-                let file = asset.replace("{}", &text);
-                let carries = entry
-                    .get("assets")
-                    .and_then(serde_json::Value::as_array)
-                    .is_some_and(|assets| {
-                        assets.iter().any(|item| {
-                            item.get("name").and_then(serde_json::Value::as_str) == Some(&file)
-                        })
-                    });
-                if flag("draft") == Some(true) || flag("prerelease") == Some(true) || !carries {
-                    continue;
-                }
-                let published = entry
-                    .get("published_at")
-                    .and_then(serde_json::Value::as_str);
-                releases.push(Release {
-                    version: number,
-                    published: timestamp(published, &text)?,
-                    text,
-                    yanked: false,
-                });
-            }
+            releases = github_releases(repository, Some(asset), get, &source)?;
             "GitHub releases"
         }
     };
@@ -345,6 +312,153 @@ fn compare_download(
         now,
         cooldown,
     ))
+}
+
+/// Findings for one `[git-tools]` pin: a newer release has cleared the cooldown, its
+/// release tag names another commit than `rev`, or it is on crates.io now, so its pin
+/// belongs in `[tools]`.
+fn compare_git_tool(
+    tool: &GitTool,
+    pin: &GitPin,
+    now: Timestamp,
+    cooldown: SignedDuration,
+    get: &impl Fn(&str) -> Result<String, String>,
+) -> Result<Vec<Finding>, XtaskError> {
+    let source = |reason: String| XtaskError::Registry {
+        tool: tool.name.to_string(),
+        reason,
+    };
+    let location = "xtask/tools.toml";
+    let releases = github_releases(tool.repository, None, get, &source)?;
+    let key = format!("git-tools.{}.version", tool.name);
+    let mut findings = judge(
+        &Pin {
+            name: tool.name,
+            version: &pin.version,
+            key: &key,
+            source: "GitHub releases",
+            then: "set its `rev` to the full commit the release's tag names, run `cargo xtask install-tools`, and run the checks",
+        },
+        &releases,
+        now,
+        cooldown,
+    );
+    let tag = format!("v{}", pin.version);
+    let commit = get(&format!(
+        "https://api.github.com/repos/{}/commits/{tag}",
+        tool.repository
+    ))
+    .map_err(source)?;
+    let named = serde_json::from_str::<serde_json::Value>(&commit)
+        .map_err(|error| source(error.to_string()))?
+        .get("sha")
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| source(format!("the answer for {tag} has no `sha`")))?;
+    if named != pin.rev {
+        findings.push(Finding::new(
+            Check::Tools,
+            location,
+            format!(
+                "{} {} is pinned to commit {}, but its tag {tag} names {named}",
+                tool.name, pin.version, pin.rev
+            ),
+            format!(
+                "find out why the tag moved before trusting it; if the release really is {named}, set `git-tools.{}.rev` to it",
+                tool.name
+            ),
+        ));
+    }
+    let search = get(&format!(
+        "https://crates.io/api/v1/crates?q={}&per_page=10",
+        tool.name
+    ))
+    .map_err(source)?;
+    let published = serde_json::from_str::<serde_json::Value>(&search)
+        .map_err(|error| source(error.to_string()))?
+        .get("crates")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| source("the crates.io search has no `crates` list".to_string()))?
+        .iter()
+        .any(|entry| entry.get("name").and_then(serde_json::Value::as_str) == Some(tool.name));
+    if published {
+        findings.push(Finding::new(
+            Check::Tools,
+            location,
+            format!("{} is on crates.io now", tool.name),
+            format!(
+                "move its pin from [git-tools] to [tools] as `{} = \"<version>\"`, run `cargo xtask install-tools`, and run the checks",
+                tool.name
+            ),
+        ));
+    }
+    Ok(findings)
+}
+
+/// The releases of the GitHub repository `repository`, as `owner/name`, tagged
+/// `v<x.y.z>` or `<x.y.z>`, skipping drafts and pre-releases, and, when `asset` names a
+/// file with `{}` for the version, releases that do not carry it.
+fn github_releases(
+    repository: &str,
+    asset: Option<&str>,
+    get: &impl Fn(&str) -> Result<String, String>,
+    source: &impl Fn(String) -> XtaskError,
+) -> Result<Vec<Release>, XtaskError> {
+    let plain = pattern(r"^v?(\d+)\.(\d+)\.(\d+)$")?;
+    let list = get(&format!(
+        "https://api.github.com/repos/{repository}/releases?per_page=100"
+    ))
+    .map_err(source)?;
+    let json: serde_json::Value =
+        serde_json::from_str(&list).map_err(|error| source(error.to_string()))?;
+    let entries = json
+        .as_array()
+        .ok_or_else(|| source("the releases are not a list".to_string()))?;
+    let mut releases = Vec::new();
+    for entry in entries {
+        let flag = |key: &str| entry.get(key).and_then(serde_json::Value::as_bool);
+        let tag = entry
+            .get("tag_name")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| source("a release has no `tag_name`".to_string()))?;
+        let Some(caps) = plain.captures(tag) else {
+            continue;
+        };
+        let part = |index: usize| {
+            caps[index]
+                .parse::<u64>()
+                .map_err(|e| source(e.to_string()))
+        };
+        let number = (part(1)?, part(2)?, part(3)?);
+        let text = tag.trim_start_matches('v').to_string();
+        let carries = asset.is_none_or(|asset| {
+            let file = asset.replace("{}", &text);
+            entry
+                .get("assets")
+                .and_then(serde_json::Value::as_array)
+                .is_some_and(|assets| {
+                    assets.iter().any(|item| {
+                        item.get("name").and_then(serde_json::Value::as_str) == Some(&file)
+                    })
+                })
+        });
+        if flag("draft") == Some(true) || flag("prerelease") == Some(true) || !carries {
+            continue;
+        }
+        let published = entry
+            .get("published_at")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| source(format!("{text} has no publish time")))?
+            .parse::<Timestamp>()
+            .map_err(|error| source(format!("{text}: {error}")))?;
+        releases.push(Release {
+            version: number,
+            published,
+            text,
+            yanked: false,
+        });
+    }
+    Ok(releases)
 }
 
 /// The Go module proxy publishes every Go release as a version of the
@@ -1285,5 +1399,107 @@ mod tests {
         }
         let failing = |_: &str| Err("offline".to_string());
         assert!(compare_download(husky, &pin, now(), WEEK, &failing).is_err());
+    }
+
+    fn hedgewitch_pin(version: &str, rev: &str) -> GitPin {
+        GitPin {
+            name: "hedgewitch".to_string(),
+            version: version.to_string(),
+            rev: rev.to_string(),
+        }
+    }
+
+    const REV: &str = "f6351a0302d96efb407145d917e72889d17c8140";
+
+    /// Answers for hedgewitch's releases, its tag's commit, and a crates.io search.
+    fn hedgewitch_answers<'a>(
+        releases: &'a str,
+        tagged: &'a str,
+        crates: &'a str,
+    ) -> impl Fn(&str) -> Result<String, String> + 'a {
+        move |url: &str| match url {
+            "https://api.github.com/repos/vixygrey/hedgewitch/releases?per_page=100" => {
+                Ok(releases.to_string())
+            }
+            "https://api.github.com/repos/vixygrey/hedgewitch/commits/v0.3.0" => {
+                Ok(format!(r#"{{"sha": "{tagged}"}}"#))
+            }
+            "https://crates.io/api/v1/crates?q=hedgewitch&per_page=10" => Ok(crates.to_string()),
+            other => Err(format!("unexpected {other}")),
+        }
+    }
+
+    #[test]
+    fn a_git_tool_at_its_newest_release_and_tagged_commit_passes() {
+        let releases = r#"[{"tag_name": "v0.3.0", "published_at": "2026-11-01T00:00:00Z", "draft": false, "prerelease": false},
+                           {"tag_name": "v0.4.0", "published_at": "2026-12-10T00:00:00Z", "draft": false, "prerelease": false}]"#;
+        let get = hedgewitch_answers(
+            releases,
+            REV,
+            r#"{"crates": [{"name": "hedgewitch-extra"}]}"#,
+        );
+        let hedgewitch = tools::git_tool("hedgewitch").unwrap();
+        let findings =
+            compare_git_tool(hedgewitch, &hedgewitch_pin("0.3.0", REV), now(), WEEK, &get).unwrap();
+        assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn a_git_tool_behind_moved_or_on_crates_io_is_reported() {
+        let releases = r#"[{"tag_name": "v0.3.0", "published_at": "2026-11-01T00:00:00Z", "draft": false, "prerelease": false},
+                           {"tag_name": "v0.4.0", "published_at": "2026-12-01T00:00:00Z", "draft": false, "prerelease": false}]"#;
+        let moved = "0000000000000000000000000000000000000000";
+        let get = hedgewitch_answers(releases, moved, r#"{"crates": [{"name": "hedgewitch"}]}"#);
+        let hedgewitch = tools::git_tool("hedgewitch").unwrap();
+        let findings: Vec<String> =
+            compare_git_tool(hedgewitch, &hedgewitch_pin("0.3.0", REV), now(), WEEK, &get)
+                .unwrap()
+                .iter()
+                .map(ToString::to_string)
+                .collect();
+        assert_eq!(findings.len(), 3, "{findings:?}");
+        assert!(
+            findings[0].contains("hedgewitch is pinned to 0.3.0, but 0.4.0"),
+            "{}",
+            findings[0]
+        );
+        assert!(findings[0].contains("set its `rev`"), "{}", findings[0]);
+        assert!(
+            findings[1].contains(&format!("its tag v0.3.0 names {moved}")),
+            "{}",
+            findings[1]
+        );
+        assert!(
+            findings[2].contains("hedgewitch is on crates.io now"),
+            "{}",
+            findings[2]
+        );
+        assert!(
+            findings[2].contains("from [git-tools] to [tools]"),
+            "{}",
+            findings[2]
+        );
+    }
+
+    #[test]
+    fn unreadable_git_tool_answers_are_errors() {
+        let hedgewitch = tools::git_tool("hedgewitch").unwrap();
+        let pin = hedgewitch_pin("0.3.0", REV);
+        let releases = r#"[{"tag_name": "v0.3.0", "published_at": "2026-11-01T00:00:00Z"}]"#;
+        let no_sha = |url: &str| {
+            if url.contains("/commits/") {
+                Ok("{}".to_string())
+            } else {
+                hedgewitch_answers(releases, REV, "{}")(url)
+            }
+        };
+        for get in [
+            &hedgewitch_answers("not json", REV, "{}") as &dyn Fn(&str) -> Result<String, String>,
+            &hedgewitch_answers(releases, REV, "{}"),
+            &no_sha,
+        ] {
+            let error = compare_git_tool(hedgewitch, &pin, now(), WEEK, &get).unwrap_err();
+            assert!(matches!(error, XtaskError::Registry { .. }), "{error}");
+        }
     }
 }

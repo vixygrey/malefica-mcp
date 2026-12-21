@@ -3,7 +3,9 @@
 //! That file is the only place a tool version is written. This module reads it,
 //! installs the pinned versions, and reports which version is installed.
 //!
-//! `[tools]` pins crates, which `cargo install` builds. `[go-tools]` pins the Go
+//! `[tools]` pins crates, which `cargo install` builds. `[git-tools]` pins Rust programs
+//! xtask knows that are not on crates.io yet, each by release and by the commit its
+//! release tag names, which `cargo install --git --rev` builds. `[go-tools]` pins the Go
 //! programs xtask knows, which `go install` builds with the Go on `PATH`, the one
 //! `[toolchains]` pins in CI. `[downloads]` pins release files xtask knows, each by
 //! version and SHA-256; xtask fetches them with curl over HTTPS only and keeps them
@@ -103,6 +105,114 @@ pub fn parse_go_pins(text: &str, path: &Path) -> Result<Vec<Tool>, XtaskError> {
         pins.push(Tool {
             name: name.clone(),
             version: version.to_string(),
+        });
+    }
+    Ok(pins)
+}
+
+/// A Rust program `[git-tools]` may pin, built from its git repository until it is
+/// published to crates.io, when its pin moves to `[tools]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GitTool {
+    /// Its name in `[git-tools]`, its package, and the name of the binary it installs.
+    pub name: &'static str,
+    /// The GitHub repository, as `owner/name`, whose release tags are `v<version>`.
+    pub repository: &'static str,
+}
+
+/// The Rust programs `[git-tools]` may pin. `cargo xtask check` runs hedgewitch's
+/// `tend` on the decision records and requirement areas (#182).
+pub const GIT_TOOLS: &[GitTool] = &[GitTool {
+    name: "hedgewitch",
+    repository: "vixygrey/hedgewitch",
+}];
+
+/// The Rust program `name` names, if xtask knows it.
+pub fn git_tool(name: &str) -> Option<&'static GitTool> {
+    GIT_TOOLS.iter().find(|tool| tool.name == name)
+}
+
+/// The URL `cargo install --git` clones `tool` from.
+pub fn git_url(tool: &GitTool) -> String {
+    format!("https://github.com/{}", tool.repository)
+}
+
+/// One program pinned to a release and to the commit its release tag names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitPin {
+    pub name: String,
+    pub version: String,
+    /// The full commit ID `v<version>` names, which `cargo install --rev` builds.
+    pub rev: String,
+}
+
+/// Reads the `[git-tools]` pins from `xtask/tools.toml`.
+pub fn git_pins(root: &Path) -> Result<Vec<GitPin>, XtaskError> {
+    let path = pins_path(root);
+    parse_git_pins(&read(&path)?, &path)
+}
+
+/// Parses the `[git-tools]` table of `tools.toml`, which may be absent. Names must be
+/// programs xtask knows, versions must be exact, and each `rev` must be a full commit
+/// ID, so a branch or a tag that can move is never built.
+pub fn parse_git_pins(text: &str, path: &Path) -> Result<Vec<GitPin>, XtaskError> {
+    let invalid = |reason: String| XtaskError::ToolPins {
+        path: path.to_path_buf(),
+        reason,
+    };
+    let table: toml::Table = text
+        .parse()
+        .map_err(|error: toml::de::Error| invalid(error.to_string()))?;
+    let Some(value) = table.get("git-tools") else {
+        return Ok(Vec::new());
+    };
+    let tools = value
+        .as_table()
+        .ok_or_else(|| invalid("[git-tools] is not a table".to_string()))?;
+    let release = pattern(r"^\d+\.\d+\.\d+$")?;
+    let commit = pattern(r"^[0-9a-f]{40}$")?;
+    let mut pins = Vec::new();
+    for (name, value) in tools {
+        if git_tool(name).is_none() {
+            let known: Vec<&str> = GIT_TOOLS.iter().map(|tool| tool.name).collect();
+            return Err(invalid(format!(
+                "`{name}` is not a program xtask can build from git; the known ones are {}",
+                known.join(", ")
+            )));
+        }
+        let entry = value
+            .as_table()
+            .ok_or_else(|| invalid(format!("[git-tools.{name}] is not a table")))?;
+        if let Some(key) = entry
+            .keys()
+            .find(|key| !matches!(key.as_str(), "version" | "rev"))
+        {
+            return Err(invalid(format!(
+                "[git-tools.{name}] has `{key}`, but only `version` and `rev` belong there"
+            )));
+        }
+        let field = |key: &str| {
+            entry
+                .get(key)
+                .and_then(toml::Value::as_str)
+                .ok_or_else(|| invalid(format!("[git-tools.{name}] has no `{key}` string")))
+        };
+        let version = field("version")?;
+        if !release.is_match(version) {
+            return Err(invalid(format!(
+                "`{name}` is pinned to `{version}`, which is not an exact version like 1.2.3"
+            )));
+        }
+        let rev = field("rev")?;
+        if !commit.is_match(rev) {
+            return Err(invalid(format!(
+                "the `rev` of `{name}` is not a full commit ID of 40 lowercase hexadecimal characters"
+            )));
+        }
+        pins.push(GitPin {
+            name: name.clone(),
+            version: version.to_string(),
+            rev: rev.to_string(),
         });
     }
     Ok(pins)
@@ -560,14 +670,19 @@ fn installed_version(root: &Path, name: &str) -> Option<String> {
     }
 }
 
-/// Every pin, crates first, then Go programs.
+/// Every pin, crates first, then programs built from git, then Go programs.
 fn all_pins(root: &Path) -> Result<Vec<Tool>, XtaskError> {
     let mut all = pins(root)?;
+    all.extend(git_pins(root)?.into_iter().map(|pin| Tool {
+        name: pin.name,
+        version: pin.version,
+    }));
     all.extend(go_pins(root)?);
     Ok(all)
 }
 
-/// The pin for `name`, among the crates and Go programs.
+/// The pin for `name`, among the crates, the programs built from git, and the Go
+/// programs.
 fn pin(root: &Path, name: &str) -> Result<Tool, XtaskError> {
     all_pins(root)?
         .into_iter()
@@ -626,6 +741,7 @@ pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
         install_download(root, pin)?;
     }
     let install_root = install_root(root);
+    let git = git_pins(root)?;
     for tool in selected {
         if installed_version(root, &tool.name).as_deref() == Some(tool.version.as_str()) {
             println!("{} {} is already installed", tool.name, tool.version);
@@ -646,6 +762,26 @@ pub fn install(root: &Path, only: &[&str]) -> Result<(), XtaskError> {
                 .env("GOTOOLCHAIN", "local");
             crate::steps::run(
                 &format!("GOBIN=target/xtask-tools/bin GOTOOLCHAIN=local go install {target}"),
+                &mut install,
+            )?;
+            continue;
+        }
+        if let Some(pin) = git.iter().find(|pin| pin.name == tool.name)
+            && let Some(source) = git_tool(&pin.name)
+        {
+            // `--rev` builds the commit the pin names, so the release tag moving later
+            // changes nothing; `--locked` builds with the program's own Cargo.lock.
+            let url = git_url(source);
+            let mut install = cargo();
+            install
+                .args(["install", "--quiet", "--locked", "--root"])
+                .arg(&install_root)
+                .args(["--git", &url, "--rev", &pin.rev, &pin.name]);
+            crate::steps::run(
+                &format!(
+                    "cargo install --quiet --locked --root target/xtask-tools --git {url} --rev {} {}",
+                    pin.rev, pin.name
+                ),
                 &mut install,
             )?;
             continue;
@@ -772,6 +908,65 @@ mod tests {
         let root = &crate::workspace_root().unwrap();
         let names: Vec<String> = pins(root).unwrap().into_iter().map(|t| t.name).collect();
         assert!(names.contains(&"rumdl".to_string()), "{names:?}");
+    }
+
+    #[test]
+    fn git_pins_are_read_and_checked() {
+        let path = Path::new("tools.toml");
+        let rev = "f6351a0302d96efb407145d917e72889d17c8140";
+        let pins = parse_git_pins(
+            &format!("[git-tools.hedgewitch]\nversion = \"0.3.0\"\nrev = \"{rev}\"\n"),
+            path,
+        )
+        .unwrap();
+        assert_eq!(
+            pins,
+            [GitPin {
+                name: "hedgewitch".to_string(),
+                version: "0.3.0".to_string(),
+                rev: rev.to_string(),
+            }]
+        );
+        assert!(parse_git_pins("[tools]\n", path).unwrap().is_empty());
+        for (text, reason) in [
+            (
+                format!("[git-tools.other]\nversion = \"1.0.0\"\nrev = \"{rev}\"\n"),
+                "not a program xtask can build from git",
+            ),
+            (
+                format!("[git-tools.hedgewitch]\nversion = \"0.3\"\nrev = \"{rev}\"\n"),
+                "not an exact version",
+            ),
+            (
+                "[git-tools.hedgewitch]\nversion = \"0.3.0\"\nrev = \"v0.3.0\"\n".to_string(),
+                "not a full commit ID",
+            ),
+            (
+                "[git-tools.hedgewitch]\nversion = \"0.3.0\"\nrev = \"F6351A0302D96EFB407145D917E72889D17C8140\"\n".to_string(),
+                "not a full commit ID",
+            ),
+            (
+                "[git-tools.hedgewitch]\nversion = \"0.3.0\"\n".to_string(),
+                "has no `rev` string",
+            ),
+            (
+                format!("[git-tools.hedgewitch]\nversion = \"0.3.0\"\nrev = \"{rev}\"\nbranch = \"main\"\n"),
+                "only `version` and `rev` belong there",
+            ),
+            ("[git-tools]\nhedgewitch = \"0.3.0\"\n".to_string(), "is not a table"),
+            ("git-tools = 1\n".to_string(), "is not a table"),
+        ] {
+            let error = parse_git_pins(&text, path).unwrap_err().to_string();
+            assert!(error.contains(reason), "{text}: {error}");
+        }
+    }
+
+    #[test]
+    fn the_repository_pins_hedgewitch_as_a_tool_xtask_requires() {
+        let root = &crate::workspace_root().unwrap();
+        let pins = git_pins(root).unwrap();
+        assert_eq!(pins.len(), 1);
+        assert_eq!(pin(root, "hedgewitch").unwrap().version, pins[0].version);
     }
 
     #[test]
