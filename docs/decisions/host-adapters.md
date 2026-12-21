@@ -13,11 +13,11 @@ The cost is that breaking `PATH` skips the edit check, which only those later ch
 
 ## Decision
 
-- A host's adapter runs `malefica check-edit --host <name>` before each file-edit tool call, with the host's payload on standard input.
-- `check-edit` exits 0 to allow the edit and 2 to block it, with the reason on standard error, and blocks on every error it meets.
-  For Antigravity, which ignores a hook that exits with anything but 0, it exits 0 either way and prints its decision, allow or deny, on standard output.
+- Each host's adapter runs `malefica check-edit --host <name>` on the host's payload before each file-edit tool call.
+- `check-edit` exits 0 to allow and 2 to block, with the reason on standard error, and blocks on every error.
+  Antigravity ignores a non-zero exit, so for it `check-edit` exits 0 and prints its decision on standard output.
 - An adapter lets the edit run, with a warning, only when `check-edit` cannot start or exits with another code.
-- A person installs adapters with `malefica init --host <name>` or `malefica adapters install <name>`, and each install adds only Malefica's hook entry.
+- `malefica init --host <name>` and `malefica adapters install <name>` install adapters, adding only Malefica's hook entry.
 - Adapter files are not protected paths ([protected-directory](protected-directory.md)).
 - The [design](../design.md#host-adapters) has the rest.
 
@@ -25,11 +25,11 @@ The cost is that breaking `PATH` skips the edit check, which only those later ch
 
 - **Let the edit run (chosen):** a broken install never stops work that later checks still judge.
 - **Block every edit:** uninstalling Malefica stops all editing until each adapter is removed.
-- For Antigravity, **exit 2 translated by the adapter** was rejected: a hook written by hand without the adapter's wrapper would never block an edit.
+- **Exit 2 for Antigravity, translated by its adapter:** a hand-written hook without the wrapper would never block.
 
 ## Consequences
 
-- An agent that breaks `PATH`, or removes an adapter entry with an edit tool, skips the edit check; code no passing run observed still fails the commit and pull request checks.
+- An agent that breaks `PATH`, or removes an adapter entry, skips the edit check; the commit and pull request checks still fail code no passing run observed.
 - Edits through Hexward are checked once Hexward publishes its pre-apply input (#174).
 
 ## History
