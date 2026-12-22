@@ -21,7 +21,7 @@ The cost is no native Windows or Intel Mac support, and pull requests test only 
 - Supported means built, tested, and released; `deny.toml`, the README, and CI follow this list. Windows users run the Linux build under WSL.
 - Every pull request runs `cargo xtask ci` on Linux x64 with glibc.
 - Pushes to `main`, the nightly run, and manual runs add `cargo xtask ci` on macOS arm64 and `cargo test --locked --target <target>` on each musl target's runner.
-- A release is cut only from a commit whose CI on `main` passed on every platform. The [design](../design.md#supported-platforms) has the rest.
+- A release is cut only from a commit whose CI on `main` passed on every platform. The [design](../design/supported-platforms.md#supported-platforms) has the rest.
 
 ## Options considered
 

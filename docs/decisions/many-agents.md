@@ -27,7 +27,7 @@ The cost is that agents in one worktree wait for each other's test runs.
 
 ## Consequences
 
-- Queued runs are slower than parallel ones, so separate worktrees stay the recommended setup ([design](../design.md#many-agents)).
+- Queued runs are slower than parallel ones, so separate worktrees stay the recommended setup ([design](../design/many-agents.md#many-agents)).
 
 ## History
 

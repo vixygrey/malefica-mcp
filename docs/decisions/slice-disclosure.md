@@ -26,7 +26,7 @@ The cost is that a reviewer may not see which test or declared files a hidden ru
 ## Consequences
 
 - A slice shows how many entries were hidden, how many unpublished files each run saw, and blob IDs of drafts of committed files.
-- Writing a slice reads the base's tree and asks git once per distinct `head` ([design](../design.md#slice-disclosure)).
+- Writing a slice reads the base's tree and asks git once per distinct `head` ([design](../design/slice-disclosure.md#slice-disclosure)).
 
 ## History
 

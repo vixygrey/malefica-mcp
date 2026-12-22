@@ -26,7 +26,7 @@ The cost is that a project cannot keep agent-edited files there, and a shell com
 
 ## Consequences
 
-- A shell command can still edit these files, so this narrows one route rather than closing every one; the hash chain and the [pull request check](pull-request-check.md) remain the defense there ([design](../design.md#protected-directory)).
+- A shell command can still edit these files, so this narrows one route rather than closing every one; the hash chain and the [pull request check](pull-request-check.md) remain the defense there ([design](../design/protected-directory.md#protected-directory)).
 - A project cannot keep its own files under `.malefica/` and edit them with an agent.
 
 ## History

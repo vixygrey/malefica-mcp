@@ -13,7 +13,7 @@ The cost is that only credentials prevent anything, and a token that can remove 
 ## Decision
 
 - Only credentials prevent: Malefica recommends agent tokens without Administration or Actions write, and no bypass for any account an agent acts as.
-- `malefica ci check-protection --branch <name>` reports each requirement as met, not met, or unknown, never met when it cannot read one; the [design](../design.md#branch-protection) lists them.
+- `malefica ci check-protection --branch <name>` reports each requirement as met, not met, or unknown, never met when it cannot read one; the [design](../design/branch-protection.md#branch-protection) lists them.
 - It runs daily in `malefica-protection.yml`, in `check-pr`, and in `check-config`.
 - `hooks.refuse_repo_admin = true` in `rules.toml` refuses shell commands that change repository settings; it defaults to `false` and is friction, not protection.
 - Results stay out of the evidence record.

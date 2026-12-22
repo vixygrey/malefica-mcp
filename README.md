@@ -24,7 +24,7 @@ Malefica runs locally, ships as one static binary, and never calls a model.
 > The host adapters run the edit check before Claude Code, Codex, Copilot CLI, Pi, Oh My Pi, OpenCode, and Antigravity edit a file.
 > `ci install` refuses to run until there is a release to pin ([docs/pull-request-workflows.md](docs/pull-request-workflows.md)).
 > `init` sets a repository up: it writes the detected commands, installs the git hooks, and asks for the base and trust.
-> Everything else described here, including the skills, the eval suite, signing, and releases, is intended behavior.
+> Everything else described here, including the skills, the eval suite, signing, and releases, is intended behavior, and [the design](docs/design/README.md) marks each passage not built yet with `> **Target design, not built:** #N.`
 
 ## What it looks like
 
@@ -107,7 +107,7 @@ malefica ci install
 ```
 
 Point your agent host at `malefica mcp` as an MCP server.
-`--host` installs the adapter that makes that host run the edit check before it edits a file; the hosts are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, `opencode`, and `antigravity`, and `malefica adapters install` adds one later ([design](docs/design.md#host-adapters)).
+`--host` installs the adapter that makes that host run the edit check before it edits a file; the hosts are `claude-code`, `codex`, `copilot`, `pi`, `oh-my-pi`, `opencode`, and `antigravity`, and `malefica adapters install` adds one later ([design](docs/design/host-adapters.md#host-adapters)).
 Malefica supports macOS on Apple silicon and Linux on x64 and arm64, as static binaries that run on any distribution ([supported-platforms](docs/decisions/supported-platforms.md)). Native Windows comes later; use WSL until then.
 
 ## The tribunal
@@ -147,7 +147,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 
 - [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
-- [docs/design.md](docs/design.md): how each decision works.
+- [docs/design/](docs/design/README.md): how each decision works.
 - [Requirements](docs/requirements/README.md): the requirements on each format other tools read, each with the test that shows it.
 - [docs/formats/record.md](docs/formats/record.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.

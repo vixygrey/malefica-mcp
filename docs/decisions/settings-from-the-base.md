@@ -29,7 +29,7 @@ The cost is that settings cannot be tried through Malefica before they merge, an
 ## Consequences
 
 - Adoption waits until the configuration is merged, except with no remote.
-- An agent with a shell can still move a ref forward, edit the base state, or disable hooks; none passes the pull request check ([design](../design.md#settings-from-the-base)).
+- An agent with a shell can still move a ref forward, edit the base state, or disable hooks; none passes the pull request check ([design](../design/settings-from-the-base.md#settings-from-the-base)).
 
 ## History
 

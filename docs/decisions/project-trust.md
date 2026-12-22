@@ -17,7 +17,7 @@ The cost is one confirmation per repository and per changed command set, and no 
 - Until trusted, the TDD tool and the verify gate refuse and show each command in full.
 - Only `malefica init` and `malefica trust` grant trust, in an interactive terminal, never through an MCP tool.
 - The record gains `trusted` and `detected` entries, holding digests, never command text.
-- CI's test workflow runs the base's verify commands without trust ([design](../design.md#project-trust)).
+- CI's test workflow runs the base's verify commands without trust ([design](../design/project-trust.md#project-trust)).
 - Trust only lets commands run; unlike [Hexward's](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/project-trust.md), it never loosens a setting.
 
 ## Options considered

@@ -16,7 +16,7 @@ The cost is a result tied to GitHub, whose phase 1 claims about code stay self-r
 - A judged file needs, at the head, a blob ID a disclosed, passing run observed.
 - A property is listed only when it holds, and its name says how strong its evidence is.
 - `signing.mode` chooses the signer; private repositories never use Sigstore's public instance, and forks are never signed.
-- Results live on the `malefica/attestations` branch, and `malefica check-result` applies a gate's rules ([design](../design.md#pull-request-check)).
+- Results live on the `malefica/attestations` branch, and `malefica check-result` applies a gate's rules ([design](../design/pull-request-check.md#pull-request-check)).
 
 ## Options considered
 

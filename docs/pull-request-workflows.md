@@ -33,7 +33,7 @@ It also prints [branch-protection](decisions/branch-protection.md)'s advice on t
 - It appends its entries, under a comment, and changes no other line. A path that already has an entry keeps it.
 - In CODEOWNERS the last matching entry wins, so the appended entries replace any broader rule's owners for those paths.
 - GitHub reads CODEOWNERS from the base branch, and code owners count only when the base branch's rules require a code owner's review.
-  Nothing in Malefica depends on them, because a solo maintainer cannot approve their own pull requests ([design](design.md#repository-settings-stay-with-people)).
+  Nothing in Malefica depends on them, because a solo maintainer cannot approve their own pull requests ([design](design/settings-from-the-base.md#repository-settings-stay-with-people)).
 
 ## The evidence workflow
 
