@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [branch-protection, evidence-slices, many-agents, project-trust, pull-request-check]
-areas: []
+areas: [pull-request-result]
 ---
 
 # Pull request check
@@ -83,10 +83,8 @@ The result is an in-toto Statement v1 with a [Simple Verification Result](https:
 
 ## Properties
 
-SVR lists only the properties that passed.
-A property is present only when its claim holds.
-When a check the base branch's rules require fails, the whole check fails, no result is produced, and `check-pr` reports the failure.
-Properties for checks the rules don't require are absent.
+The result lists the properties that hold, and [pull-request-result](../requirements/pull-request-result.md) sets out when each is required and when it holds (RESULT-1 to RESULT-15).
+A required property that doesn't hold fails the whole check, no result is produced, and `check-pr` reports the failure.
 
 Every property is one of two kinds:
 
@@ -95,26 +93,25 @@ Every property is one of two kinds:
 - **Resting on slices.** Until heads are signed, slices are self-reported: written on the contributor's machine, unsigned.
   Phase 1 emits these only under names that say so.
 
-| Property | Kind | Present when |
+| Property | Kind | Requirement |
 | :--- | :--- | :--- |
-| `MALEFICA_SETTINGS_ISOLATED` | Computed by CI | Every commit in the pull request that changes `.malefica/config/` changes nothing else outside `.malefica/evidence/`. The check always requires it, so every result carries it. |
-| `MALEFICA_SETTINGS_SIGNED` | Computed by CI | The base sets `settings.signed_by`, and every commit that changes `.malefica/config/` has a signature git verifies against that allowed-signers file. |
-| `MALEFICA_SLICES_CONSISTENT` | Computed by CI | Every slice parses under the strict rules in [formats/slice.md](../formats/slice.md), and slices of one chain agree wherever they overlap. It says the files are well formed, not that they are true. |
-| `MALEFICA_TRAILERS_ANCHORED` | Computed by CI | The base requires commit trailers, and every trailer names a head that a slice in the pull request reaches. |
-| `MALEFICA_FINAL_CODE_SELF_REPORTED` | Resting on slices | Every file the check judges, as above, has at the head a blob ID that a disclosed, passing `tdd_step` or `verify_gate` entry observed while its content held still. |
-| `MALEFICA_FINAL_CODE_OBSERVED` | Resting on signed slices | The same claim, and every slice those entries came from has a signed head at its `<to>` that verifies under the chain-head signing key ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)). Never emitted before phase 2. |
+| `MALEFICA_SETTINGS_ISOLATED` | Computed by CI | RESULT-3, RESULT-7 |
+| `MALEFICA_SETTINGS_SIGNED` | Computed by CI | RESULT-4, RESULT-8 |
+| `MALEFICA_SLICES_CONSISTENT` | Computed by CI | RESULT-3, RESULT-9 |
+| `MALEFICA_TRAILERS_ANCHORED` | Computed by CI | RESULT-5, RESULT-10 |
+| `MALEFICA_FINAL_CODE_SELF_REPORTED` | Resting on slices | RESULT-6, RESULT-11, RESULT-12 |
+| `MALEFICA_FINAL_CODE_OBSERVED` | Resting on signed slices | RESULT-13: never listed in phase 1 |
 
-- Each claim covers everything in the pull request it applies to, so it holds when there is nothing for it to cover.
-  A pull request that changes no implementation, test, or build file carries both final-code properties.
-- When both final-code properties hold, both are listed, so a gate can require either.
-- A gate that requires `MALEFICA_FINAL_CODE_OBSERVED` fails in phase 1, which is correct.
-- Property names are identifiers.
-  Each means one thing forever, and a changed meaning gets a new name.
-  The final-code properties have always meant "the final code the pull request brings was observed".
+- `MALEFICA_SLICES_CONSISTENT` says the slices are well formed and agree, not that they are true.
+- `MALEFICA_FINAL_CODE_SELF_REPORTED` judges the files [Which files are judged](#which-files-are-judged) names.
+  When the slices can't be merged, no evidence is read from them, so it fails whenever there is a file to judge.
+- `check-pr` reads every property's evidence from the pull request's commits and slices, and runs nothing they hold.
+- Phase 2 plans `MALEFICA_FINAL_CODE_OBSERVED`: the same claim, with every slice those entries came from having a signed head at its `<to>` that verifies under the chain-head signing key ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)).
+  When both final-code properties hold, both are listed, so a gate can require either, and a gate that requires `MALEFICA_FINAL_CODE_OBSERVED` fails in phase 1, which is correct.
+  The final-code properties have always meant "the final code the pull request brings was observed" (RESULT-14).
 
 ## The same inputs give the same result
 
-Whether `check-pr` passes and which properties it lists depend only on the head commit, the base commit, the rules at the base, and the verifier version.
+Whether `check-pr` passes and which properties it lists depend only on the head commit, the base commit, the rules at the base, and the verifier ID, `verifier.id` (RESULT-15).
 Time, repository visibility, the protection report ([branch-protection](../decisions/branch-protection.md)), and anything else `check-pr` reports for information do not change it.
-A property test checks this.
 An old result replayed later is therefore still a true statement about its own inputs, and the gate decides which inputs it accepts.
