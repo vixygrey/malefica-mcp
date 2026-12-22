@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-19
 area: adapters
 scope: repo
 ---
@@ -34,5 +33,5 @@ The cost is that breaking `PATH` skips the edit check, which only those later ch
 
 ## History
 
-- 2026-12-19: decided on #14.
+- 2026-12-19: first recorded (#14).
 - 2026-12-20: Antigravity's answer added on #173; [its last text](https://github.com/vixygrey/malefica-mcp/blob/e46a1afc600bf0562e3d0e95c2dfb1d2d829602c/docs/decisions/host-adapters.md).

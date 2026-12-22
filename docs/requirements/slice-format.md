@@ -64,3 +64,7 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 - [git-only](../decisions/git-only.md)
 - [project-trust](../decisions/project-trust.md)
 - [evidence-record](../decisions/evidence-record.md)
+
+## History
+
+- 2026-12-19: first recorded (#152).

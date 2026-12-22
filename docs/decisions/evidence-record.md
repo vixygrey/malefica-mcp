@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-12
 area: evidence
 scope: repo
 ---
@@ -33,5 +32,5 @@ The cost is that the record is tamper-evident, not tamper-proof, until its heads
 
 ## History
 
-- 2026-12-12: decided as ADR-0002, partly superseded by ADR-0011, ADR-0012, ADR-0013, ADR-0016, and ADR-0023; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0002-evidence-record.md).
+- 2026-12-12: first recorded, from [ADR-0002](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0002-evidence-record.md), partly superseded by ADR-0011, ADR-0012, ADR-0013, ADR-0016, and ADR-0023 (#1).
 - 2026-12-19: moved from ADR-0002 to this topic file (#152).

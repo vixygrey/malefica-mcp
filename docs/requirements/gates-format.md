@@ -67,3 +67,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
 - [settings-from-the-base](../decisions/settings-from-the-base.md)
 - [project-trust](../decisions/project-trust.md)
 - [many-agents](../decisions/many-agents.md)
+
+## History
+
+- 2026-12-19: first recorded (#152).

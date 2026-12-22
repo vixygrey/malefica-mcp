@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-12
 area: ci
 scope: repo
 ---
@@ -33,6 +32,6 @@ The cost is a result tied to GitHub, whose phase 1 claims about code stay self-r
 
 ## History
 
-- 2026-12-12: decided as ADR-0009, partly superseded by ADR-0018; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0009-in-toto-evidence.md).
+- 2026-12-12: first recorded, from [ADR-0009](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0009-in-toto-evidence.md), partly superseded by ADR-0018 (#37).
 - 2026-12-16: decided as ADR-0018; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0018-judge-what-the-pull-request-changed.md).
 - 2026-12-19: moved from ADR-0009 and ADR-0018 to this topic file (#152).

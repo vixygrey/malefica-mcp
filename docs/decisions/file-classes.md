@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-13
 area: evidence
 scope: repo
 ---
@@ -36,5 +35,5 @@ The cost is a failing test before editing an unfamiliar file type with no logic,
 
 ## History
 
-- 2026-12-13: decided as ADR-0011, partly superseded by ADR-0012; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0011-file-classes.md).
+- 2026-12-13: first recorded, from [ADR-0011](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0011-file-classes.md), partly superseded by ADR-0012 (#53).
 - 2026-12-19: moved from ADR-0011 to this topic file (#152).
