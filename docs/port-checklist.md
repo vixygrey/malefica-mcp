@@ -296,7 +296,7 @@ Hexward describes its relationship with TrueNorth in several places, and three o
 - [ ] Work [hexward-mcp#176](https://github.com/vixygrey/hexward-mcp/issues/176): a new Hexward ADR that records the move from TrueNorth to Malefica, fixes the links, and extends the contract so Malefica learns every path a Hexward edit touches. The items below are part of the same issue.
 - [ ] Update the references in `README.md`, `VISION.md`, `AGENTS.md`, `docs/overview.md`, `docs/roadmap.md` (the sequencing gate becomes Malefica's Prove gate), `docs/glossary.md`, `docs/open-questions.md`, `docs/threat-model.md`, `specs/design.md`, and `specs/requirements.md`.
 - [ ] Change Hexward's `AGENTS.md` line that says Malefica keeps the shared rules in `CONVENTIONS.md` to say `AGENTS.md`, and update its identity rule that names TrueNorth MCP.
-- [ ] Recheck the lexicon in [docs/design.md](design.md#identity) against Hexward's `docs/experience.md` whenever either lexicon changes (rule 10). As of this draft, the only clash was Judgement, now avoided.
+- [ ] Recheck the lexicon in [docs/design/identity.md](design/identity.md#identity) against Hexward's `docs/experience.md` whenever either lexicon changes (rule 10). As of this draft, the only clash was Judgement, now avoided.
 
 ## 7. Archive TrueNorth
 
@@ -311,6 +311,6 @@ Done on 2026-12-15 with `hedgewitch press`, which presses a repository whose def
 
 ## 8. Themed names
 
-[docs/design.md](design.md#identity) holds the lexicon, so this checklist does not repeat it.
+[docs/design/identity.md](design/identity.md#identity) holds the lexicon, so this checklist does not repeat it.
 It dropped Custody (the writer lease is gone) and the Canon (there is no `CONVENTIONS.md`), and uses the Ruling for the traceability gate, because Hexward already uses Judgement.
 The Exhibits are dropped along with the read-only input paths they named.

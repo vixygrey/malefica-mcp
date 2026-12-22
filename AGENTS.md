@@ -23,7 +23,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | If you are changing... | Read first |
 | :--- | :--- |
 | Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
-| A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design.md](docs/design.md) |
+| A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design/](docs/design/README.md) |
 | The record, slice, `gates.toml`, or `rules.toml` format, or code under a requirement area's `paths` | The area in [docs/requirements/](docs/requirements/README.md), and its reference in [docs/formats/](docs/formats/) |
 | The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record.md](docs/formats/record.md) |
 | The workflows `ci install` writes, or their templates | [evidence-slices](docs/decisions/evidence-slices.md), [pull-request-check](docs/decisions/pull-request-check.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
@@ -48,7 +48,7 @@ Documents are layered; derived documents must never contradict their sources.
    **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
    Cite a record by its topic, with a relative link; the Former numbers table in [docs/decisions/](docs/decisions/README.md#former-numbers) resolves the old `ADR-NNNN` numbers.
 3. `docs/requirements/<area>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) format. Every area is anchored: a pull request that changes an area's `paths` changes the area too, and each `Test:` names a test `cargo test --workspace -- --list` prints; `cargo xtask check hedgewitch` checks both.
-   `docs/design.md`: how each decision works. `docs/formats/`: each format byte for byte.
+   `docs/design/`: how each decision works. `docs/formats/`: each format byte for byte.
 4. Everything else: the README, the other docs, the port checklist, and the code.
 
 Behavior changes start in the documents. Code follows.
@@ -57,12 +57,13 @@ When you change a source document, update every derived document **in the same c
 ## Writing style
 
 - **One sentence per line** in prose, so diffs stay readable.
-- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records and requirement areas, which start with the frontmatter Hedgewitch reads.
+- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records, requirement areas, and design files, which start with the frontmatter Hedgewitch reads; a design file puts it after its title.
   `rumdl`, which lints the Markdown, honors it.
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses, especially that the record is tamper-evident, not tamper-proof, until its heads are signed.
+- Mark design that isn't built: `> **Target design, not built:** #N.` opens the passage, naming the issue that builds it, and the change that builds it removes the marker.
 - Plain, direct language. Avoid "magic", "seamless", "simply", "just", and "AI-powered".
-- Follow the lexicon in [docs/design.md](docs/design.md#identity): every themed word (the Ordeal, the Inquisition, a Verdict, the Dossier, the Hearing) has a plain meaning nearby, and the [Identity rules](#identity-rules) below decide where the theme may appear.
+- Follow the lexicon in [docs/design/identity.md](docs/design/identity.md#identity): every themed word (the Ordeal, the Inquisition, a Verdict, the Dossier, the Hearing) has a plain meaning nearby, and the [Identity rules](#identity-rules) below decide where the theme may appear.
 
 ## Identity rules
 

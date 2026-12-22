@@ -16,7 +16,7 @@ The cost is that slices are self-reported until chain heads are signed, and ever
 - A slice binds to its commit by blob IDs, never the commit hash, so a rebase that keeps the content keeps it valid.
 - [Slice disclosure](slice-disclosure.md) decides what a slice shows; readers parse slices as hostile input.
 - The hooks are `malefica hook pre-commit`, `commit-msg`, `pre-push`, and `post-commit`, which restores a partial commit's slices to the index.
-- `init` installs hooks only without a hook manager, and never overwrites one ([design](../design.md#hooks)).
+- `init` installs hooks only without a hook manager, and never overwrites one ([design](../design/evidence-slices.md#hooks)).
 
 ## Options considered
 

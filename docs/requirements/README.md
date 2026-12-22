@@ -6,7 +6,7 @@ Malefica's requirements for the formats other tools read, one file per area, in 
 Each requirement has an ID such as `SLICE-3`, says MUST, SHOULD, or MAY, and names the `Test:` that shows it, or a `Check:` where no test does yet.
 Every area is anchored: a pull request that changes an area's `paths` also changes the area, and every `Test:` names a test that `cargo test --workspace -- --list` prints.
 `cargo xtask check hedgewitch` checks both, in CI too ([docs/tooling.md](../tooling.md#checks)).
-The byte-level reference for each format is in [docs/formats/](../formats/), and how Malefica uses the formats is in [docs/design.md](../design.md).
+The byte-level reference for each format is in [docs/formats/](../formats/), and how Malefica uses the formats is in [docs/design/](../design/README.md).
 
 ## Areas
 

@@ -18,7 +18,7 @@ The cost is that breaking `PATH` skips the edit check, which only those later ch
 - An adapter lets the edit run, with a warning, only when `check-edit` cannot start or exits with another code.
 - `malefica init --host <name>` and `malefica adapters install <name>` install adapters, adding only Malefica's hook entry.
 - Adapter files are not protected paths ([protected-directory](protected-directory.md)).
-- The [design](../design.md#host-adapters) has the rest.
+- The [design](../design/host-adapters.md#host-adapters) has the rest.
 
 ## Options considered
 

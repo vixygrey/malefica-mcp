@@ -19,7 +19,7 @@ The cost is that a team on Jujutsu loses a tested path, and the pull request che
 - Only the trailers present are checked; a commit with no trailer fails nothing on its own.
 - Paths under `.git/` or `.jj/` are refused in slices and to host edits.
 - Malefica itself is developed with git.
-- The mechanism is in [design](../design.md#git-only).
+- The mechanism is in [design](../design/git-only.md#git-only).
 
 ## Options considered
 

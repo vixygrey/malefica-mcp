@@ -28,7 +28,7 @@ The cost is that the record is tamper-evident, not tamper-proof, until its heads
 ## Consequences
 
 - Someone with local access can rewrite entries after the last head that left the machine, until heads are signed ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)).
-- Deleting the record loses local evidence, though its heads show it existed ([design](../design.md#evidence-record)).
+- Deleting the record loses local evidence, though its heads show it existed ([design](../design/evidence-record.md#evidence-record)).
 
 ## History
 

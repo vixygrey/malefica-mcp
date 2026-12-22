@@ -16,7 +16,7 @@ Every feature request cites the scope test, and it is the first thing a review c
 
 1. [docs/vision.md](docs/vision.md) says why. It changes rarely.
 2. [docs/decisions/](docs/decisions/) records each design decision, one file per topic. A changed decision is rewritten in place, with a dated History line, after the maintainer approves it in the issue.
-3. [docs/design.md](docs/design.md) describes how each decision works.
+3. [docs/design/](docs/design/README.md) describes how each decision works.
 4. Everything else, including the README, the other docs, the port checklist, and the code, follows from those.
 
 When a change touches a decision, update the source document and every derived document in the same pull request, so they never drift apart.

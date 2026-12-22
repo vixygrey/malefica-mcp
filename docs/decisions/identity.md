@@ -18,7 +18,7 @@ The cost is that some readers, such as compliance reviewers, may dislike the the
 - Plain: everything a model reads, and everything that asks a person to act, including CLI output.
 - Themed: the README, the docs, CLI help, document titles, issue template names, eval titles, and release names.
 - Only `init` and `check-config` have themed aliases: `convene` and `examine`.
-- The lexicon, identifiers, and names are in [design](../design.md#identity).
+- The lexicon, identifiers, and names are in [design](../design/identity.md#identity).
 
 ## Options considered
 
