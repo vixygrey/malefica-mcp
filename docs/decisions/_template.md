@@ -1,6 +1,5 @@
 ---
 status: proposed
-date: YYYY-MM-DD
 area: the part of the project this governs
 scope: repo
 ---
@@ -20,8 +19,9 @@ What is chosen, and the alternative it is chosen over, with the project, a part 
 
 ## Consequences
 
-- What becomes easier, what becomes harder, and what it costs.
+- What the paragraph and rules leave unsaid: what becomes easier or harder.
 
 ## History
 
-- YYYY-MM-DD: what changed, the issue, and a link to the last commit that held the old text.
+- YYYY-MM-DD: first recorded (#N).
+- YYYY-MM-DD: what changed, because why (#N); [the old text](a link to the file at a default-branch commit holding it).

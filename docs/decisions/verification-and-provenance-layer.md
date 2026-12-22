@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-12
 area: scope
 scope: repo
 ---
@@ -33,5 +32,5 @@ The cost is that planning, design, and review stay with other tools, so Malefica
 
 ## History
 
-- 2026-12-12: decided as ADR-0001; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0001-verification-and-provenance-layer.md).
+- 2026-12-12: first recorded, from [ADR-0001](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0001-verification-and-provenance-layer.md) (#1).
 - 2026-12-19: moved from ADR-0001 to this topic file (#152).

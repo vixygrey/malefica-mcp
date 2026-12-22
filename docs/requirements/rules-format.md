@@ -65,3 +65,7 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
 - [settings-from-the-base](../decisions/settings-from-the-base.md)
 - [slice-disclosure](../decisions/slice-disclosure.md)
 - [pull-request-check](../decisions/pull-request-check.md)
+
+## History
+
+- 2026-12-19: first recorded (#152).

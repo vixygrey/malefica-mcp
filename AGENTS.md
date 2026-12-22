@@ -11,7 +11,7 @@ Malefica is a Rust MCP server, CLI, and host hook adapters that make agent-writt
 It runs a project's committed test commands itself, records what it observed in a hash-chained record that only it writes, blocks edits and commits that no observed test covers, and puts a redacted slice of its evidence beside every commit for reviewers.
 It is a verification and provenance layer, **not** a workflow framework ([verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md)).
 
-**Current status: the port is in progress.** The decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
+**Current status: early development.** The port is in progress, and the decisions, accepted and proposed, are in [docs/decisions/](docs/decisions/).
 Landed: the workspace and its checks, `init` with its command detection and git hooks, the ported core, the evidence record, `gates.toml` with the gate runner and queue, project trust with the verify gate, TDD cycles, the edit and commit checks, evidence slices, and the pull request check with its adoption report.
 The CLI has the `init`, `record`, `trust`, `check-pr`, `ci verify`, `ci install`, `hook pre-commit`, `hook commit-msg`, `hook post-commit`, `hook pre-push`, `evidence commit`, `check-config`, `check-edit`, `adapters install`, `adapters print`, and `mcp` commands, and `malefica mcp` serves six tools: `malefica_tdd_cycle`, `malefica_verify_gate`, `malefica_record_task`, `malefica_record_bug`, `malefica_read_record`, and `malefica_status`.
 The host adapters for Claude Code, Codex, Copilot CLI, Pi, Oh My Pi, OpenCode, and Antigravity run `check-edit` before each file edit; `init --host` and `adapters install` install them.

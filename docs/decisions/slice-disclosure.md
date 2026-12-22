@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-15
 area: slices
 scope: repo
 ---
@@ -31,6 +30,6 @@ The cost is that a reviewer may not see which test or declared files a hidden ru
 
 ## History
 
-- 2026-12-15: decided as ADR-0017, partly superseded by ADR-0019; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0017-slices-disclose-committed-paths.md).
+- 2026-12-15: first recorded, from [ADR-0017](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0017-slices-disclose-committed-paths.md), partly superseded by ADR-0019 (#106).
 - 2026-12-16: decided as ADR-0019; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0019-disclose-runs-on-published-history.md).
 - 2026-12-19: moved from ADR-0017 and ADR-0019 to this topic file (#152).

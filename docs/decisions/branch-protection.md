@@ -1,6 +1,5 @@
 ---
 status: proposed
-date: 2026-12-12
 area: ci
 scope: repo
 ---
@@ -32,5 +31,5 @@ The cost is that only credentials prevent anything, and a token that can remove 
 
 ## History
 
-- 2026-12-12: proposed as ADR-0008; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0008-branch-protection.md).
+- 2026-12-12: first recorded, from [ADR-0008](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0008-branch-protection.md), as a proposal (#28).
 - 2026-12-19: moved from ADR-0008 to this topic file (#152).

@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-12
 area: safety
 scope: repo
 ---
@@ -33,6 +32,6 @@ The cost is one confirmation per repository and per changed command set, and no 
 
 ## History
 
-- 2026-12-12: decided as ADR-0004, partly superseded by ADR-0012; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0004-project-trust.md).
+- 2026-12-12: first recorded, from [ADR-0004](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0004-project-trust.md), partly superseded by ADR-0012 (#1).
 - 2026-12-18: decided as ADR-0023; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0023-detected-entry.md).
 - 2026-12-19: moved from ADR-0004 and ADR-0023 to this topic file (#152).

@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-17
 area: platforms
 scope: repo
 ---
@@ -35,5 +34,5 @@ The cost is no native Windows or Intel Mac support, and pull requests test only 
 
 ## History
 
-- 2026-12-17: decided as ADR-0021; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0021-supported-platforms.md).
+- 2026-12-17: first recorded, from [ADR-0021](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0021-supported-platforms.md) (#131).
 - 2026-12-19: moved from ADR-0021 to this topic file (#152).

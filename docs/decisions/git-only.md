@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-13
 area: vcs
 scope: repo
 ---
@@ -35,6 +34,6 @@ The cost is that a team on Jujutsu loses a tested path, and the pull request che
 
 ## History
 
-- 2026-12-13: decided as ADR-0013, partly superseded by ADR-0020; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0013-jujutsu-repositories.md).
+- 2026-12-13: first recorded, from [ADR-0013](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0013-jujutsu-repositories.md), partly superseded by ADR-0020 (#41).
 - 2026-12-16: decided as ADR-0020; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0020-git-only.md).
 - 2026-12-19: moved from ADR-0013 and ADR-0020 to this topic file (#152).

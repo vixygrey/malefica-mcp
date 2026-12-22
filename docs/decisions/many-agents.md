@@ -1,6 +1,5 @@
 ---
 status: accepted
-date: 2026-12-12
 area: concurrency
 scope: repo
 ---
@@ -32,5 +31,5 @@ The cost is that agents in one worktree wait for each other's test runs.
 
 ## History
 
-- 2026-12-12: decided as ADR-0006; [its last text](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0006-many-agents.md).
+- 2026-12-12: first recorded, from [ADR-0006](https://github.com/vixygrey/malefica-mcp/blob/0d9256f405210f676b7101d8a82a396b3aa000aa/docs/decisions/0006-many-agents.md) (#1).
 - 2026-12-19: moved from ADR-0006 to this topic file (#152).

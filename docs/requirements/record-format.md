@@ -65,3 +65,7 @@ Writers and verifiers of records and slices follow these requirements; [docs/for
 - [evidence-slices](../decisions/evidence-slices.md)
 - [red-records](../decisions/red-records.md)
 - [project-trust](../decisions/project-trust.md)
+
+## History
+
+- 2026-12-19: first recorded (#152).
