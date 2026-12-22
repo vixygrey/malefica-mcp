@@ -133,7 +133,7 @@ fn run(mut tend: Command, root: &Path, tests: &Path) -> Result<Vec<Finding>, Xta
     Ok(report.findings)
 }
 
-/// What `tend` printed: each problem as a finding, and each warning as its line.
+/// What `tend` printed: each problem as a finding, and each warning or note as its line.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Report {
     findings: Vec<Finding>,
@@ -141,7 +141,8 @@ struct Report {
 }
 
 /// Reads `tend`'s output: a `<path>:<line>: <message>` line for each problem, a
-/// `<path>:<line>: warning: <message>` line for each warning, and a summary line last.
+/// `<path>:<line>: warning: <message>` line for each warning, a
+/// `<path>:<line>: note: <message>` line for each note, and a summary line last.
 fn read_report(stdout: &str) -> Result<Report, XtaskError> {
     let line_pattern = pattern(r"^([^:\s][^:]*):(\d+): (.+)$")?;
     let mut report = Report::default();
@@ -152,7 +153,7 @@ fn read_report(stdout: &str) -> Result<Report, XtaskError> {
         };
         let location = format!("{}:{}", &caps[1], &caps[2]);
         let message = &caps[3];
-        if message.starts_with("warning: ") {
+        if message.starts_with("warning: ") || message.starts_with("note: ") {
             report.warnings.push(line.to_string());
         } else {
             report.findings.push(Finding::new(
@@ -190,6 +191,22 @@ mod tests {
         assert_eq!(
             report.warnings,
             ["docs/requirements/edit-check.md:12: warning: \"fast\" has no number nearby."]
+        );
+    }
+
+    #[test]
+    fn notes_are_shown_like_warnings_and_are_not_findings() {
+        let report = read_report(
+            "docs/requirements/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a\n\
+             17 decision records and 5 requirement areas, all in order.\n",
+        )
+        .unwrap();
+        assert!(report.findings.is_empty(), "{:?}", report.findings);
+        assert_eq!(
+            report.warnings,
+            [
+                "docs/requirements/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a"
+            ]
         );
     }
 
