@@ -440,6 +440,13 @@ fn a_settings_commit_on_its_own_passes() {
     let judgement = pr.judge();
     assert!(judgement.passed(), "{}", report(&judgement));
     assert_eq!(judgement.moved_out, Ok(Vec::new()));
+    // It judges no file, so the final-code claim has nothing to cover and holds.
+    assert!(judgement.files.is_empty());
+    assert!(
+        judgement
+            .properties()
+            .contains(&"MALEFICA_FINAL_CODE_SELF_REPORTED")
+    );
 }
 
 #[test]
