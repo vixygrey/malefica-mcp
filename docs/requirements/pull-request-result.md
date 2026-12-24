@@ -52,10 +52,10 @@ How the check computes each property, and which files it judges, is in [docs/des
   Test: `pr_check::tests::trailers_must_name_a_head_a_slice_reaches`
   Why: [evidence-record](../decisions/evidence-record.md)
 - **RESULT-11:** `MALEFICA_FINAL_CODE_SELF_REPORTED` MUST hold when, and only when, every file the check judges has, at the head, the blob ID, or for a deleted file its absence, that an observing entry in the merged slices records in its `tested_end` or, when every `tested_end` item is disclosed, at its `head`; so a pull request that judges no file holds it.
-  Test: `pr_check::tests::an_observed_change_passes_with_every_property_and_a_statement`, `pr_check::tests::a_file_outside_the_runs_tested_content_is_judged_by_the_runs_head`, `pr_check::tests::a_deletion_is_judged_and_can_be_observed`, `pr_check::tests::a_settings_commit_on_its_own_passes`
+  Test: `pr_check::tests::an_observed_change_passes_with_every_property_and_a_statement`, `final_code::tests::a_file_outside_the_runs_tested_content_is_judged_by_the_runs_head`, `final_code::tests::a_deletion_is_judged_and_can_be_observed`, `pr_check::tests::a_settings_commit_on_its_own_passes`
   Why: [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md)
 - **RESULT-12:** `check-pr` MUST count an entry as observing only when it discloses `commands` equal to the digest of the base's verify commands and no `changed` item, and is either a `tdd_step` whose `step` is `green` or `refactor` and whose `receipt` passed, or a `verify_gate` with at least one `receipts` item, all passed.
-  Test: `pr_check::tests::a_passing_green_step_observes_content`, `pr_check::tests::content_edited_after_the_run_is_not_observed`, `pr_check::tests::a_run_under_other_commands_or_that_saw_a_change_does_not_count`
+  Test: `final_code::tests::a_passing_green_step_observes_content`, `final_code::tests::content_edited_after_the_run_is_not_observed`, `final_code::tests::a_run_under_other_commands_or_that_saw_a_change_does_not_count`
   Why: [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md)
 - **RESULT-13:** `check-pr` MUST NOT list `MALEFICA_FINAL_CODE_OBSERVED`, which is kept for evidence from signed chain heads ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)).
   Check: inspection, that `Property::name` in `crates/malefica/src/pr_check.rs` returns `MALEFICA_FINAL_CODE_OBSERVED` for no variant.
