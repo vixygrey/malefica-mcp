@@ -15,7 +15,7 @@ In these requirements:
 - the pull request's commits are those `git rev-list <base>..<head>` lists, and a commit changes a path whose content differs from its parent's or, for a merge, from every parent's;
 - the merge base is the commit `git merge-base <base> <head>` gives;
 - the slices read are the slices the pull request adds, with each slice at the base on the same chain whose range overlaps one of theirs, and the merged slices are those slices merged under [SLICE-15](slice-format.md);
-- a property is required when one of RESULT-3 to RESULT-6 requires it, and holds when its requirement among RESULT-7 to RESULT-11 is met.
+- a property is required when one of RESULT-3 to RESULT-6 requires it, and holds when its requirement among RESULT-7 to RESULT-10 and [FINAL-3](final-code.md) is met.
 
 How the check computes each property, and which files it judges, is in [docs/design/pull-request-check.md](../design/pull-request-check.md).
 
@@ -51,27 +51,24 @@ How the check computes each property, and which files it judges, is in [docs/des
 - **RESULT-10:** `MALEFICA_TRAILERS_ANCHORED` MUST hold when, and only when, every `Malefica-Record` trailer in the pull request's commits names a chain, `seq`, and hash that the merged slices hold.
   Test: `pr_check::tests::trailers_must_name_a_head_a_slice_reaches`
   Why: [evidence-record](../decisions/evidence-record.md)
-- **RESULT-11:** `MALEFICA_FINAL_CODE_SELF_REPORTED` MUST hold when, and only when, every file the check judges has, at the head, the blob ID, or for a deleted file its absence, that an observing entry in the merged slices records in its `tested_end` or, when every `tested_end` item is disclosed, at its `head`; so a pull request that judges no file holds it.
-  Test: `pr_check::tests::an_observed_change_passes_with_every_property_and_a_statement`, `pr_check::tests::a_file_outside_the_runs_tested_content_is_judged_by_the_runs_head`, `pr_check::tests::a_deletion_is_judged_and_can_be_observed`, `pr_check::tests::a_settings_commit_on_its_own_passes`
-  Why: [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md)
-- **RESULT-12:** `check-pr` MUST count an entry as observing only when it discloses `commands` equal to the digest of the base's verify commands and no `changed` item, and is either a `tdd_step` whose `step` is `green` or `refactor` and whose `receipt` passed, or a `verify_gate` with at least one `receipts` item, all passed.
-  Test: `pr_check::tests::a_passing_green_step_observes_content`, `pr_check::tests::content_edited_after_the_run_is_not_observed`, `pr_check::tests::a_run_under_other_commands_or_that_saw_a_change_does_not_count`
-  Why: [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md)
 - **RESULT-13:** `check-pr` MUST NOT list `MALEFICA_FINAL_CODE_OBSERVED`, which is kept for evidence from signed chain heads ([#40](https://github.com/vixygrey/malefica-mcp/issues/40)).
   Check: inspection, that `Property::name` in `crates/malefica/src/pr_check.rs` returns `MALEFICA_FINAL_CODE_OBSERVED` for no variant.
   Why: [pull-request-check](../decisions/pull-request-check.md)
-- **RESULT-14:** `check-pr` MUST give a property a new name whenever a change would make it hold, or not hold, for a pull request it didn't before, measured against this area's text when it first named the property.
-  Check: inspection, in review of each pull request that changes `Property::name` or RESULT-7 to RESULT-12.
+- **RESULT-14:** `check-pr` MUST give a property a new name whenever a change would make it hold, or not hold, for a pull request it didn't before, measured against the text of this area and [final-code](final-code.md) when the property was first named.
+  Check: inspection, in review of each pull request that changes `Property::name`, RESULT-7 to RESULT-10, or [FINAL-1 to FINAL-4](final-code.md).
   Why: [pull-request-check](../decisions/pull-request-check.md)
 - **RESULT-15:** `check-pr` MUST decide whether it passes, and which properties it lists, from nothing but the head commit, the base commit, `.malefica/config/` at the base, and the verifier ID (`verifier.id`), and not from the time, the repository's visibility, its branch protection, or anything else it reports for information.
   Test: `pr_check::tests::the_verdict_depends_only_on_its_inputs`
+  Why: [pull-request-check](../decisions/pull-request-check.md)
+- **RESULT-16:** If the base has no `.malefica/config/`, `check-pr` MUST write the adoption report that [docs/design/pull-request-check.md](../design/pull-request-check.md#the-result) describes, and no result.
+  Test: `pr_check::tests::a_base_without_settings_is_an_adoption`
   Why: [pull-request-check](../decisions/pull-request-check.md)
 
 ## Non-goals
 
 - Proving the evidence true: `MALEFICA_SLICES_CONSISTENT` says the slices are well formed and agree, and `MALEFICA_FINAL_CODE_SELF_REPORTED` rests on slices the contributor's machine wrote and nothing signs yet.
-- Which files the check judges, and the result's subjects and policies: [docs/design/pull-request-check.md](../design/pull-request-check.md) sets those out.
-- An adoption pull request, whose base has no `.malefica/config/`: it gets the adoption report, which decides its exit status, and no result.
+- Which files the check judges, and the result's subjects and policies: [final-code](final-code.md) and [result-statement](result-statement.md) set those out.
+- The adoption report's content, and the exit status it decides, under RESULT-16.
 
 ## Related decisions
 
@@ -84,3 +81,6 @@ How the check computes each property, and which files it judges, is in [docs/des
 ## History
 
 - 2026-12-22: first recorded, from the Properties section of docs/design/pull-request-check.md (#192).
+- 2026-12-24: retired RESULT-11, now FINAL-3, because the final-code rules have an area of their own (#200); [the old text](https://github.com/vixygrey/malefica-mcp/blob/6ca20f5a632d6d0b708be9f1b43ead57895533bc/docs/requirements/pull-request-result.md).
+- 2026-12-24: retired RESULT-12, now FINAL-4, because the final-code rules have an area of their own (#200); [the old text](https://github.com/vixygrey/malefica-mcp/blob/6ca20f5a632d6d0b708be9f1b43ead57895533bc/docs/requirements/pull-request-result.md).
+- 2026-12-24: added RESULT-16, because the design's rule that an adoption pull request gets no result had no requirement (#200); [the old text](https://github.com/vixygrey/malefica-mcp/blob/6ca20f5a632d6d0b708be9f1b43ead57895533bc/docs/requirements/pull-request-result.md).

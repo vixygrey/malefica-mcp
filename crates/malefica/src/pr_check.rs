@@ -8,20 +8,20 @@
 //! [`VERIFIER_ID`]. Evidence from slices is self-reported until chain heads are
 //! signed, and every word it writes says so.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::process::Command;
 
-use serde_json::{Value, json};
 use thiserror::Error;
 
 use crate::adoption::{self, Adoption, AdoptionSlices, CODEOWNERS_PATHS, Detection, added_rules};
 use crate::command_set::CommandSet;
 use crate::committed_config::{CONFIG_DIR, CommittedConfig, ConfigReadError, read_at};
-use crate::file_class::{FileClass, FileClasses};
-use crate::record_entry::{ChainId, GateReceipt, GateStatus, ObjectId, TestedFile};
-use crate::record_hash::{Entry, Field, Sha256Digest};
+use crate::file_class::FileClasses;
+use crate::final_code::{Evidence, HeadTrees, disclosed, is_judged, items, judged_paths};
+use crate::record_entry::{ChainId, ObjectId};
+use crate::record_hash::{Entry, Sha256Digest};
 use crate::record_trailer::{TRAILER_KEY, trailers_in};
 use crate::rules_config::Share;
 use crate::settings_signature::{self, Signature};
@@ -158,33 +158,6 @@ impl Judgement {
             .collect()
     }
 
-    /// The unsigned in-toto Statement of the pull-request-check decision, or `None`
-    /// when the check failed.
-    pub fn statement(&self, time_created: jiff::Timestamp) -> Option<Value> {
-        self.passed().then(|| {
-            json!({
-                "_type": "https://in-toto.io/Statement/v1",
-                "subject": [
-                    { "name": "head", "digest": { "gitCommit": self.head.as_str() } },
-                    { "name": "head-tree", "digest": { "gitTree": self.head_tree.as_str() } },
-                ],
-                "predicateType": "https://in-toto.io/attestation/svr/v0.2",
-                "predicate": {
-                    "verifier": {
-                        "id": VERIFIER_ID,
-                        "policies": [
-                            { "name": "base", "digest": { "gitCommit": self.base.as_str() } },
-                            { "name": CONFIG_DIR, "digest": { "gitTree": self.config_tree } },
-                            { "name": "commands", "digest": { "sha256": self.commands.as_str() } },
-                        ],
-                    },
-                    "timeCreated": time_created.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),
-                    "properties": self.properties(),
-                },
-            })
-        })
-    }
-
     /// The plain report, in Markdown.
     ///
     /// # Errors
@@ -314,18 +287,18 @@ pub enum CheckError {
 
 /// One entry of a tree listing.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct TreeEntry {
-    kind: String,
-    id: ObjectId,
-    size: Option<u64>,
+pub(crate) struct TreeEntry {
+    pub(crate) kind: String,
+    pub(crate) id: ObjectId,
+    pub(crate) size: Option<u64>,
 }
 
-type Tree = BTreeMap<String, TreeEntry>;
+pub(crate) type Tree = BTreeMap<String, TreeEntry>;
 
 /// What the check reads git through.
-struct Git<'a, G: Fn() -> Command> {
-    root: &'a Path,
-    git: &'a G,
+pub(crate) struct Git<'a, G: Fn() -> Command> {
+    pub(crate) root: &'a Path,
+    pub(crate) git: &'a G,
 }
 
 impl<G: Fn() -> Command> Git<'_, G> {
@@ -349,7 +322,7 @@ impl<G: Fn() -> Command> Git<'_, G> {
     }
 
     /// Whether the command succeeds, for questions git answers with its status.
-    fn succeeds(&self, args: &[&str]) -> Result<bool, CheckError> {
+    pub(crate) fn succeeds(&self, args: &[&str]) -> Result<bool, CheckError> {
         (self.git)()
             .args(args)
             .current_dir(self.root)
@@ -414,7 +387,7 @@ impl<G: Fn() -> Command> Git<'_, G> {
         }
     }
 
-    fn tree(&self, commit: &ObjectId) -> Result<Tree, CheckError> {
+    pub(crate) fn tree(&self, commit: &ObjectId) -> Result<Tree, CheckError> {
         let output = self.run(&["ls-tree", "-r", "-z", "-l", "--full-tree", commit.as_str()])?;
         let malformed = || CheckError::Git {
             args: format!("ls-tree {commit}"),
@@ -825,32 +798,6 @@ fn detection(chain: &ChainId, entry: &Entry) -> Option<Detection> {
     })
 }
 
-/// Whether the base's classes judge `path`. A path the classes cannot read is judged.
-fn is_judged(classes: &FileClasses, path: &str) -> bool {
-    !matches!(classes.classify(path), Ok(FileClass::Other))
-}
-
-/// The files the pull-request-check decision judges, with their content at the head.
-fn judged_paths(
-    base: &Tree,
-    head: &Tree,
-    merge: Option<&Tree>,
-    classes: &FileClasses,
-) -> BTreeMap<String, Option<ObjectId>> {
-    let id = |tree: &Tree, path: &str| tree.get(path).map(|entry| entry.id.clone());
-    base.keys()
-        .chain(head.keys())
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .filter(|path| {
-            let at_head = id(head, path);
-            at_head != id(base, path) && merge.is_none_or(|merge| at_head != id(merge, path))
-        })
-        .filter(|path| is_judged(classes, path))
-        .map(|path| (path.clone(), id(head, path)))
-        .collect()
-}
-
 /// Reads the pull request's slices and the base slices they overlap (decision 2),
 /// returning every problem found and the merged chains, or `None` when they do not
 /// merge.
@@ -943,172 +890,6 @@ fn read_slices<G: Fn() -> Command>(
 /// The problems found in the slices, and their merged chains when they merge.
 type SliceReading = (Vec<String>, Option<BTreeMap<ChainId, MergedChain>>);
 
-/// One disclosed, passing run that held still under the base's commands.
-struct Observation {
-    chain: ChainId,
-    seq: u64,
-    tested: BTreeMap<String, Option<ObjectId>>,
-    /// Whether every tested content item is disclosed, so a path missing from it
-    /// still has its `HEAD` content.
-    complete: bool,
-    head: Option<ObjectId>,
-}
-
-/// The runs in the merged slices that can observe content.
-struct Evidence {
-    observations: Vec<Observation>,
-}
-
-#[derive(Default)]
-struct HeadTrees {
-    trees: HashMap<ObjectId, Option<BTreeMap<String, ObjectId>>>,
-}
-
-impl Evidence {
-    fn of(chains: &BTreeMap<ChainId, MergedChain>, commands: &Sha256Digest) -> Self {
-        let mut observations = Vec::new();
-        for (chain, merged) in chains {
-            for entry in merged.entries.values() {
-                if let Some(observation) = observation(chain, entry, commands) {
-                    observations.push(observation);
-                }
-            }
-        }
-        observations.sort_by(|a, b| b.seq.cmp(&a.seq).then_with(|| a.chain.cmp(&b.chain)));
-        Self { observations }
-    }
-
-    /// The newest run that observed `path` with `blob` (`None`: deleted).
-    fn observer<G: Fn() -> Command>(
-        &self,
-        path: &str,
-        blob: Option<&ObjectId>,
-        reader: &Git<'_, G>,
-        heads: &mut HeadTrees,
-    ) -> Result<Option<(ChainId, u64)>, CheckError> {
-        for run in &self.observations {
-            let seen = match run.tested.get(path) {
-                Some(seen) => Some(seen.clone()),
-                None if run.complete => match &run.head {
-                    Some(head) => heads
-                        .content(reader, head)?
-                        .map(|tree| tree.get(path).cloned()),
-                    None => Some(None),
-                },
-                None => None,
-            };
-            if seen.as_ref().map(Option::as_ref) == Some(blob) {
-                return Ok(Some((run.chain.clone(), run.seq)));
-            }
-        }
-        Ok(None)
-    }
-}
-
-impl HeadTrees {
-    /// The blob IDs of `commit`'s tree, or `None` when the clone does not hold it, as
-    /// for a commit the contributor rewrote before pushing.
-    fn content<G: Fn() -> Command>(
-        &mut self,
-        reader: &Git<'_, G>,
-        commit: &ObjectId,
-    ) -> Result<Option<&BTreeMap<String, ObjectId>>, CheckError> {
-        if !self.trees.contains_key(commit) {
-            let spec = format!("{commit}^{{commit}}");
-            let tree = if reader.succeeds(&["cat-file", "-e", &spec])? {
-                Some(
-                    reader
-                        .tree(commit)?
-                        .into_iter()
-                        .map(|(path, entry)| (path, entry.id))
-                        .collect(),
-                )
-            } else {
-                None
-            };
-            self.trees.insert(commit.clone(), tree);
-        }
-        Ok(self.trees.get(commit).and_then(Option::as_ref))
-    }
-}
-
-/// The names of a list's items among `fields`, such as `changed.0` for `changed`.
-fn items<'a>(
-    fields: &'a BTreeMap<String, Field>,
-    base: &'a str,
-) -> impl Iterator<Item = &'a String> {
-    fields
-        .keys()
-        .filter(move |name| name.split_once('.').is_some_and(|(b, _)| b == base))
-}
-
-fn disclosed<'e>(entry: &'e Entry, name: &str) -> Option<&'e Value> {
-    entry.value(name)
-}
-
-/// The observation a merged entry gives, when it is a disclosed passing green,
-/// refactor, or verify run that held still under `commands`.
-fn observation(chain: &ChainId, entry: &Entry, commands: &Sha256Digest) -> Option<Observation> {
-    let kind = disclosed(entry, "kind")?.as_str()?;
-    let under = disclosed(entry, "commands")?.as_str()?;
-    if under != commands.as_str() {
-        return None;
-    }
-    let fields = entry.fields();
-    let names = |base| items(fields, base);
-    // A hidden `changed` item still shows that something changed during the run.
-    if names("changed").next().is_some() {
-        return None;
-    }
-    let passed = |value: &Value| {
-        serde_json::from_value::<GateReceipt>(value.clone())
-            .is_ok_and(|receipt| receipt.status == GateStatus::Pass)
-    };
-    let ok = match kind {
-        "tdd_step" => {
-            matches!(disclosed(entry, "step")?.as_str()?, "green" | "refactor")
-                && passed(disclosed(entry, "receipt")?)
-        }
-        "verify_gate" => {
-            let receipts: Vec<&String> = names("receipts").collect();
-            !receipts.is_empty()
-                && receipts
-                    .iter()
-                    .all(|name| disclosed(entry, name).is_some_and(passed))
-        }
-        _ => false,
-    };
-    if !ok {
-        return None;
-    }
-    let mut tested = BTreeMap::new();
-    let mut complete = true;
-    for name in names("tested_end") {
-        match fields.get(name) {
-            Some(Field::Disclosed { value, .. }) => {
-                let file: TestedFile = serde_json::from_value(value.clone()).ok()?;
-                tested.insert(file.path, file.blob);
-            }
-            _ => complete = false,
-        }
-    }
-    let head = match disclosed(entry, "head") {
-        Some(Value::Null) => None,
-        Some(value) => Some(ObjectId::parse(value.as_str()?)?),
-        None => {
-            complete = false;
-            None
-        }
-    };
-    Some(Observation {
-        chain: chain.clone(),
-        seq: entry.seq(),
-        tested,
-        complete,
-        head,
-    })
-}
-
 /// Problems with the pull request's trailers: one that is not a head, or names a head
 /// no slice in the pull request reaches (the git-only decision).
 fn trailer_problems<G: Fn() -> Command>(
@@ -1171,4 +952,4 @@ fn moved_out<G: Fn() -> Command>(
 
 #[cfg(test)]
 #[path = "pr_check_tests.rs"]
-mod tests;
+pub(crate) mod tests;
