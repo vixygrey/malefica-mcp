@@ -1,6 +1,6 @@
 ---
 area: record-format
-paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/record_entry*.rs, crates/malefica/src/record_store*.rs, crates/malefica/src/record_trailer*.rs, crates/malefica/src/record_verify*.rs, crates/malefica/src/command_set*.rs, crates/malefica/src/tested_content*.rs, docs/formats/record.md]
+paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/record_entry*.rs, crates/malefica/src/record_store*.rs, crates/malefica/src/record_trailer*.rs, crates/malefica/src/record_verify*.rs, docs/formats/record.md]
 anchored: true
 ---
 
@@ -38,14 +38,6 @@ Writers and verifiers of records and slices follow these requirements: in them, 
   Test: `record_entry::tests::hidden_fields_cannot_be_read_as_a_local_entry`, `record_entry::tests::other_versions_and_a_missing_version_are_refused`
 - **RECORD-10:** The reader MUST refuse a field that the entry's kind does not have, a list whose positions do not run from 0 without gaps, and a list stored as one field holding an array.
   Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`
-- **RECORD-11:** The entries MUST NOT hold a command's text or a selected test's name, only the SHA-256 of each.
-  Test: `record_entry::tests::an_observed_receipt_keeps_the_command_digest_and_the_timings`, `record_entry::tests::a_red_selector_keeps_the_name_only_as_a_digest_and_matches_exactly`
-- **RECORD-12:** The command set digest MUST change when a verify command's name, text, or order, the test template, or the inherited environment names change.
-  It MUST NOT change when only timeouts, the queue limit, or file classes change.
-  Test: `command_set::tests::every_part_that_decides_what_runs_changes_the_digest`, `command_set::tests::settings_that_run_nothing_leave_the_digest_alone`
-- **RECORD-13:** The tested content of an entry MUST list every file that differs from `HEAD`, or from the empty tree before the first commit, except ignored files and `.malefica/`, each with the blob ID git would commit or null when deleted.
-  A rename MUST be listed as a deletion and an addition.
-  Test: `tested_content::tests::every_kind_of_change_is_listed_with_the_id_git_would_commit`, `tested_content::tests::a_rename_is_a_deletion_and_an_addition`
 - **RECORD-14:** If an append finds a partial last line, the writer MUST move it aside rather than cut any complete entry.
   The writer MUST refuse to write when the record no longer holds the entry its stored head names, with that hash.
   Test: `record_store::tests::a_partial_last_line_is_moved_aside_and_the_chain_continues`, `record_store::tests::a_record_cut_short_is_refused_against_its_head`
@@ -70,3 +62,6 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 
 - 2026-12-19: first recorded (#152).
 - 2026-12-22: RECORD-1, RECORD-2, RECORD-4, RECORD-5, RECORD-6, RECORD-7, RECORD-8, RECORD-9, RECORD-10, RECORD-11, RECORD-13, RECORD-14, and RECORD-15 open in the EARS form, because Muniment's requirement-areas asks for it (#194); [the old text](https://github.com/vixygrey/malefica-mcp/blob/19b63e6b0004572395ae32ecd8e015a244b76fed/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-11, now INPUT-1, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-12, now INPUT-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-13, now INPUT-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).

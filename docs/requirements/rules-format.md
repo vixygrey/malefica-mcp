@@ -33,16 +33,6 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
   Test: `rules_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`, `rules_config::prop_tests::the_schema_rejects_every_structural_mistake_malefica_rejects`, `rules_config::tests::the_schema_rejects_the_structural_mistakes_malefica_rejects`, `rules_config::tests::the_schema_cannot_tell_a_whole_float_from_the_version`
 - **RULES-7:** `settings.signed_by` MUST be a path from the repository root under `.malefica/config/`, with no empty, `.`, or `..` segment, no backslash, and no control character, and MUST NOT name `gates.toml` or `rules.toml`.
   Test: `rules_config::tests::the_signers_file_must_be_a_plain_path_to_a_file_under_the_settings`, `rules_config::prop_tests::a_signers_path_is_accepted_exactly_when_it_is_a_plain_file_under_the_settings`
-- **RULES-8:** The allowed-signers file MUST exist as a regular file at the same commit as the rest of the settings, and a copy only in the working tree MUST NOT count.
-  Signatures MUST be judged by git against that file, so git's reading of it is the only one.
-  Test: `base_config::tests::the_signers_file_must_be_committed_with_the_rules`, `settings_signature::tests::a_commit_signed_by_a_listed_key_verifies`, `settings_signature::tests::git_alone_reads_the_allowed_signers_file`
-- **RULES-9:** When the base sets `signed_by`, the pull request check MUST judge every settings commit in the pull request against the base's allowed-signers file.
-  Test: `pr_check::tests::settings_commits_must_be_signed_by_a_listed_key_when_the_base_asks`
-- **RULES-10:** When a new base is chosen locally, `malefica` MUST judge each commit that changes `.malefica/config/` between the last accepted base and the new one against the file its parent's settings name, so a commit cannot add the key that signs it.
-  A merge MUST need a signature only where it differs from every parent.
-  Test: `settings_history::tests::a_commit_cannot_add_the_key_that_signs_it`, `settings_history::tests::a_merge_that_brings_in_a_signed_change_needs_no_signature`
-- **RULES-11:** If a base's settings commits fail that judgement, `malefica` MUST refuse the base, and MUST run nothing and judge nothing until a person confirms the base with `malefica trust --base`.
-  Test: `base_ref::tests::a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted`
 - **RULES-12:** `commits.reference_pattern` MUST use the syntax of Rust's `regex` crate, case-sensitive as written, and MUST be 1 to 256 characters with no control character that compiles within Malefica's size limit.
   Test: `rules_config::tests::a_pattern_has_limits_on_its_length_characters_and_size`, `rules_config::tests::the_default_pattern_matches_issues_and_tickets_only`
 - **RULES-13:** The reader MUST refuse a reference pattern that can match zero characters, or that can never match anything.
@@ -55,9 +45,8 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
 ## Non-goals
 
 - Changing the settings from the working tree, the environment, or the command line; only the committed file counts.
-- Reading the allowed-signers file's contents; git does.
 - Requiring an issue reference by default; the check is opt-in.
-- Defining what a slice holds for each `evidence.time` and `evidence.refusals` value; the slice format does.
+- Defining what a slice holds for each `evidence.time` and `evidence.refusals` value; [slice-disclosure](slice-disclosure.md) does.
 - The pull request check's signing settings, `signing.mode` and `signing.key`, which are not part of version 1 ([#44](https://github.com/vixygrey/malefica-mcp/issues/44)).
 
 ## Related decisions
@@ -71,3 +60,7 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
 
 - 2026-12-19: first recorded (#152).
 - 2026-12-22: RULES-1, RULES-2, RULES-4, RULES-5, RULES-10, RULES-11, RULES-13, and RULES-15 open in the EARS form, because Muniment's requirement-areas asks for it (#194); [the old text](https://github.com/vixygrey/malefica-mcp/blob/19b63e6b0004572395ae32ecd8e015a244b76fed/docs/requirements/rules-format.md).
+- 2026-12-24: retired RULES-8, now SIGNING-1, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
+- 2026-12-24: retired RULES-9, now SIGNING-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
+- 2026-12-24: retired RULES-10, now SIGNING-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
+- 2026-12-24: retired RULES-11, now SIGNING-4, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
