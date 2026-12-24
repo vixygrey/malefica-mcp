@@ -28,17 +28,17 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 - **SLICE-5:** The entries MUST form a chain, with `prev` `null` only when `seq` is 0, and the reader MUST refuse a slice with any entry edited, reordered, or out of the chain.
   Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`
 - **SLICE-6:** The published paths of a slice MUST be every path in the tree of the commit it is committed in and in the tree of the base commit its settings came from, with the parent commit's tree in the base's place when no base is chosen.
-  Test: `slice::tests::published_paths_are_every_path_in_each_tree`
+  Test: `disclosure::tests::published_paths_are_every_path_in_each_tree`
 - **SLICE-7:** The writer MUST disclose a `tdd_step` or `verify_gate` entry whose tested content includes a published path, a `refused` entry with a published path among its `paths`, a `task` entry with the key of a disclosed `tdd_step` entry, and a `bug` entry whose `red` is one.
   Every entry no rule discloses MUST be a stub, with every field hidden.
-  Test: `slice::tests::entries_that_bear_on_published_paths_are_disclosed_and_others_are_stubs`, `slice::tests::a_task_is_disclosed_with_its_cycle_and_a_bug_with_its_red_step`
+  Test: `disclosure::tests::entries_that_bear_on_published_paths_are_disclosed_and_others_are_stubs`, `disclosure::tests::a_task_is_disclosed_with_its_cycle_and_a_bug_with_its_red_step`
 - **SLICE-8:** The writer MUST also disclose a `tdd_step` or `verify_gate` entry whose `head` is the commit the slice is committed on top of or an ancestor of it, and MUST always disclose `opened`, `trusted`, and `detected` entries.
-  Test: `slice::tests::a_run_on_published_history_is_disclosed_with_unpublished_paths_still_hidden`, `slice::tests::a_trust_grant_is_always_disclosed`
+  Test: `disclosure::tests::a_run_on_published_history_is_disclosed_with_unpublished_paths_still_hidden`, `disclosure::tests::a_trust_grant_is_always_disclosed`
 - **SLICE-9:** The writer MUST hide, in each disclosed entry, every value that names a path that is not published, including each item of `files` that is not exactly a published path.
   An unpublished path, or an unpublished file's blob ID, MUST NOT appear anywhere in a slice.
-  Test: `slice::tests::within_a_disclosed_entry_every_unpublished_path_is_hidden`, `slice::prop_tests::nothing_about_an_unpublished_path_appears_in_a_slice`
+  Test: `disclosure::tests::within_a_disclosed_entry_every_unpublished_path_is_hidden`, `disclosure::prop_tests::nothing_about_an_unpublished_path_appears_in_a_slice`
 - **SLICE-10:** The writer MUST hide `date` when `evidence.time` is `"none"`, `time` unless `evidence.time` is `"full"`, and a refusal's `reason` when `evidence.refusals` is `"check-only"`, and MUST disclose every other field of a disclosed entry.
-  Test: `slice::tests::the_evidence_settings_hide_times_and_reasons`
+  Test: `disclosure::tests::the_evidence_settings_hide_times_and_reasons`
 - **SLICE-11:** The reader MUST refuse a file over 32 MiB, over 10,000 entries, or not ending in a newline, or with a line over 8 MiB including its newline.
   The writer MUST split a range that would break a limit into consecutive slices, and refuse an entry longer than a line may be.
   Test: `slice::tests::a_slice_over_the_size_limit_is_refused_before_reading`, `slice::tests::a_line_over_the_limit_is_refused`, `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
