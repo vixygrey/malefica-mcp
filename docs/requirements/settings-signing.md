@@ -13,16 +13,22 @@ The key's syntax is in [rules-format](rules-format.md), and the byte-level refer
 
 ## Requirements
 
-- **SIGNING-1:** The allowed-signers file MUST exist as a regular file at the same commit as the rest of the settings, and a copy only in the working tree MUST NOT count.
-  Signatures MUST be judged by git against that file, so git's reading of it is the only one.
-  Test: `base_config::tests::the_signers_file_must_be_committed_with_the_rules`, `settings_signature::tests::a_commit_signed_by_a_listed_key_verifies`, `settings_signature::tests::git_alone_reads_the_allowed_signers_file`
+- **SIGNING-1:** The allowed-signers file MUST be a regular file in the same commit as the rest of the settings, and a copy only in the working tree MUST NOT count.
+  Test: `base_config::tests::the_signers_file_must_be_committed_with_the_rules`
 - **SIGNING-2:** When the base sets `signed_by`, the pull request check MUST judge every settings commit in the pull request against the base's allowed-signers file.
   Test: `pr_check::tests::settings_commits_must_be_signed_by_a_listed_key_when_the_base_asks`
-- **SIGNING-3:** When a new base is chosen locally, `malefica` MUST judge each commit that changes `.malefica/config/` between the last accepted base and the new one against the file its parent's settings name, so a commit cannot add the key that signs it.
-  A merge MUST need a signature only where it differs from every parent.
-  Test: `settings_history::tests::a_commit_cannot_add_the_key_that_signs_it`, `settings_history::tests::a_merge_that_brings_in_a_signed_change_needs_no_signature`
-- **SIGNING-4:** If a base's settings commits fail that judgement, `malefica` MUST refuse the base, and MUST run nothing and judge nothing until a person confirms the base with `malefica trust --base`.
+- **SIGNING-3:** When the base a person chose with `malefica trust --base` has moved to a commit that descends from the last commit accepted for it, `malefica` MUST judge each commit after that one, up to and including the new commit, that changes `.malefica/config/` and whose first parent's settings set `signed_by`, against the allowed-signers file those settings name, so a commit cannot add the key that signs it.
+  Test: `settings_history::tests::a_commit_cannot_add_the_key_that_signs_it`
+- **SIGNING-4:** If a base's settings commits fail that judgement, `malefica` MUST refuse the base until a person accepts it with `malefica trust --base`.
   Test: `base_ref::tests::a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted`
+- **SIGNING-5:** `malefica` MUST judge each signature with `git verify-commit`, given the allowed-signers file as `gpg.ssh.allowedSignersFile`, and read that file no other way.
+  Test: `settings_signature::tests::a_commit_signed_by_a_listed_key_verifies`, `settings_signature::tests::git_alone_reads_the_allowed_signers_file`
+- **SIGNING-6:** `malefica` MUST count a merge as changing `.malefica/config/` only where the merge's settings differ from those of every parent.
+  Test: `settings_history::tests::a_merge_that_brings_in_a_signed_change_needs_no_signature`
+- **SIGNING-7:** While `malefica` refuses the base, `malefica` MUST refuse every gate, edit check, and commit check.
+  Test: `base_ref::tests::a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted`
+- **SIGNING-8:** If the base a person chose has moved to a commit that doesn't descend from the last commit accepted for it, `malefica` MUST refuse the base until a person accepts it with `malefica trust --base`.
+  Test: `base_ref::tests::a_rewritten_base_is_refused_until_a_person_confirms_it`
 
 ## Non-goals
 
@@ -36,3 +42,4 @@ The key's syntax is in [rules-format](rules-format.md), and the byte-level refer
 ## History
 
 - 2026-12-24: first recorded, from RULES-8 to RULES-11 in [rules-format](rules-format.md), which it split from (#203).
+- 2026-12-24: SIGNING-3 says when a base moves and from which commit it is judged, SIGNING-1, SIGNING-3, and SIGNING-4 split into SIGNING-5 to SIGNING-7, and SIGNING-8 states that a rewritten base is refused, because each requirement should hold one testable behaviour; SIGNING-5 gives the signature rule a subject (#195); [the old text](https://github.com/vixygrey/malefica-mcp/blob/8df95a3d1cc1af43f1bd777ccdb98a03167fe4b1/docs/requirements/settings-signing.md).
