@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [settings-from-the-base, slice-disclosure]
-areas: [rules-format]
+areas: [rules-format, slice-disclosure]
 ---
 
 # Slice disclosure

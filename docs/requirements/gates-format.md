@@ -1,6 +1,6 @@
 ---
 area: gates-format
-paths: [crates/malefica/src/gates_config*.rs, crates/malefica/src/file_class*.rs, crates/malefica/src/file_pattern*.rs, crates/malefica/src/gate_environment*.rs, crates/malefica/src/base_config*.rs, docs/gates.schema.json, docs/formats/gates.md]
+paths: [crates/malefica/src/gates_config*.rs, crates/malefica/src/gate_environment*.rs, crates/malefica/src/base_config*.rs, docs/gates.schema.json, docs/formats/gates.md]
 anchored: true
 ---
 
@@ -41,14 +41,6 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   Test: `verify_gate::tests::commands_get_only_the_environment_trust_covers`, `gate_environment::tests::common_credential_classes_and_the_reserved_prefix_are_refused`
 - **GATES-10:** The trust a person grants MUST cover exactly each verify command's `name` and `run` in order, `test.template`, and every name a gate inherits; changing any of them MUST ask for trust again, and changing any other setting MUST NOT.
   Test: `command_set::tests::every_part_that_decides_what_runs_changes_the_digest`, `command_set::tests::settings_that_run_nothing_leave_the_digest_alone`
-- **GATES-11:** The class of a path MUST be the first that matches: other for a path under `.malefica/` at the repository root, then test, build, and other by their `files` lists, and implementation for every other path.
-  A `files` list that is present MUST replace that class's defaults, even when empty, and a list left out MUST keep the defaults the reference publishes.
-  Test: `file_class::prop_tests::a_path_takes_the_first_class_that_matches`, `file_class::tests::a_list_replaces_its_defaults_and_a_missing_list_keeps_them`
-- **GATES-12:** The file patterns MUST each match case-sensitively against the path as git lists it: with no `/` it matches a file name at any depth, with a `/` it is anchored at the repository root, and a trailing `**` matches what is inside a directory, never the name itself.
-  Test: `file_pattern::prop_tests::matching_agrees_with_the_reference_model`, `file_pattern::tests::matching_is_case_sensitive`
-- **GATES-13:** The reader MUST reject a pattern that is empty, longer than 256 characters, holds a control character, `!`, `[`, `]`, `{`, `}`, or `\`, starts or ends with whitespace or `/`, has an empty, `.`, or `..` segment, or uses `**` inside a segment.
-  One rejected pattern MUST reject the whole file.
-  Test: `file_pattern::tests::each_unsupported_form_is_rejected_with_its_reason`, `file_class::prop_tests::one_rejected_pattern_rejects_the_whole_settings`
 - **GATES-14:** The published JSON Schema MUST accept every file a conforming reader accepts, and the reader MUST still check the rules the schema cannot express.
   Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`, `gates_config::tests::the_schema_cannot_tell_a_whole_float_from_the_version`
 - **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the reference's order, the first giving the test template.
@@ -57,14 +49,12 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
 
 ## Non-goals
 
-- Negation, character classes, brace alternation, and escapes in patterns; each alternative is its own pattern.
 - Multi-line commands; longer steps belong in a script in the repository.
 - Applying settings before they reach the base.
 
 ## Related decisions
 
 - [gates-configuration](../decisions/gates-configuration.md)
-- [file-classes](../decisions/file-classes.md)
 - [settings-from-the-base](../decisions/settings-from-the-base.md)
 - [project-trust](../decisions/project-trust.md)
 - [many-agents](../decisions/many-agents.md)
@@ -73,3 +63,6 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
 
 - 2026-12-19: first recorded (#152).
 - 2026-12-22: GATES-1, GATES-2, GATES-3, GATES-5, GATES-6, GATES-9, GATES-10, GATES-11, GATES-12, and GATES-13 open in the EARS form, because Muniment's requirement-areas asks for it (#194); [the old text](https://github.com/vixygrey/malefica-mcp/blob/19b63e6b0004572395ae32ecd8e015a244b76fed/docs/requirements/gates-format.md).
+- 2026-12-24: retired GATES-11, now CLASS-1, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/gates-format.md).
+- 2026-12-24: retired GATES-12, now CLASS-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/gates-format.md).
+- 2026-12-24: retired GATES-13, now CLASS-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/gates-format.md).

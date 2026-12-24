@@ -1,18 +1,19 @@
-//! Property tests for slices: nothing about an unpublished path ever appears, every
-//! slice reads back as written and verifies against the record, any change to an
-//! entry line is refused, and merging is independent of order.
+//! Property tests for slices: every slice reads back as written and verifies against
+//! the record, any change to an entry line is refused, and merging is independent of
+//! order. The disclosure property is in `disclosure_prop_tests.rs`.
 
 use proptest::prelude::*;
 
 use super::*;
 use crate::record_entry::{Context, GateExpectation, GateStatus, Stamp, to_fields};
 use crate::record_hash::Salt;
+use crate::rules_config::{Refusals, Time};
 
 /// Paths a slice may disclose, and paths it must never show. Each unpublished path
 /// holds a marker no published value contains, and its blob is all `9`s.
 const PUBLISHED: [&str; 3] = ["src/a.rs", "src/b.rs", "tests/a.rs"];
 const UNPUBLISHED: [&str; 3] = ["scratch/zq1.rs", "zq2.txt", "src/zq3/x.rs"];
-const UNPUBLISHED_BLOB: &str = "9999999999999999999999999999999999999999";
+pub(crate) const UNPUBLISHED_BLOB: &str = "9999999999999999999999999999999999999999";
 
 fn blob_of(path: &str) -> ObjectId {
     let letter = if UNPUBLISHED.contains(&path) {
@@ -56,7 +57,7 @@ fn receipt() -> GateReceipt {
     }
 }
 
-fn body() -> impl Strategy<Value = Body> {
+pub(crate) fn body() -> impl Strategy<Value = Body> {
     prop_oneof![
         (paths(), path(), proptest::sample::select(&["a", "b"][..])).prop_map(
             |(paths, test, key)| {
@@ -111,7 +112,7 @@ fn body() -> impl Strategy<Value = Body> {
 
 /// A record of `bodies` after an `opened` entry, built in memory as the store builds
 /// one.
-fn record(bodies: &[Body]) -> Vec<(Entry, RecordEntry)> {
+pub(crate) fn record(bodies: &[Body]) -> Vec<(Entry, RecordEntry)> {
     let context = Context {
         config: None,
         commands: None,
@@ -146,7 +147,7 @@ fn record(bodies: &[Body]) -> Vec<(Entry, RecordEntry)> {
     entries
 }
 
-fn evidence() -> impl Strategy<Value = Evidence> {
+pub(crate) fn evidence() -> impl Strategy<Value = Evidence> {
     (
         prop_oneof![Just(Time::Date), Just(Time::Full), Just(Time::None)],
         prop_oneof![Just(Refusals::Reasons), Just(Refusals::CheckOnly)],
@@ -158,7 +159,11 @@ fn evidence() -> impl Strategy<Value = Evidence> {
         })
 }
 
-fn slice(entries: &[(Entry, RecordEntry)], from: u64, evidence: &Evidence) -> Vec<Slice> {
+pub(crate) fn slice(
+    entries: &[(Entry, RecordEntry)],
+    from: u64,
+    evidence: &Evidence,
+) -> Vec<Slice> {
     let published: BTreeSet<String> = PUBLISHED.iter().map(|path| (*path).to_string()).collect();
     cut(
         entries,
@@ -175,21 +180,6 @@ fn slice(entries: &[(Entry, RecordEntry)], from: u64, evidence: &Evidence) -> Ve
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(256))]
-
-    /// The privacy rule (the evidence-slices decision, the slice-disclosure decision):
-    /// no path, name, or blob ID of an unpublished file appears anywhere in a slice.
-    #[test]
-    fn nothing_about_an_unpublished_path_appears_in_a_slice(
-        bodies in proptest::collection::vec(body(), 1..12),
-        evidence in evidence(),
-    ) {
-        let entries = record(&bodies);
-        for slice in slice(&entries, 0, &evidence) {
-            let text = String::from_utf8(slice.to_bytes().unwrap()).unwrap();
-            prop_assert!(!text.contains("zq"), "{}", text);
-            prop_assert!(!text.contains(UNPUBLISHED_BLOB), "{}", text);
-        }
-    }
 
     /// Every slice reads back as written, holds the record's hashes, and merges into a
     /// chain that verifies.

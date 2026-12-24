@@ -21,6 +21,7 @@ pub mod config_check;
 pub mod cycle;
 pub mod detect;
 pub mod digest;
+pub mod disclosure;
 pub mod edit_check;
 pub mod edit_payload;
 pub mod evidence_commit;

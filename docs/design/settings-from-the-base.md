@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [file-classes, gates-configuration, many-agents, project-trust, pull-request-check, settings-from-the-base]
-areas: []
+areas: [settings-signing]
 ---
 
 # Settings from the base
