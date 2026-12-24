@@ -39,8 +39,10 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
   Test: `rules_config::tests::a_pattern_that_can_match_nothing_or_never_match_is_refused`, `rules_config::prop_tests::no_accepted_pattern_fits_an_empty_message`
 - **RULES-14:** When `commits.require_reference` is `true`, the `commit-msg` hook MUST refuse a message the pattern does not match after `git stripspace --strip-comments`, except a commit that changes only `.malefica/evidence/`.
   Test: `commit_hooks::tests::a_required_reference_is_checked_outside_comments`, `commit_hooks::tests::an_evidence_commit_needs_no_reference`
-- **RULES-15:** When `evidence.share` is `"none"`, the commits MUST carry no slice, and when `evidence.commit_trailer` is `false`, commits MUST carry no `Malefica-Record` trailer and the pull request check MUST NOT judge the trailers a pull request holds.
-  Test: `commit_hooks::tests::a_base_that_shares_no_slices_stages_none`, `commit_hooks::tests::a_base_that_asks_for_no_trailer_gets_none`, `pr_check::tests::a_base_that_asks_for_no_trailer_has_no_trailer_judged`
+- **RULES-15:** When `evidence.share` is `"none"`, the `pre-commit` hook MUST stage no slice.
+  Test: `commit_hooks::tests::a_base_that_shares_no_slices_stages_none`
+- **RULES-16:** When `evidence.commit_trailer` is `false`, the `commit-msg` hook MUST add no `Malefica-Record` trailer.
+  Test: `commit_hooks::tests::a_base_that_asks_for_no_trailer_gets_none`
 
 ## Non-goals
 
@@ -64,3 +66,4 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
 - 2026-12-24: retired RULES-9, now SIGNING-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
 - 2026-12-24: retired RULES-10, now SIGNING-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
 - 2026-12-24: retired RULES-11, now SIGNING-4, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/rules-format.md).
+- 2026-12-24: RULES-15 names the hooks it binds, and splits into RULES-15 and RULES-16, because each requirement should hold one testable behaviour; its rule that the pull request check judges no trailers is RESULT-5's, under [pull-request-result](pull-request-result.md) (#195); [the old text](https://github.com/vixygrey/malefica-mcp/blob/8df95a3d1cc1af43f1bd777ccdb98a03167fe4b1/docs/requirements/rules-format.md).

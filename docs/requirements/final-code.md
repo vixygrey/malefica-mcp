@@ -14,7 +14,7 @@ In these requirements:
 - the pull request, the merge base, and the merged slices are as [pull-request-result](pull-request-result.md) defines them;
 - the paths are those in the tree of the base or of the head;
 - a path's content at a commit is the object ID its tree entry names there, a blob or a submodule's commit, or its absence, so a change of mode alone changes nothing;
-- the base's file classes are the classes [CLASS-1](file-classes.md) gives under the base's `.malefica/config/gates.toml`, so every path under `.malefica/` is `other`.
+- the base's file classes are the classes [CLASS-1 and CLASS-4](file-classes.md) give under the base's `.malefica/config/gates.toml`, so every path under `.malefica/` at the repository root is `other`.
 
 How the check reads the trees and the evidence is in [docs/design/pull-request-check.md](../design/pull-request-check.md).
 

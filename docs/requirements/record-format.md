@@ -31,19 +31,21 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 - **RECORD-7:** The digest of a field MUST be the SHA-256 of the canonical JSON of `[salt, name, value]`, and an entry's hash MUST be the SHA-256 of the canonical JSON of `{"digests", "prev", "seq"}` over the digest of every field, disclosed or hidden.
   Hiding a field MUST therefore leave the entry's hash unchanged.
   Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`, `record_hash::tests::hiding_a_field_keeps_the_hash_and_the_line_readable`
-- **RECORD-8:** The record MUST verify as a whole only when its first entry has `seq` 0 and `prev` null, each later entry's `seq` is one more and its `prev` is the previous hash, and each hash matches the one computed from the entry.
-  Part of a record MAY start at any entry, but its first entry MUST have `prev` null exactly when its `seq` is 0.
-  Test: `record_hash::tests::removed_reordered_and_relinked_entries_break_the_chain`, `record_hash::tests::part_of_a_chain_verifies_from_anywhere`
+- **RECORD-8:** The reader MUST verify a whole record when, and only when, its first entry has `seq` 0 and `prev` null, each later entry's `seq` is one more and its `prev` is the previous hash, and each hash matches the one computed from the entry.
+  Test: `record_hash::tests::removed_reordered_and_relinked_entries_break_the_chain`
 - **RECORD-9:** The reader of the local record MUST refuse an entry with a hidden field or a version other than 1.
   Test: `record_entry::tests::hidden_fields_cannot_be_read_as_a_local_entry`, `record_entry::tests::other_versions_and_a_missing_version_are_refused`
 - **RECORD-10:** The reader MUST refuse a field that the entry's kind does not have, a list whose positions do not run from 0 without gaps, and a list stored as one field holding an array.
   Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`
-- **RECORD-14:** If an append finds a partial last line, the writer MUST move it aside rather than cut any complete entry.
-  The writer MUST refuse to write when the record no longer holds the entry its stored head names, with that hash.
-  Test: `record_store::tests::a_partial_last_line_is_moved_aside_and_the_chain_continues`, `record_store::tests::a_record_cut_short_is_refused_against_its_head`
+- **RECORD-14:** If an append finds a last line with no newline, the writer MUST move it to the end of `.malefica/runtime/evidence.partial` rather than cut any complete entry.
+  Test: `record_store::tests::a_partial_last_line_is_moved_aside_and_the_chain_continues`
 - **RECORD-15:** The writer MUST write a head as chain ID, `seq`, and hash separated by single spaces, with no leading zeros in `seq`, and the reader MUST NOT read a head in any other spelling.
   The reader MUST count, not check, a `Malefica-Record` trailer that names another chain, and MUST fail a head given with `--head` that names another chain.
   Test: `record_trailer::tests::heads_in_other_forms_are_not_read`, `record_verify::tests::trailers_for_other_records_are_counted_and_bad_ones_reported`, `record_verify::tests::heads_given_on_the_command_line_must_name_this_record`
+- **RECORD-16:** When the reader verifies part of a record from any entry, the reader MUST require that entry to have `prev` null exactly when its `seq` is 0.
+  Test: `record_hash::tests::part_of_a_chain_verifies_from_anywhere`
+- **RECORD-17:** The writer MUST refuse to append when the record no longer holds the entry its stored chain head names, with that hash.
+  Test: `record_store::tests::a_record_cut_short_is_refused_against_its_head`
 
 ## Non-goals
 
@@ -65,3 +67,4 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 - 2026-12-24: retired RECORD-11, now INPUT-1, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
 - 2026-12-24: retired RECORD-12, now INPUT-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
 - 2026-12-24: retired RECORD-13, now INPUT-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
+- 2026-12-24: RECORD-8 states an exact condition, RECORD-14 names where a partial line goes, and RECORD-8 and RECORD-14 split into RECORD-16 and RECORD-17, because each requirement should hold one testable behaviour (#195); [the old text](https://github.com/vixygrey/malefica-mcp/blob/8df95a3d1cc1af43f1bd777ccdb98a03167fe4b1/docs/requirements/record-format.md).

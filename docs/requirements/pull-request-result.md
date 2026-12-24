@@ -14,7 +14,7 @@ In these requirements:
 
 - the pull request's commits are those `git rev-list <base>..<head>` lists, and a commit changes a path whose content differs from its parent's or, for a merge, from every parent's;
 - the merge base is the commit `git merge-base <base> <head>` gives;
-- the slices read are the slices the pull request adds, with each slice at the base on the same chain whose range overlaps one of theirs, and the merged slices are those slices merged under [SLICE-15](slice-format.md);
+- the slices read are the slices the pull request adds, with each slice at the base on the same chain whose range overlaps one of theirs, and the merged slices are those slices merged under [SLICE-15, SLICE-18, and SLICE-19](slice-format.md);
 - a property is required when one of RESULT-3 to RESULT-6 requires it, and holds when its requirement among RESULT-7 to RESULT-10 and [FINAL-3](final-code.md) is met.
 
 How the check computes each property, and which files it judges, is in [docs/design/pull-request-check.md](../design/pull-request-check.md).
