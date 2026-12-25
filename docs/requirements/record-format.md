@@ -1,6 +1,6 @@
 ---
 area: record-format
-paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/record_entry*.rs, crates/malefica/src/record_store*.rs, crates/malefica/src/record_trailer*.rs, crates/malefica/src/record_verify*.rs, docs/formats/record.md]
+paths: [crates/malefica/src/record_hash*.rs, docs/formats/record.md]
 anchored: true
 ---
 
@@ -15,43 +15,35 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 
 - **RECORD-1:** The canonical JSON form that RFC 8785 defines MUST be the form of every entry line, field digest input, and entry hash input.
   Test: `record_hash::tests::canonical_json_matches_the_rfc_8785_examples`
-- **RECORD-2:** The record values MUST hold no fractional or exponent numbers, and every integer MUST lie between -9007199254740991 and 9007199254740991; the writer MUST refuse to write any other number, and the reader MUST refuse to read one.
+- **RECORD-2:** The numbers in the record MUST be integers from -9007199254740991 to 9007199254740991, with no fraction and no exponent.
   Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
 - **RECORD-3:** The record MUST be a JSON Lines file in which each line is the canonical JSON of one entry, followed by a newline.
-  The reader MUST refuse a line in any other byte form, such as extra whitespace, another key order, or another spelling of a value.
   Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`
 - **RECORD-4:** The entries MUST each have exactly the keys `seq`, `prev`, `hash`, and `fields`, and each field MUST be either disclosed, holding `salt` and `value`, or hidden, holding only `digest`.
-  Salts MUST be 32 lowercase hexadecimal characters, and digests and hashes MUST be 64 lowercase hexadecimal characters.
-  Test: `record_hash::tests::lines_outside_the_entry_shape_are_malformed`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
-- **RECORD-5:** The writer MUST draw a fresh salt of 128 random bits for every field of every entry.
-  Test: `record_store::tests::every_field_of_every_entry_gets_its_own_salt`
-- **RECORD-6:** The field names MUST each be lowercase ASCII letters, digits, and `_`, starting with a letter.
-  A list MUST be stored one item per field, named by its position after a dot with no leading zeros and never by its content, and an empty list MUST have no fields.
-  Test: `record_hash::tests::field_names_follow_the_naming_rule`, `record_entry::tests::lists_become_one_field_per_item_and_empty_lists_none`
-- **RECORD-7:** The digest of a field MUST be the SHA-256 of the canonical JSON of `[salt, name, value]`, and an entry's hash MUST be the SHA-256 of the canonical JSON of `{"digests", "prev", "seq"}` over the digest of every field, disclosed or hidden.
-  Hiding a field MUST therefore leave the entry's hash unchanged.
-  Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`, `record_hash::tests::hiding_a_field_keeps_the_hash_and_the_line_readable`
+  Test: `record_hash::tests::lines_outside_the_entry_shape_are_malformed`
+- **RECORD-6:** The field names MUST each be lowercase ASCII letters, digits, and `_`, starting with a letter, and a list item's name adds `.` and its position, as [ENTRY-3](record-entries.md) sets out.
+  Test: `record_hash::tests::field_names_follow_the_naming_rule`
+- **RECORD-7:** The digest of a field MUST be the SHA-256 of the canonical JSON of `[salt, name, value]`.
+  Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`
 - **RECORD-8:** The reader MUST verify a whole record when, and only when, its first entry has `seq` 0 and `prev` null, each later entry's `seq` is one more and its `prev` is the previous hash, and each hash matches the one computed from the entry.
   Test: `record_hash::tests::removed_reordered_and_relinked_entries_break_the_chain`
-- **RECORD-9:** The reader of the local record MUST refuse an entry with a hidden field or a version other than 1.
-  Test: `record_entry::tests::hidden_fields_cannot_be_read_as_a_local_entry`, `record_entry::tests::other_versions_and_a_missing_version_are_refused`
-- **RECORD-10:** The reader MUST refuse a field that the entry's kind does not have, a list whose positions do not run from 0 without gaps, and a list stored as one field holding an array.
-  Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`
-- **RECORD-14:** If an append finds a last line with no newline, the writer MUST move it to the end of `.malefica/runtime/evidence.partial` rather than cut any complete entry.
-  Test: `record_store::tests::a_partial_last_line_is_moved_aside_and_the_chain_continues`
-- **RECORD-15:** The writer MUST write a head as chain ID, `seq`, and hash separated by single spaces, with no leading zeros in `seq`, and the reader MUST NOT read a head in any other spelling.
-  The reader MUST count, not check, a `Malefica-Record` trailer that names another chain, and MUST fail a head given with `--head` that names another chain.
-  Test: `record_trailer::tests::heads_in_other_forms_are_not_read`, `record_verify::tests::trailers_for_other_records_are_counted_and_bad_ones_reported`, `record_verify::tests::heads_given_on_the_command_line_must_name_this_record`
 - **RECORD-16:** When the reader verifies part of a record from any entry, the reader MUST require that entry to have `prev` null exactly when its `seq` is 0.
   Test: `record_hash::tests::part_of_a_chain_verifies_from_anywhere`
-- **RECORD-17:** The writer MUST refuse to append when the record no longer holds the entry its stored chain head names, with that hash.
-  Test: `record_store::tests::a_record_cut_short_is_refused_against_its_head`
+- **RECORD-18:** The writer MUST refuse to write a number that RECORD-2 doesn't allow.
+  Test: `record_hash::tests::only_safe_integers_are_record_values`
+- **RECORD-19:** The reader MUST refuse to read a number that RECORD-2 doesn't allow.
+  Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+- **RECORD-20:** The reader MUST refuse a line in any other byte form than RECORD-3's, such as extra whitespace, another key order, or another spelling of a value.
+  Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`
+- **RECORD-21:** The salts MUST each be 32 lowercase hexadecimal characters, and the digests and hashes 64.
+  Test: `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+- **RECORD-22:** The hash of an entry MUST be the SHA-256 of the canonical JSON of `{"digests": {<name>: <digest>, ...}, "prev": <prev>, "seq": <seq>}`, with the digest of every field, disclosed or hidden, so hiding a field leaves the hash unchanged.
+  Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`, `record_hash::tests::hiding_a_field_keeps_the_hash_and_the_line_readable`
 
 ## Non-goals
 
 - Showing that entries were cut from the end of a chain; heads kept outside the repository and in commit trailers cover that ([evidence-record](../decisions/evidence-record.md)).
 - Tamper-proofing: until heads are signed, someone with local access can rewrite every entry after the last head that left the machine.
-- Hiding a list's length, or which field names an entry has, when its fields are hidden.
 
 ## Related decisions
 
@@ -68,3 +60,10 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 - 2026-12-24: retired RECORD-12, now INPUT-2, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
 - 2026-12-24: retired RECORD-13, now INPUT-3, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/record-format.md).
 - 2026-12-24: RECORD-8 states an exact condition, RECORD-14 names where a partial line goes, and RECORD-8 and RECORD-14 split into RECORD-16 and RECORD-17, because each requirement should hold one testable behaviour (#195); [the old text](https://github.com/vixygrey/malefica-mcp/blob/8df95a3d1cc1af43f1bd777ccdb98a03167fe4b1/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-5, now STORE-1, because the record store splits into [record-store](record-store.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-14, now STORE-2, because the record store splits into [record-store](record-store.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-17, now STORE-3, because the record store splits into [record-store](record-store.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-15, now HEAD-1 to HEAD-4, because heads and trailers split into [record-heads](record-heads.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-9, now ENTRY-1, because entries by kind split into [record-entries](record-entries.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: retired RECORD-10, now ENTRY-2, because entries by kind split into [record-entries](record-entries.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2026-12-24: RECORD-2, RECORD-3, RECORD-4, RECORD-6, and RECORD-7 split into RECORD-18 to RECORD-22, and ENTRY-3, because each requirement should hold one testable behaviour, and after the cold read, RECORD-6 names a list item's `.` and position, and RECORD-22 gives the hash input's shape (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
