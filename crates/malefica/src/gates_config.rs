@@ -213,6 +213,31 @@ struct Walk {
     problems: Vec<Problem>,
 }
 
+/// Each key of `table` not in `known`, by its full name under `prefix`, with the
+/// reason to report: `rules.toml` uses it too, so both files word it the same way.
+pub(crate) fn unknown_keys(table: &Table, prefix: &str, known: &[&str]) -> Vec<(String, String)> {
+    let expected = known
+        .iter()
+        .map(|k| format!("`{k}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    table
+        .keys()
+        .filter(|key| !known.contains(&key.as_str()))
+        .map(|key| {
+            let (full, scope) = if prefix.is_empty() {
+                (key.clone(), "at the top level".to_string())
+            } else {
+                (format!("{prefix}.{key}"), format!("in `{prefix}`"))
+            };
+            let reason = format!(
+                "is not a version 1 setting; remove it, or check its spelling (the settings {scope} are {expected})"
+            );
+            (full, reason)
+        })
+        .collect()
+}
+
 impl Walk {
     fn problem(&mut self, key: &str, entry: Option<usize>, reason: impl fmt::Display) {
         let place = match (entry, key.strip_prefix("verify.command.")) {
@@ -229,31 +254,8 @@ impl Walk {
 
     /// Reports every key of `table` not in `known`.
     fn known_keys(&mut self, table: &Table, prefix: &str, entry: Option<usize>, known: &[&str]) {
-        for key in table.keys() {
-            if !known.contains(&key.as_str()) {
-                let full = if prefix.is_empty() {
-                    key.clone()
-                } else {
-                    format!("{prefix}.{key}")
-                };
-                let expected = known
-                    .iter()
-                    .map(|k| format!("`{k}`"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let scope = if prefix.is_empty() {
-                    "at the top level".to_string()
-                } else {
-                    format!("in `{prefix}`")
-                };
-                self.problem(
-                    &full,
-                    entry,
-                    format!(
-                        "is not a version 1 setting; remove it, or check its spelling (the settings {scope} are {expected})"
-                    ),
-                );
-            }
+        for (key, reason) in unknown_keys(table, prefix, known) {
+            self.problem(&key, entry, reason);
         }
     }
 
