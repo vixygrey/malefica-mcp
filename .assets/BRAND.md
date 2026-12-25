@@ -40,6 +40,6 @@ Don't copy them here, so they can't drift.
 - The GitHub description starts with the glyph, then the hook, then a plain sentence saying what the project is.
 - Keep it dry and witty rather than edgy: "unholy by night," not horror.
 - The theme never hides technical facts. Commands, APIs, errors, and machine-readable output stay plain.
-- Malefica's lexicon, taglines, and two registers live in [docs/design/identity.md](../docs/design/identity.md#identity), under [identity](../docs/decisions/identity.md). The master guide's [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) and Malefica's stricter [identity rules](../AGENTS.md#identity-rules) decide where the theme may appear.
+- Malefica's lexicon, taglines, and two registers live in [docs/design/identity.md](../docs/design/identity.md#identity), under [identity](../docs/decisions/identity.md). The master guide's [Theme rules](https://github.com/vixygrey/muniment/blob/main/.assets/BRAND.md#theme-rules) and Malefica's stricter [identity rules](../docs/identity-rules.md) decide where the theme may appear.
 - Errors, refusals, prompts, safety notices, and everything a model reads stay plain.
 - The theme never makes light of real people who were persecuted, tortured, or executed.

@@ -9,7 +9,7 @@ specs: []
 <!-- markdownlint-disable MD013 -->
 
 The [identity](../decisions/identity.md) topic sets where Malefica's theme appears.
-The rules Malefica shares with Hexward are in [Hexward's identity topic](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/identity.md), and their text is in [AGENTS.md](../../AGENTS.md#identity-rules) and in Hexward's `AGENTS.md`.
+The rules Malefica shares with Hexward are in [Hexward's identity topic](https://github.com/vixygrey/hexward-mcp/blob/main/docs/decisions/identity.md), and their text is in [docs/identity-rules.md](../identity-rules.md) and in Hexward's.
 
 ## Name, mark, and taglines
 
