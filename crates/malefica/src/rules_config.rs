@@ -17,7 +17,7 @@ use thiserror::Error;
 use toml::{Table, Value};
 
 use crate::committed_config::CONFIG_DIR;
-use crate::gates_config::{GATES_FILE, Problem, line_and_column};
+use crate::gates_config::{GATES_FILE, Problem, line_and_column, unknown_keys};
 use crate::regex_util::compile_static;
 
 /// The file's name in `.malefica/config/`.
@@ -227,26 +227,8 @@ impl Walk<'_> {
 
     /// Reports every key of `table` not in `known`.
     fn known_keys(&mut self, table: &Table, prefix: &str, known: &[&str]) {
-        for key in table.keys() {
-            if known.contains(&key.as_str()) {
-                continue;
-            }
-            let (full, scope) = if prefix.is_empty() {
-                (key.clone(), "at the top level".to_string())
-            } else {
-                (format!("{prefix}.{key}"), format!("in `{prefix}`"))
-            };
-            let expected = known
-                .iter()
-                .map(|k| format!("`{k}`"))
-                .collect::<Vec<_>>()
-                .join(", ");
-            self.problem(
-                &full,
-                format!(
-                    "is not a version 1 setting; remove it, or check its spelling (the settings {scope} are {expected})"
-                ),
-            );
+        for (key, reason) in unknown_keys(table, prefix, known) {
+            self.problem(&key, reason);
         }
     }
 
