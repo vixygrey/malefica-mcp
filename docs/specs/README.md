@@ -1,16 +1,16 @@
 <!-- markdownlint-disable MD013 -->
 
-# Requirements
+# Specs
 
-Malefica's requirements for the formats other tools read, one file per area, in the format Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) sets out.
+Malefica's requirements for the formats other tools read, one spec per file, in the format Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) sets out.
 Each requirement has an ID such as `SLICE-3`, says MUST, SHOULD, or MAY, and names the `Test:` that shows it, or a `Check:` where no test does yet.
-Every area is anchored: a pull request that changes an area's `paths` also changes the area, and every `Test:` names a test that `cargo test --workspace -- --list` prints.
+Every spec is anchored: a pull request that changes a spec's `paths` also changes the spec, or one of its commits carries `Spec-unchanged: <spec>, <reason>`, and every `Test:` names a test that `cargo test --workspace -- --list` prints.
 `cargo xtask check hedgewitch` checks both, in CI too ([docs/tooling.md](../tooling.md#checks)).
 The byte-level reference for each format is in [docs/formats/](../formats/), and how Malefica uses the formats is in [docs/design/](../design/README.md).
 
-## Areas
+## Specs
 
-| Area | Prefix | Requirements | Reference | Decisions |
+| Spec | Prefix | Requirements | Reference | Decisions |
 | :--- | :--- | ---: | :--- | :--- |
 | [Evidence record format](record-format.md) | `RECORD` | 13 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
 | [What a record entry ran, and on what](record-inputs.md) | `INPUT` | 5 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [project-trust](../decisions/project-trust.md) |

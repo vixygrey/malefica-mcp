@@ -21,10 +21,10 @@ cargo-fuzz = "0.13.2"
 # ID, so a moved tag changes nothing. `cargo xtask outdated-tools` checks each
 # against its GitHub releases and its tag, and reports when it reaches
 # crates.io, when the pin moves to [tools]. `cargo xtask check` runs
-# hedgewitch's `tend` on the decision records and requirement areas.
+# hedgewitch's `tend` on the decision records and specs.
 [git-tools.hedgewitch]
-version = "0.5.0"
-rev = "5705966be19afe39f4d010b7019aa8952e240ace"
+version = "0.6.0"
+rev = "cfd9d19c498daa83b7d25fabc1c1629a7dfdb755"
 
 # Go programs, built with `go install` and the Go below, and checked by
 # `cargo xtask outdated-tools` against the Go module proxy. `cargo xtask check

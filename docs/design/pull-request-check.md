@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [branch-protection, evidence-slices, many-agents, project-trust, pull-request-check]
-areas: [pull-request-result, final-code, result-statement]
+specs: [pull-request-result, final-code, result-statement]
 ---
 
 # Pull request check
@@ -14,7 +14,7 @@ Until signing ships, every result is unsigned; [signing the result](pull-request
 
 ## Which files are judged
 
-[final-code](../requirements/final-code.md) sets out which files are judged (FINAL-1, FINAL-2) and when a judged file's final code counts as observed (FINAL-3, FINAL-4).
+[final-code](../specs/final-code.md) sets out which files are judged (FINAL-1, FINAL-2) and when a judged file's final code counts as observed (FINAL-3, FINAL-4).
 What follows explains how those rules play out.
 
 - Comparing with the merge base as well as the base tip means:
@@ -46,7 +46,7 @@ The test workflow signs nothing, because it runs the pull request's own copy of 
 
 ## The result
 
-The result is an in-toto Statement v1 with a [Simple Verification Result](https://github.com/in-toto/attestation/blob/main/spec/predicates/svr.md) (SVR) predicate, as [result-statement](../requirements/result-statement.md) sets out (STATEMENT-1 to STATEMENT-6):
+The result is an in-toto Statement v1 with a [Simple Verification Result](https://github.com/in-toto/attestation/blob/main/spec/predicates/svr.md) (SVR) predicate, as [result-statement](../specs/result-statement.md) sets out (STATEMENT-1 to STATEMENT-6):
 
 ```jsonc
 {
@@ -84,7 +84,7 @@ The result is an in-toto Statement v1 with a [Simple Verification Result](https:
 
 ## Properties
 
-The result lists the properties that hold, and [pull-request-result](../requirements/pull-request-result.md) sets out when each is required and when it holds, with [final-code](../requirements/final-code.md) for the final-code property.
+The result lists the properties that hold, and [pull-request-result](../specs/pull-request-result.md) sets out when each is required and when it holds, with [final-code](../specs/final-code.md) for the final-code property.
 A required property that doesn't hold fails the whole check, no result is produced, and `check-pr` reports the failure.
 
 Every property is one of two kinds:

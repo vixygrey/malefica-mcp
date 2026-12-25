@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [branch-protection]
-areas: []
+specs: []
 ---
 
 # Branch protection

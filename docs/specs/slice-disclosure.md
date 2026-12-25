@@ -1,5 +1,5 @@
 ---
-area: slice-disclosure
+spec: slice-disclosure
 paths: [crates/malefica/src/disclosure*.rs]
 anchored: true
 ---

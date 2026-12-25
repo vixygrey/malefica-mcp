@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-record, file-classes, git-only, many-agents, protected-directory]
-areas: []
+specs: []
 ---
 
 # Protected directory

@@ -1,5 +1,5 @@
 ---
-area: gates-format
+spec: gates-format
 paths: [crates/malefica/src/gates_config*.rs, crates/malefica/src/gate_environment*.rs, docs/gates.schema.json, docs/formats/gates.md]
 anchored: true
 ---

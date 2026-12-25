@@ -1,5 +1,5 @@
 ---
-area: file-classes
+spec: file-classes
 paths: [crates/malefica/src/file_class*.rs, crates/malefica/src/file_pattern*.rs]
 anchored: true
 ---

@@ -1,5 +1,5 @@
 ---
-area: pull-request-result
+spec: pull-request-result
 paths: [crates/malefica/src/pr_check*.rs]
 anchored: true
 ---

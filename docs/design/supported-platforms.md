@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [supported-platforms]
-areas: []
+specs: []
 ---
 
 # Supported platforms

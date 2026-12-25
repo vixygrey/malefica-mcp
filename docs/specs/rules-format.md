@@ -1,5 +1,5 @@
 ---
-area: rules-format
+spec: rules-format
 paths: [crates/malefica/src/rules_config*.rs, docs/rules.schema.json]
 anchored: true
 ---

@@ -24,7 +24,7 @@ The port from TrueNorth MCP runs through GitHub issues, tracked in [#3](https://
 | :--- | :--- |
 | Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design/](docs/design/README.md) |
-| The record, slice, `gates.toml`, or `rules.toml` format, or code under a requirement area's `paths` | The area in [docs/requirements/](docs/requirements/README.md), and its reference in [docs/formats/](docs/formats/) |
+| The record, slice, `gates.toml`, or `rules.toml` format, or code under a spec's `paths` | The spec in [docs/specs/](docs/specs/README.md), and its reference in [docs/formats/](docs/formats/) |
 | The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record.md](docs/formats/record.md) |
 | The workflows `ci install` writes, or their templates | [evidence-slices](docs/decisions/evidence-slices.md), [pull-request-check](docs/decisions/pull-request-check.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
 | Branch protection checks, the protection workflow, or token guidance | [branch-protection](docs/decisions/branch-protection.md) |
@@ -47,7 +47,7 @@ Documents are layered; derived documents must never contradict their sources.
 2. `docs/decisions/<topic>.md`, and the estate-wide records in Muniment: design decisions, recorded only above the threshold in Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md).
    **A changed decision is rewritten in place**, after the maintainer approves its decision paragraph in the issue, with a dated History line that links the last commit holding the old text.
    Cite a record by its topic, with a relative link; the Former numbers table in [docs/decisions/](docs/decisions/README.md#former-numbers) resolves the old `ADR-NNNN` numbers.
-3. `docs/requirements/<area>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) format. Every area is anchored: a pull request that changes an area's `paths` changes the area too, and each `Test:` names a test `cargo test --workspace -- --list` prints; `cargo xtask check hedgewitch` checks both.
+3. `docs/specs/<spec>.md`: the requirements on the formats other tools read, each with the test that shows it, in Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) format. Every spec is anchored: a pull request that changes a spec's `paths` changes the spec too, or one of its commits carries `Spec-unchanged: <spec>, <reason>`, and each `Test:` names a test `cargo test --workspace -- --list` prints; `cargo xtask check hedgewitch` checks both.
    `docs/design/`: how each decision works. `docs/formats/`: each format byte for byte.
 4. Everything else: the README, the other docs, the port checklist, and the code.
 
@@ -57,7 +57,7 @@ When you change a source document, update every derived document **in the same c
 ## Writing style
 
 - **One sentence per line** in prose, so diffs stay readable.
-- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records, requirement areas, and design files, which start with the frontmatter Hedgewitch reads; a design file puts it after its title.
+- Start every Markdown file with `<!-- markdownlint-disable MD013 -->`, except decision records, specs, and design files, which start with the frontmatter Hedgewitch reads; a design file puts it after its title.
   `rumdl`, which lints the Markdown, honors it.
 - State targets as targets and measurements as measurements. Never present an unmeasured figure as a result.
 - Put costs and limitations next to the feature they belong to. Be candid about weak defenses, especially that the record is tamper-evident, not tamper-proof, until its heads are signed.
@@ -109,7 +109,7 @@ cargo xtask ci
 
 That one command installs the pinned tools under `target/xtask-tools`, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `cargo deny --locked check`, and `cargo xtask check`.
 CI runs the same command, in `.github/workflows/ci.yml`, on every pull request and every push to `main`.
-`cargo xtask check` includes Hedgewitch's `tend`, which checks the decision records and the requirement areas against the test list and `origin/main`, so a clone needs that branch and the history back to its merge base.
+`cargo xtask check` includes Hedgewitch's `tend`, which checks the decision records and the specs against the test list and `origin/main`, so a clone needs that branch and the history back to its merge base.
 
 - Tool versions (`rumdl`, `cargo-deny`, `cargo-llvm-cov`, `cargo-fuzz`, `actionlint`, `hedgewitch`, and the hook managers the tests run: `lefthook`, `husky`, and `pre-commit`), and the Go and Node toolchains the tests run, are written only in `xtask/tools.toml`.
   Never write one in a workflow, a script, or a document.
@@ -131,7 +131,7 @@ The correct solution is the only acceptable solution, however much work it takes
 - **Never silence a signal.** Do not disable, skip, or weaken tests, property tests, evals, lints, CI checks, or compiler warnings to get a change through. An `#[allow(...)]` needs a comment explaining why the lint is wrong in that exact place.
 - **Never swallow errors.** No ignored `Result`s, empty catch-alls, or fallbacks that hide a failure.
 - **No special cases to pass a test or an eval.** Tests verify behavior; code never detects or bends around them. In a product that catches cheating, this rule is the product.
-- **Fix the design when the design is wrong.** If the right solution conflicts with a decision record, stop, write a new ADR first, then implement.
+- **Fix the design when the design is wrong.** If the right solution conflicts with a decision record, stop, propose the record's new text in the issue, and wait for approval.
 - **If the right fix is bigger than the task, say so.** Stop, explain what the correct solution requires, and get agreement to widen the scope. Do not ship a smaller workaround in its place.
 - Effort, time, and the size of a diff are never reasons to choose a lesser solution. When in doubt, ask rather than compromise.
 
@@ -181,7 +181,7 @@ Install the hooks once, so they scan staged changes for secrets with gitleaks be
 
 Every change, including documentation, starts with a GitHub issue.
 
-1. **Open or find the issue first.** File it with the form that fits: Grievance (bug report), Petition (feature request), or Writ (planned work). It states the problem, why it matters, the acceptance criteria, and the ADRs it touches. A new feature cites the scope test.
+1. **Open or find the issue first.** File it with the form that fits: Grievance (bug report), Petition (feature request), or Writ (planned work). It states the problem, why it matters, the acceptance criteria, and the decision records it touches. A new feature cites the scope test.
 2. **Agree on the approach** in the issue when the change involves a design choice, before writing code.
 3. **Branch from `main`** using the issue number in the branch name.
 4. **Link everything back:** commits reference the issue in a `Refs: #N` footer, and the pull request closes it with `Closes #N`.
@@ -218,7 +218,7 @@ Refs: #<issue>
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
-- **Body:** `Closes #N`; what changed and why; the ADRs affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened. The pull request template has a heading for each.
+- **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`; the `protect-main` ruleset refuses a branch that is behind it, so the merge commit's tree is the tree CI tested.

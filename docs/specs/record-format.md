@@ -1,5 +1,5 @@
 ---
-area: record-format
+spec: record-format
 paths: [crates/malefica/src/record_hash*.rs, docs/formats/record.md]
 anchored: true
 ---

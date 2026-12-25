@@ -1,5 +1,5 @@
 ---
-area: settings-source
+spec: settings-source
 paths: [crates/malefica/src/base_config*.rs]
 anchored: true
 ---

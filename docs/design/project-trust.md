@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [many-agents, project-trust, settings-from-the-base]
-areas: []
+specs: []
 ---
 
 # Project trust

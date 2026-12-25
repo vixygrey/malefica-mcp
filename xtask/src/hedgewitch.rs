@@ -1,13 +1,14 @@
-//! `cargo xtask check hedgewitch`: the decision records and requirement areas, checked
+//! `cargo xtask check hedgewitch`: the decision records and specs, checked
 //! with hedgewitch's `tend` at the version `tools.toml` pins (#182).
 //!
-//! `tend` checks the records' format and length, their index, the requirement areas'
-//! format, and every link into them. The areas are anchored, so it is also given:
+//! `tend` checks the records' format and length, their index, the specs'
+//! format, and every link into them. The specs are anchored, so it is also given:
 //!
 //! - **The test list**, from `cargo test --workspace --locked -- --list --format terse`,
 //!   so every `Test:` must name a test the workspace has.
-//! - **The base, `origin/main`**, so a change that touches an area's `paths` must touch
-//!   the area too. The change is everything since the merge base with `origin/main`, so
+//! - **The base, `origin/main`**, so a change that touches a spec's `paths` must touch
+//!   the spec too, or carry a `Spec-unchanged: <spec>, <reason>` trailer, which `tend`
+//!   prints as a note. The change is everything since the merge base with `origin/main`, so
 //!   a clone needs that branch and enough history to reach the merge base.
 //!
 //! Its problems become findings, and its warnings are printed without failing the
@@ -142,17 +143,22 @@ struct Report {
 
 /// Reads `tend`'s output: a `<path>:<line>: <message>` line for each problem, a
 /// `<path>:<line>: warning: <message>` line for each warning, a
-/// `<path>:<line>: note: <message>` line for each note, and a summary line last.
+/// `<path>:<line>: note: <message>` line for each note, and a summary line last. A
+/// commit's trailer is reported on a `<commit>: <message>` line, in the same three forms.
 fn read_report(stdout: &str) -> Result<Report, XtaskError> {
     let line_pattern = pattern(r"^([^:\s][^:]*):(\d+): (.+)$")?;
+    let commit_pattern = pattern(r"^([0-9a-f]{7,64}): (.+)$")?;
     let mut report = Report::default();
     for line in stdout.lines().filter(|line| !line.trim().is_empty()) {
-        let Some(caps) = line_pattern.captures(line) else {
+        let (location, message) = if let Some(caps) = line_pattern.captures(line) {
+            (format!("{}:{}", &caps[1], &caps[2]), caps[3].to_string())
+        } else if let Some(caps) = commit_pattern.captures(line) {
+            (caps[1].to_string(), caps[2].to_string())
+        } else {
             // The summary, which counts what the lines above already say.
             continue;
         };
-        let location = format!("{}:{}", &caps[1], &caps[2]);
-        let message = &caps[3];
+        let message = message.as_str();
         if message.starts_with("warning: ") || message.starts_with("note: ") {
             report.warnings.push(line.to_string());
         } else {
@@ -175,8 +181,8 @@ mod tests {
     fn problems_become_findings_and_warnings_do_not() {
         let report = read_report(
             "docs/decisions/host-adapters.md:7: the record has 284 words without frontmatter and History; the limit is 250.\n\
-             docs/requirements/edit-check.md:12: warning: \"fast\" has no number nearby.\n\
-             1 problem in 17 decision records, 4 requirement areas, and their links, with 1 warning.\n",
+             docs/specs/edit-check.md:12: warning: \"fast\" has no number nearby.\n\
+             1 problem in 17 decision records, 4 specs, and their links, with 1 warning.\n",
         )
         .unwrap();
         assert_eq!(
@@ -190,30 +196,52 @@ mod tests {
         );
         assert_eq!(
             report.warnings,
-            ["docs/requirements/edit-check.md:12: warning: \"fast\" has no number nearby."]
+            ["docs/specs/edit-check.md:12: warning: \"fast\" has no number nearby."]
         );
     }
 
     #[test]
     fn notes_are_shown_like_warnings_and_are_not_findings() {
         let report = read_report(
-            "docs/requirements/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a\n\
-             17 decision records and 5 requirement areas, all in order.\n",
+            "docs/specs/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a\n\
+             17 decision records and 5 specs, all in order.\n",
         )
         .unwrap();
         assert!(report.findings.is_empty(), "{:?}", report.findings);
         assert_eq!(
             report.warnings,
             [
-                "docs/requirements/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a"
+                "docs/specs/rules-format.md:39: note: RULES-9 cites tests this change touches: pr_check::tests::a"
             ]
         );
     }
 
     #[test]
+    fn a_commits_trailer_is_read_like_a_line() {
+        let report = read_report(
+            "1a2b3c4: Spec-unchanged: vault: no spec is named vault.\n\
+             5d6e7f8: note: Spec-unchanged: slice-format, moves parsing into its own module\n\
+             1 problem in 17 decision records, 17 specs, and their links.\n",
+        )
+        .unwrap();
+        assert_eq!(
+            report.findings,
+            [Finding::new(
+                Check::Hedgewitch,
+                "1a2b3c4",
+                "Spec-unchanged: vault: no spec is named vault.",
+                "fix it as the message says, then run `cargo xtask check hedgewitch`",
+            )]
+        );
+        assert_eq!(
+            report.warnings,
+            ["5d6e7f8: note: Spec-unchanged: slice-format, moves parsing into its own module"]
+        );
+    }
+
+    #[test]
     fn a_passing_report_has_no_findings() {
-        let report =
-            read_report("17 decision records and 4 requirement areas, all in order.\n").unwrap();
+        let report = read_report("17 decision records and 4 specs, all in order.\n").unwrap();
         assert_eq!(report, Report::default());
     }
 

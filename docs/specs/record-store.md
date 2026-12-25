@@ -1,5 +1,5 @@
 ---
-area: record-store
+spec: record-store
 paths: [crates/malefica/src/record_store*.rs]
 anchored: true
 ---

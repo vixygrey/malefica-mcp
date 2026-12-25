@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [red-records]
-areas: []
+specs: []
 ---
 
 # Red records

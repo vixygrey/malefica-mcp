@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, evidence-slices, gates-configuration, git-only, host-adapters, identity, many-agents, project-trust, verification-and-provenance-layer]
-areas: []
+specs: []
 ---
 
 # Verification and provenance layer

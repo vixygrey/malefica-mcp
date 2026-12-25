@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, many-agents, project-trust, slice-disclosure]
-areas: []
+specs: []
 ---
 
 # Many agents

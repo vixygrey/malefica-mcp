@@ -1,5 +1,5 @@
 ---
-area: final-code
+spec: final-code
 paths: [crates/malefica/src/final_code*.rs]
 anchored: true
 ---

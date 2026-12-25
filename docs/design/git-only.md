@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [git-only, protected-directory, pull-request-check, settings-from-the-base, slice-disclosure, verification-and-provenance-layer]
-areas: []
+specs: []
 ---
 
 # Git only

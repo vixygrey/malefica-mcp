@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [file-classes, host-adapters, identity, many-agents, supported-platforms]
-areas: []
+specs: []
 ---
 
 # Host adapters
