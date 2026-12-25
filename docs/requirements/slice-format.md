@@ -36,15 +36,15 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 - **SLICE-14:** The reader MUST use nothing from a slice it refuses, and MUST NOT run anything a slice holds.
   Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`, `pr_check::tests::nothing_a_slice_holds_is_run`
 - **SLICE-15:** When the reader merges slices by `seq`, the reader MUST refuse the whole merge if copies of an entry differ in `prev`, `hash`, field names, or a disclosed value's digest, if entries whose `seq` differ by 1 do not chain, or if slices of one chain have headers with different `root` values.
-  Test: `slice::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
+  Test: `chain_merge::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
 - **SLICE-16:** The writer MUST split a range that would break a limit of SLICE-11 into consecutive slices, each holding as many entries as the limits allow.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
 - **SLICE-17:** The writer MUST write no slice, and fail, when an entry's line, with its newline, is over 8 MiB.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
 - **SLICE-18:** When the reader merges copies of an entry, the merged entry MUST disclose each field that any copy discloses.
-  Test: `slice::tests::overlapping_slices_merge_with_the_disclosed_copy_winning`
+  Test: `chain_merge::tests::overlapping_slices_merge_with_the_disclosed_copy_winning`
 - **SLICE-19:** When the reader merges slices whose ranges leave gaps in `seq`, the reader MUST merge them, gaps included.
-  Test: `slice::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
+  Test: `chain_merge::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
 
 ## Non-goals
 

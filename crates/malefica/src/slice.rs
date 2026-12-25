@@ -66,8 +66,8 @@ pub struct Header {
 /// A parsed or written slice: its header and its entries, in `seq` order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Slice {
-    header: Header,
-    entries: Vec<Entry>,
+    pub(crate) header: Header,
+    pub(crate) entries: Vec<Entry>,
 }
 
 impl Slice {
@@ -186,6 +186,7 @@ fn canonical_line(value: &impl Serialize) -> Result<String, SliceError> {
 }
 
 // The disclosure rules are in `crate::disclosure` (the slice-disclosure decision).
+pub use crate::chain_merge::{MergedChain, merge};
 use crate::disclosure::{disclose, disclosed_seqs, stub};
 pub use crate::disclosure::{history_heads, published_paths};
 
@@ -706,89 +707,6 @@ fn plain_path(path: &str) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-// ---------------------------------------------------------------------------
-// Merging
-// ---------------------------------------------------------------------------
-
-/// One chain's entries, merged from every slice of it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MergedChain {
-    /// The repository's root commit, as the chain's slices name it.
-    pub root: Option<ObjectId>,
-    /// The entries present, by `seq`. Gaps are allowed, because a branch's slices
-    /// need not hold the entries other branches made.
-    pub entries: BTreeMap<u64, Entry>,
-}
-
-/// Merges slices by chain and `seq` (the evidence-slices decision): copies of one entry
-/// must agree, a disclosed field wins over a hidden one, and neighbouring entries must
-/// chain.
-///
-/// # Errors
-///
-/// Returns [`SliceError`] when slices of one chain name different root commits, or
-/// copies of an entry or neighbouring entries disagree.
-pub fn merge<'a>(
-    slices: impl IntoIterator<Item = &'a Slice>,
-) -> Result<BTreeMap<ChainId, MergedChain>, SliceError> {
-    let mut chains: BTreeMap<ChainId, MergedChain> = BTreeMap::new();
-    let mut names: BTreeMap<ChainId, String> = BTreeMap::new();
-    for slice in slices {
-        let header = &slice.header;
-        let name = slice.file_name();
-        let chain = chains
-            .entry(header.chain.clone())
-            .or_insert_with(|| MergedChain {
-                root: header.root.clone(),
-                entries: BTreeMap::new(),
-            });
-        names
-            .entry(header.chain.clone())
-            .or_insert_with(|| name.clone());
-        if chain.root != header.root {
-            let describe = |root: &Option<ObjectId>| {
-                root.as_ref()
-                    .map_or_else(|| "none".to_string(), |root| root.as_str().to_string())
-            };
-            return Err(SliceError::Root {
-                chain: header.chain.clone(),
-                first: describe(&chain.root),
-                second: describe(&header.root),
-            });
-        }
-        for entry in &slice.entries {
-            match chain.entries.get_mut(&entry.seq()) {
-                Some(held) => held
-                    .disclose_from(entry)
-                    .map_err(|source| SliceError::Chain {
-                        name: name.clone(),
-                        source,
-                    })?,
-                None => {
-                    chain.entries.insert(entry.seq(), entry.clone());
-                }
-            }
-        }
-    }
-    for (id, chain) in &chains {
-        for (seq, entry) in &chain.entries {
-            let Some(before) = seq
-                .checked_sub(1)
-                .and_then(|before| chain.entries.get(&before))
-            else {
-                continue;
-            };
-            if entry.prev() != Some(before.hash()) {
-                return Err(SliceError::Chain {
-                    name: names.get(id).cloned().unwrap_or_default(),
-                    source: ChainError::Prev { seq: *seq },
-                });
-            }
-        }
-    }
-    Ok(chains)
 }
 
 #[cfg(test)]

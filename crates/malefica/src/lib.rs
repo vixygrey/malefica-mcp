@@ -9,6 +9,7 @@ pub mod adoption;
 pub mod base_config;
 pub mod base_ref;
 pub mod cancel;
+pub mod chain_merge;
 pub mod check_edit;
 pub mod ci_install;
 pub mod ci_verify;
