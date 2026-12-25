@@ -17,39 +17,38 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 
 - **SLICE-1:** The slices MUST each be the file `.malefica/evidence/<chain>-<from>-<to>.jsonl`, with `<from>` and `<to>` in decimal with no leading zeros and `<from>` not after `<to>`.
   Test: `slice::tests::file_names_are_strict`
-- **SLICE-2:** The writer MUST start a slice at one more than the highest `<to>` among the chain's slices in the tree it is committed in, or at 0 when there are none, and end it at the record's last entry.
-  It MUST write no slice when `evidence.share` is `"none"`.
-  Test: `slice::tests::the_next_slice_starts_after_the_chains_last_committed_one`, `slice::tests::sharing_nothing_or_nothing_new_writes_no_slice`
+- **SLICE-2:** The writer MUST cut slices from one more than the highest `<to>` among the chain's slices in the commit being made, or from 0 when there are none, through the record's last entry.
+  Test: `slice::tests::the_next_slice_starts_after_the_chains_last_committed_one`
 - **SLICE-3:** The lines of a slice MUST each be canonical JSON followed by a newline: a version 1 header naming the same chain and range as the file name, then exactly one entry for each `seq` from `<from>` to `<to>`.
-  The reader MUST refuse a slice whose name, header, or entry count breaks this.
-  Test: `slice::tests::a_header_must_be_canonical_and_version_1`, `slice::tests::a_name_header_or_count_that_disagrees_is_refused`
+  Test: `slice::tests::a_header_must_be_canonical_and_version_1`
 - **SLICE-4:** The entries of a slice MUST each be in the record's line format with the record's hash, so a slice has exactly one byte form and reads back to the entries it was written from.
   Test: `slice::tests::a_slice_writes_and_reads_back_exactly`, `slice::prop_tests::a_slice_reads_back_and_matches_the_record`
-- **SLICE-5:** The entries MUST form a chain, with `prev` `null` only when `seq` is 0, and the reader MUST refuse a slice with any entry edited, reordered, or out of the chain.
-  Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`
+- **SLICE-5:** The entries of a slice MUST form a chain, with `prev` `null` exactly when `seq` is 0.
+  Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`
 - **SLICE-11:** The reader MUST refuse a file over 32 MiB, with over 10,000 entry lines, not counting the header, or not ending in a newline, or with a line over 8 MiB including its newline.
   Test: `slice::tests::a_slice_over_the_size_limit_is_refused_before_reading`, `slice::tests::a_line_over_the_limit_is_refused`
 - **SLICE-12:** The reader MUST refuse an entry that is neither a stub nor discloses `v` 1 and a known `kind`, and a disclosed entry without exactly its kind's fields, list items numbered without gaps, and every disclosed value in its shape.
   Test: `slice::tests::unknown_kinds_and_fields_and_half_hidden_entries_are_refused`, `slice::tests::every_rule_for_a_disclosed_entry_is_enforced`
 - **SLICE-13:** The reader MUST refuse a disclosed path that is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case.
   Test: `slice::tests::paths_outside_the_repository_or_under_version_control_state_are_refused`
-- **SLICE-14:** The reader MUST use nothing from a slice it refuses, and MUST NOT run anything a slice holds.
-  Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`, `pr_check::tests::nothing_a_slice_holds_is_run`
-- **SLICE-15:** When the reader merges slices by `seq`, the reader MUST refuse the whole merge if copies of an entry differ in `prev`, `hash`, field names, or a disclosed value's digest, if entries whose `seq` differ by 1 do not chain, or if slices of one chain have headers with different `root` values.
-  Test: `slice::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
+- **SLICE-14:** The reader MUST use nothing from a slice it refuses.
+  Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`
 - **SLICE-16:** The writer MUST split a range that would break a limit of SLICE-11 into consecutive slices, each holding as many entries as the limits allow.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
-- **SLICE-17:** The writer MUST write no slice, and fail, when an entry's line, with its newline, is over 8 MiB.
+- **SLICE-17:** The writer MUST write no slice for any part of the range, and fail, when an entry's line, with its newline, is over 8 MiB.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
-- **SLICE-18:** When the reader merges copies of an entry, the merged entry MUST disclose each field that any copy discloses.
-  Test: `slice::tests::overlapping_slices_merge_with_the_disclosed_copy_winning`
-- **SLICE-19:** When the reader merges slices whose ranges leave gaps in `seq`, the reader MUST merge them, gaps included.
-  Test: `slice::tests::slices_with_gaps_merge_and_disagreeing_copies_do_not`
+- **SLICE-20:** When the base's `evidence.share` is `"none"` or no entry follows the chain's last committed slice, the writer MUST write no slice.
+  Test: `slice::tests::sharing_nothing_or_nothing_new_writes_no_slice`
+- **SLICE-21:** The reader MUST refuse a slice whose name, header, or entry count breaks SLICE-3.
+  Test: `slice::tests::a_header_must_be_canonical_and_version_1`, `slice::tests::a_name_header_or_count_that_disagrees_is_refused`
+- **SLICE-22:** The reader MUST refuse a slice with any entry edited, reordered, or out of the chain.
+  Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`
+- **SLICE-23:** The reader MUST NOT run anything a slice holds.
+  Test: `pr_check::tests::nothing_a_slice_holds_is_run`
 
 ## Non-goals
 
 - Proving who wrote a slice: nothing signs slices yet, so they are tamper-evident, not tamper-proof.
-- Complete chains: slices on different branches may overlap, and a merge may have gaps.
 
 ## Related decisions
 
@@ -68,3 +67,7 @@ The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/
 - 2026-12-24: retired SLICE-9, now DISCLOSE-4, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/slice-format.md).
 - 2026-12-24: retired SLICE-10, now DISCLOSE-5, because the area splits by subject (#203); [the old text](https://github.com/vixygrey/malefica-mcp/blob/82428d019ba418d71ff0a86ffbfa3c806306ec52/docs/requirements/slice-format.md).
 - 2026-12-24: SLICE-11 says the header is not an entry line, SLICE-15 says the whole merge is refused, and SLICE-11 and SLICE-15 split into SLICE-16 to SLICE-19, because each requirement should hold one testable behaviour (#195); [the old text](https://github.com/vixygrey/malefica-mcp/blob/8df95a3d1cc1af43f1bd777ccdb98a03167fe4b1/docs/requirements/slice-format.md).
+- 2026-12-24: retired SLICE-15, now MERGE-1, because merging splits into [slice-merge](slice-merge.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/slice-format.md).
+- 2026-12-24: retired SLICE-18, now MERGE-2, because merging splits into [slice-merge](slice-merge.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/slice-format.md).
+- 2026-12-24: retired SLICE-19, now MERGE-3, because merging splits into [slice-merge](slice-merge.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/slice-format.md).
+- 2026-12-24: SLICE-2 says the last slice of a range ends at the record's last entry, SLICE-5 says `prev` is null exactly when `seq` is 0, as RECORD-16 does, and SLICE-2, SLICE-3, SLICE-5, and SLICE-14 split into SLICE-20 to SLICE-23, because each requirement should hold one testable behaviour, and after the cold read, SLICE-2, SLICE-17, and SLICE-20 say which tree, how much is refused, and that no new entry writes no slice (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/slice-format.md).

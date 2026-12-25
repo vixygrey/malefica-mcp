@@ -14,7 +14,7 @@ In these requirements:
 
 - the pull request's commits are those `git rev-list <base>..<head>` lists, and a commit changes a path whose content differs from its parent's or, for a merge, from every parent's;
 - the merge base is the commit `git merge-base <base> <head>` gives;
-- the slices read are the slices the pull request adds, with each slice at the base on the same chain whose range overlaps one of theirs, and the merged slices are those slices merged under [SLICE-15, SLICE-18, and SLICE-19](slice-format.md);
+- the slices read are the slices the pull request adds, with each slice at the base on the same chain whose range overlaps one of theirs, and the merged slices are those slices merged under [MERGE-1 to MERGE-3](slice-merge.md);
 - a property is required when one of RESULT-3 to RESULT-6 requires it, and holds when its requirement among RESULT-7 to RESULT-10 and [FINAL-3](final-code.md) is met.
 
 How the check computes each property, and which files it judges, is in [docs/design/pull-request-check.md](../design/pull-request-check.md).
@@ -33,7 +33,7 @@ How the check computes each property, and which files it judges, is in [docs/des
 - **RESULT-4:** When the base sets `settings.signed_by`, `check-pr` MUST require `MALEFICA_SETTINGS_SIGNED`.
   Test: `pr_check::tests::settings_commits_must_be_signed_by_a_listed_key_when_the_base_asks`
   Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
-- **RESULT-5:** When the base's `evidence.share` is `"commit"` and its `evidence.commit_trailer` is `true`, both their defaults under [RULES-2](rules-format.md), `check-pr` MUST require `MALEFICA_TRAILERS_ANCHORED`.
+- **RESULT-5:** When the base's `evidence.share` is `"commit"` and its `evidence.commit_trailer` is `true`, both their defaults under [SOURCE-7](settings-source.md) and [RULES-17](rules-format.md), `check-pr` MUST require `MALEFICA_TRAILERS_ANCHORED`.
   Test: `pr_check::tests::trailers_must_name_a_head_a_slice_reaches`, `pr_check::tests::a_base_that_asks_for_no_trailer_has_no_trailer_judged`, `pr_check::tests::without_sharing_neither_final_code_nor_trailers_are_required`
   Why: [evidence-record](../decisions/evidence-record.md)
 - **RESULT-6:** When the base's `evidence.share` is `"commit"`, `check-pr` MUST require `MALEFICA_FINAL_CODE_SELF_REPORTED`.
@@ -45,7 +45,7 @@ How the check computes each property, and which files it judges, is in [docs/des
 - **RESULT-8:** `MALEFICA_SETTINGS_SIGNED` MUST hold when, and only when, `git verify-commit` verifies an SSH signature on every commit of the pull request that changes `.malefica/config/`, against the allowed-signers file at the path `settings.signed_by` gives, read from the base, as [RULES-9](rules-format.md) sets out.
   Test: `pr_check::tests::settings_commits_must_be_signed_by_a_listed_key_when_the_base_asks`, `pr_check::tests::a_settings_commit_signed_without_ssh_fails`
   Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
-- **RESULT-9:** `MALEFICA_SLICES_CONSISTENT` MUST hold when, and only when, the pull request changes no slice at the base, removes no slice at both the base and the merge base, and adds nothing under `.malefica/evidence/` but files named as [SLICE-1](slice-format.md) sets out, the slices read number at most 1,000 files and 268,435,456 bytes, counted before any is read, and [SLICE-11 to SLICE-15](slice-format.md) refuse none of them.
+- **RESULT-9:** `MALEFICA_SLICES_CONSISTENT` MUST hold when, and only when, the pull request changes no slice at the base, removes no slice at both the base and the merge base, and adds nothing under `.malefica/evidence/` but files named as [SLICE-1](slice-format.md) sets out, the slices read number at most 1,000 files and 268,435,456 bytes, counted before any is read, and neither [slice-format](slice-format.md) nor [MERGE-1](slice-merge.md) refuses any of them.
   Test: `pr_check::tests::slices_that_were_changed_removed_or_are_not_slices_fail`, `pr_check::tests::a_slice_that_does_not_parse_fails_and_gives_no_evidence`, `pr_check::tests::slices_of_one_chain_that_disagree_fail_and_give_no_evidence`, `pr_check::tests::too_much_evidence_is_refused_before_it_is_read`, `pr_check::tests::a_slice_that_overlaps_the_bases_is_read_with_it`
   Why: [evidence-slices](../decisions/evidence-slices.md)
 - **RESULT-10:** `MALEFICA_TRAILERS_ANCHORED` MUST hold when, and only when, every `Malefica-Record` trailer in the pull request's commits names a chain, `seq`, and hash that the merged slices hold.
