@@ -1,5 +1,5 @@
 ---
-area: settings-signing
+spec: settings-signing
 paths: [crates/malefica/src/settings_signature*.rs, crates/malefica/src/settings_history*.rs]
 anchored: true
 ---

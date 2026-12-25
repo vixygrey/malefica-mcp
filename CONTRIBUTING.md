@@ -70,7 +70,7 @@ cargo deny --locked check
 cargo xtask check
 ```
 
-`cargo xtask check` includes Hedgewitch's `tend`, which checks the decision records and requirement areas and compares your committed change with `origin/main`, so fetch `main` first; in a shallow clone, run `git fetch --unshallow`.
+`cargo xtask check` includes Hedgewitch's `tend`, which checks the decision records and specs and compares your committed change with `origin/main`, so fetch `main` first; in a shallow clone, run `git fetch --unshallow`.
 After moving the repository to another directory, run `cargo clean` once, or the integration tests fail.
 Continuous integration runs the same command, and the `Checks` check must pass before a pull request can merge.
 [docs/tooling.md](docs/tooling.md) describes each check, the coverage and dependency rules, how tool versions are pinned, and how to run the fuzz targets.

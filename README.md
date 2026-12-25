@@ -148,7 +148,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/vision.md](docs/vision.md): why Malefica exists and how we judge changes.
 - [Edicts](docs/decisions/): one record per design decision.
 - [docs/design/](docs/design/README.md): how each decision works.
-- [Requirements](docs/requirements/README.md): the requirements on each format other tools read, each with the test that shows it.
+- [Specs](docs/specs/README.md): the requirements on each format other tools read, each with the test that shows it.
 - [docs/formats/record.md](docs/formats/record.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/formats/rules.md](docs/formats/rules.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.

@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-record, evidence-slices, file-classes, many-agents, project-trust, pull-request-check, red-records, settings-from-the-base, slice-disclosure]
-areas: [record-format, record-inputs, record-entries, record-store, record-heads]
+specs: [record-format, record-inputs, record-entries, record-store, record-heads]
 ---
 
 # Evidence record

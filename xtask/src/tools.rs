@@ -121,7 +121,7 @@ pub struct GitTool {
 }
 
 /// The Rust programs `[git-tools]` may pin. `cargo xtask check` runs hedgewitch's
-/// `tend` on the decision records and requirement areas (#182).
+/// `tend` on the decision records and specs (#182).
 pub const GIT_TOOLS: &[GitTool] = &[GitTool {
     name: "hedgewitch",
     repository: "vixygrey/hedgewitch",

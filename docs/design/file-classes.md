@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, file-classes, many-agents, pull-request-check, settings-from-the-base]
-areas: [file-classes]
+specs: [file-classes]
 ---
 
 # File classes

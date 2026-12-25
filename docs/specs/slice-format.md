@@ -1,5 +1,5 @@
 ---
-area: slice-format
+spec: slice-format
 paths: [crates/malefica/src/slice*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice.md]
 anchored: true
 ---

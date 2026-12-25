@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-slices, gates-configuration, many-agents, project-trust, settings-from-the-base]
-areas: [gates-format, gate-runs]
+specs: [gates-format, gate-runs]
 ---
 
 # Gates configuration

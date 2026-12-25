@@ -1,5 +1,5 @@
 ---
-area: record-entries
+spec: record-entries
 paths: [crates/malefica/src/record_entry*.rs]
 anchored: true
 ---

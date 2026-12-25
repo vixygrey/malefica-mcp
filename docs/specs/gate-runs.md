@@ -1,5 +1,5 @@
 ---
-area: gate-runs
+spec: gate-runs
 paths: [crates/malefica/src/verify_gate*.rs, crates/malefica/src/gate_runner*.rs, crates/malefica/src/test_selector*.rs]
 anchored: true
 ---

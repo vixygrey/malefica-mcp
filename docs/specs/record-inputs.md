@@ -1,5 +1,5 @@
 ---
-area: record-inputs
+spec: record-inputs
 paths: [crates/malefica/src/command_set*.rs, crates/malefica/src/tested_content*.rs]
 anchored: true
 ---

@@ -1,5 +1,5 @@
 ---
-area: result-statement
+spec: result-statement
 paths: [crates/malefica/src/pr_statement*.rs]
 anchored: true
 ---

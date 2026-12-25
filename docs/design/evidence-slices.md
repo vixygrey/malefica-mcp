@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-slices, git-only, pull-request-check, settings-from-the-base]
-areas: [slice-format, slice-merge]
+specs: [slice-format, slice-merge]
 ---
 
 # Evidence slices

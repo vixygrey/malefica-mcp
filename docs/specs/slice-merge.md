@@ -1,5 +1,5 @@
 ---
-area: slice-merge
+spec: slice-merge
 paths: [crates/malefica/src/chain_merge*.rs]
 anchored: true
 ---

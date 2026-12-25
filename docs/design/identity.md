@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-slices, git-only, identity, pull-request-check, settings-from-the-base]
-areas: []
+specs: []
 ---
 
 # Identity

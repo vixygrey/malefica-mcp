@@ -1,7 +1,7 @@
 ---
 status: planned
 decisions: [branch-protection, identity, pull-request-check]
-areas: []
+specs: []
 ---
 
 # Signing the pull request result

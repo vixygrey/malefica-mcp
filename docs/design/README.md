@@ -4,7 +4,7 @@
 
 This document describes the mechanism behind each decision in [docs/decisions/](../decisions/README.md): what Malefica does, with the values, names, and limits a contributor needs.
 Each section follows the decision record it belongs to, and the record says why.
-The requirements on those formats are in [docs/requirements/](../requirements/README.md), and the byte-level formats are in [formats/record.md](../formats/record.md), [formats/slice.md](../formats/slice.md), [formats/gates.md](../formats/gates.md), and [formats/rules.md](../formats/rules.md), and the pull request workflows in [pull-request-workflows.md](../pull-request-workflows.md); this document links them rather than repeating them.
+The requirements on those formats are in [docs/specs/](../specs/README.md), and the byte-level formats are in [formats/record.md](../formats/record.md), [formats/slice.md](../formats/slice.md), [formats/gates.md](../formats/gates.md), and [formats/rules.md](../formats/rules.md), and the pull request workflows in [pull-request-workflows.md](../pull-request-workflows.md); this document links them rather than repeating them.
 
 Design that isn't built yet opens with `> **Target design, not built:** #N.`, naming the issue that builds it; the change that builds it removes the marker.
 

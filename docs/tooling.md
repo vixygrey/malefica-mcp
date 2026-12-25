@@ -46,8 +46,8 @@ They run on the system's `node` and `python3`.
 Without them the hook manager tests fail and say to run `cargo xtask install-tools lefthook husky pre-commit`, which the musl entries in CI run before their tests.
 When `cargo xtask outdated-tools` reports a newer husky or pre-commit, update its `sha256` with its `version`.
 
-`cargo xtask check hedgewitch` runs [Hedgewitch](https://github.com/vixygrey/hedgewitch)'s `tend` on the decision records and the requirement areas ([#182](https://github.com/vixygrey/malefica-mcp/issues/182)).
-It checks the records' format, length, and index, the areas' format, and every link into them, as Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) and [requirement-areas](https://github.com/vixygrey/muniment/blob/main/docs/decisions/requirement-areas.md) require.
+`cargo xtask check hedgewitch` runs [Hedgewitch](https://github.com/vixygrey/hedgewitch)'s `tend` on the decision records and the specs ([#182](https://github.com/vixygrey/malefica-mcp/issues/182)).
+It checks the records' format, length, and index, the specs' format, and every link into them, as Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) and [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) require.
 Every area is anchored, so it also gets two inputs:
 
 - The test list, from `cargo test --workspace --locked -- --list --format terse`, so every `Test:` must name a test the workspace has.

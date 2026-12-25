@@ -1,5 +1,5 @@
 ---
-area: record-heads
+spec: record-heads
 paths: [crates/malefica/src/record_trailer*.rs, crates/malefica/src/record_verify*.rs]
 anchored: true
 ---
