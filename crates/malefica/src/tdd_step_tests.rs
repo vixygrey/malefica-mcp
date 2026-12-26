@@ -232,6 +232,64 @@ fn red_needs_declared_files_that_do_not_cover_everything() {
 }
 
 #[test]
+fn red_records_its_test_and_markers_and_green_and_refactor_neither() {
+    let project = project();
+    // Written out of path order, so the record's order comes from sorting.
+    write(project.root(), "tests/z.rs", "#[ignore]\n");
+    write(project.root(), "tests/0.rs", "fn zero() {}\n");
+    let files = files();
+    run(&project, &red(&files)).unwrap();
+    write(project.root(), "src/a.txt", "fixed\n");
+    run(&project, &after(TddStep::Green)).unwrap();
+    run(&project, &after(TddStep::Refactor)).unwrap();
+    let steps: Vec<_> = project
+        .record()
+        .read()
+        .unwrap()
+        .into_iter()
+        .filter_map(|entry| match entry.body {
+            Body::TddStep {
+                step,
+                selector,
+                markers,
+                ..
+            } => Some((step, selector, markers)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        steps.iter().map(|(step, ..)| *step).collect::<Vec<_>>(),
+        [TddStep::Red, TddStep::Green, TddStep::Refactor]
+    );
+    let (_, selector, markers) = &steps[0];
+    assert_eq!(selector.as_ref().unwrap().file, TEST);
+    let paths: Vec<&str> = markers.iter().map(|marker| marker.path.as_str()).collect();
+    let mut sorted = paths.clone();
+    sorted.sort_unstable();
+    assert_eq!(paths, sorted);
+    assert!(
+        markers
+            .iter()
+            .any(|marker| marker.path == TEST && marker.count == 0),
+        "{markers:?}"
+    );
+    assert!(
+        markers
+            .iter()
+            .any(|marker| marker.path == "tests/z.rs" && marker.count == 1),
+        "{markers:?}"
+    );
+    assert!(
+        markers.iter().any(|marker| marker.path == "tests/0.rs"),
+        "{markers:?}"
+    );
+    for (step, selector, markers) in &steps[1..] {
+        assert_eq!(selector, &None, "{step:?}");
+        assert!(markers.is_empty(), "{step:?}");
+    }
+}
+
+#[test]
 fn green_keeps_reds_files_and_reds_test() {
     let project = project_with("sh {file} {name}");
     let files = files();
