@@ -10,7 +10,7 @@ anchored: true
 
 Each entry in the evidence record has a kind, and each kind has its own fields, encoded as [record-format](record-format.md) sets out.
 In these requirements, the writer and the reader are as [record-format](record-format.md) defines them.
-These requirements say how an entry's fields are laid out and which entries the reader refuses.
+These requirements say how an entry's fields are laid out, which entries the reader refuses, and what a TDD step records of its test.
 [docs/formats/record.md](../formats/record.md#fields-and-kinds) lists every kind and its fields.
 
 ## Requirements
@@ -21,6 +21,15 @@ These requirements say how an entry's fields are laid out and which entries the 
   Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`
 - **ENTRY-3:** The writer MUST store a list one item per field, named by its position after a dot, with no leading zeros and never by its content, and an empty list as no fields.
   Test: `record_entry::tests::lists_become_one_field_per_item_and_empty_lists_none`
+- **ENTRY-4:** When the writer writes a red `tdd_step` entry, the writer MUST set its `selector` field to an object holding: `file`, the test file's path relative to the repository root; `name`, the SHA-256 of the test name in UTF-8, or `null` when red was given no name; `blob`, the blob ID `git hash-object --path` gives for the test file's working-tree content; and `bytes`, that file's size in bytes, both taken when red ran.
+  Test: `record_entry::tests::a_red_selector_keeps_the_name_only_as_a_digest_and_matches_exactly`, `tdd_step::tests::a_full_cycle_runs_red_then_green_then_refactor`
+  Why: [red-records](../decisions/red-records.md)
+- **ENTRY-5:** When the writer writes a red `tdd_step` entry, the writer MUST list in its `markers` one `{"path", "count"}` item for each file red scanned for skip markers, including those with a count of 0, sorted by `path` in ascending byte order.
+  Test: `tdd_step::tests::red_records_its_test_and_markers_and_green_and_refactor_neither`
+  Why: [red-records](../decisions/red-records.md)
+- **ENTRY-6:** When the writer writes a green or refactor `tdd_step` entry, the writer MUST set its `selector` to `null` and write no `markers` fields.
+  Test: `tdd_step::tests::red_records_its_test_and_markers_and_green_and_refactor_neither`
+  Why: [red-records](../decisions/red-records.md)
 
 ## Non-goals
 
@@ -34,3 +43,4 @@ These requirements say how an entry's fields are laid out and which entries the 
 ## History
 
 - 2026-12-24: first recorded, from RECORD-9, RECORD-10, and RECORD-6's rule for lists in [record-format](record-format.md), which it split from; ENTRY-1 names a missing version, after the cold read (#207).
+- 2026-12-26: ENTRY-4 to ENTRY-6 added, from the red-records design, which folds into its record and this spec (#220); [the old text](https://github.com/vixygrey/malefica-mcp/blob/0642a7ae4a88b0dca4217856ede2bb3f84fc9205/docs/specs/record-entries.md).

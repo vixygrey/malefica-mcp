@@ -23,7 +23,7 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 | [The pull request result](pull-request-result.md) | `RESULT` | 14 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md), [settings-from-the-base](../decisions/settings-from-the-base.md), [evidence-slices](../decisions/evidence-slices.md) |
 | [Final code](final-code.md) | `FINAL` | 4 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md), [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md) |
 | [The result's statement](result-statement.md) | `STATEMENT` | 6 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md) |
-| [Record entries by kind](record-entries.md) | `ENTRY` | 3 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
+| [Record entries by kind](record-entries.md) | `ENTRY` | 6 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
 | [The local record store](record-store.md) | `STORE` | 3 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md) |
 | [Record heads and trailers](record-heads.md) | `HEAD` | 5 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [git-only](../decisions/git-only.md) |
 | [Merging slices](slice-merge.md) | `MERGE` | 3 | [slice.md](../formats/slice.md) | [evidence-slices](../decisions/evidence-slices.md) |
