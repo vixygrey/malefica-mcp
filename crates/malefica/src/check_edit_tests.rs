@@ -532,6 +532,21 @@ fn a_file_in_a_nested_repository_belongs_to_it_not_to_the_outer_one() {
 }
 
 #[test]
+fn a_path_in_no_repository_is_allowed() {
+    let project = project();
+    let loose = TempDir::new().unwrap();
+    let path = loose.path().join("notes/x.rs");
+    let allowed = answer(
+        &project,
+        Host::ClaudeCode,
+        &claude(project.root(), path.to_str().unwrap()),
+    );
+    assert_eq!(allowed, Answer::allowed(Host::ClaudeCode));
+    assert_eq!(fs::read_dir(loose.path()).unwrap().count(), 0);
+    assert!(project.record().read().unwrap().is_empty());
+}
+
+#[test]
 fn an_edit_in_a_repository_git_cannot_read_is_blocked() {
     let project = project();
     let broken = TempDir::new().unwrap();
