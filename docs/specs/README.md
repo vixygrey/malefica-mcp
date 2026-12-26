@@ -2,7 +2,7 @@
 
 # Specs
 
-Malefica's requirements for the formats other tools read, one spec per file, in the format Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) sets out.
+Malefica's requirements for the formats other tools read and for the checks it enforces, one spec per file, in the format Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) sets out.
 Each requirement has an ID such as `SLICE-3`, says MUST, SHOULD, or MAY, and names the `Test:` that shows it, or a `Check:` where no test does yet.
 Every spec is anchored: a pull request that changes a spec's `paths` also changes the spec, or one of its commits carries `Spec-unchanged: <spec>, <reason>`, and every `Test:` names a test that `cargo test --workspace -- --list` prints.
 `cargo xtask check hedgewitch` checks both, in CI too ([docs/tooling.md](../tooling.md#checks)).
@@ -29,3 +29,4 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 | [Merging slices](slice-merge.md) | `MERGE` | 3 | [slice.md](../formats/slice.md) | [evidence-slices](../decisions/evidence-slices.md) |
 | [Where the settings come from](settings-source.md) | `SOURCE` | 7 | [gates.md](../formats/gates.md) | [settings-from-the-base](../decisions/settings-from-the-base.md), [gates-configuration](../decisions/gates-configuration.md) |
 | [How the gates run](gate-runs.md) | `RUN` | 7 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md), [project-trust](../decisions/project-trust.md) |
+| [The edit check at the host](edit-check.md) | `EDIT` | 15 | [host-adapters.md](../design/host-adapters.md) | [host-adapters](../decisions/host-adapters.md), [many-agents](../decisions/many-agents.md), [evidence-record](../decisions/evidence-record.md) |
