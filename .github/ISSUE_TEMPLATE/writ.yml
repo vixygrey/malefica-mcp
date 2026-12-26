@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        A writ is planned work: a change the maintainers have decided to make that is neither a bug report nor a feature request. Every change starts with an issue, so docs, chores, refactors, and follow-ups each get one.
+        A writ is planned work: a change the maintainers have decided to make that is neither a bug report nor a feature request. It needs an issue when it changes a requirement or decision record, or when the work needs discussion first; a wording fix, a tool update, or a refactor can go straight to a pull request, as [CONTRIBUTING.md](https://github.com/vixygrey/malefica-mcp/blob/main/CONTRIBUTING.md#workflow) sets out.
   - type: textarea
     id: problem
     attributes:
