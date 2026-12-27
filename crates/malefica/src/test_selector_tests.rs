@@ -77,6 +77,22 @@ fn control_characters_and_long_values_are_rejected() {
 }
 
 #[test]
+fn the_longest_test_name_is_accepted() {
+    let repo = repo_with(&["t.rs"]);
+    let name = "x".repeat(MAX_TEST_NAME);
+    assert!(TestSelector::validate(repo.path(), "t.rs", Some(&name)).is_ok());
+}
+
+#[test]
+fn an_empty_or_long_test_file_is_rejected() {
+    let repo = repo_with(&["t.rs"]);
+    for file in [String::new(), "x".repeat(MAX_TEST_FILE + 1)] {
+        let error = TestSelector::validate(repo.path(), &file, None).unwrap_err();
+        assert!(matches!(error, SelectorError::FileLength), "{error}");
+    }
+}
+
+#[test]
 fn rendering_substitutes_shell_quoted_values() {
     let selector = TestSelector {
         file: "tests/a b.py".to_string(),
@@ -172,9 +188,37 @@ fn each_refusal_names_the_value_and_what_to_do() {
             TestSelector::validate(repo.path(), "tests/a.rs", Some("")).unwrap_err(),
             "leave it out",
         ),
+        (
+            TestSelector::validate(repo.path(), ".env", None).unwrap_err(),
+            "not a secret",
+        ),
+        (
+            TestSelector::validate(repo.path(), "tests/a.rs", Some("a\nb")).unwrap_err(),
+            "plain text",
+        ),
+        (
+            TestSelector {
+                file: "tests/a.rs".to_string(),
+                name: None,
+            }
+            .render("cargo test {name}")
+            .unwrap_err(),
+            "pass the name",
+        ),
     ];
     for (error, next) in cases {
         assert!(error.to_string().contains(next), "{error}");
+        let parameter = if matches!(
+            error,
+            SelectorError::NameLength
+                | SelectorError::NameControl
+                | SelectorError::TemplateNeedsName
+        ) {
+            "`test_name`"
+        } else {
+            "`test_file`"
+        };
+        assert!(error.to_string().contains(parameter), "{error}");
     }
     let selector = TestSelector {
         file: "t.rs".to_string(),

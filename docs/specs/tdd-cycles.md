@@ -60,7 +60,7 @@ In these requirements:
 ## Non-goals
 
 - What green and refactor check against red: [test-tamper](test-tamper.md).
-- How a test file and name are checked and put into the test template: [RUN-5](gate-runs.md) and #226.
+- How a test file and name are checked and put into the test template: [test-selector](test-selector.md) and [RUN-5](gate-runs.md).
 - Trust: [project-trust](project-trust.md).
 - Protected paths, paths outside the worktree, and how `check-edit` reaches the edit check: [edit-check](edit-check.md).
 - Two patterns that overlap without either naming a path the other covers, which CYCLE-9 does not find.

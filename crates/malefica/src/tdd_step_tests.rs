@@ -474,6 +474,29 @@ fn untrusted_commands_are_refused_before_anything_runs() {
 }
 
 #[test]
+fn a_refused_selector_runs_nothing_and_leaves_the_record_unchanged() {
+    let project = project_with("touch ran; sh {file}");
+    let before = project.record().read_entries().unwrap().len();
+    for test_file in [".env", "../a.rs", "tests/missing.rs"] {
+        let error = run(
+            &project,
+            &Request {
+                test_file,
+                ..red(&files())
+            },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, StepError::Selector(_)),
+            "{test_file}: {error:?}"
+        );
+    }
+    assert!(!project.root().join("ran").exists());
+    assert_eq!(project.record().read_entries().unwrap().len(), before);
+    assert_eq!(state(&project), None);
+}
+
+#[test]
 fn a_step_whose_content_changed_does_not_move_the_cycle() {
     let project = project_with("echo more >> src/a.txt; sh {file}");
     let stepped = run(&project, &red(&files())).unwrap();
