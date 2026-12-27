@@ -1,6 +1,6 @@
 ---
 spec: project-trust
-paths: [crates/malefica/src/trust*.rs]
+paths: [crates/malefica/src/trust*.rs, crates/malefica/src/repository_state*.rs]
 anchored: true
 type: security
 ---
@@ -17,7 +17,7 @@ In these requirements:
 
 - The TDD tool is the `malefica_tdd_cycle` MCP tool, and the verify gate the `malefica_verify_gate` MCP tool. The writer is [record-format](record-format.md)'s.
 - The command set is the base's, as [settings-source](settings-source.md) reads it: each verify command, the test template, and every environment name a gate inherits ([RUN-4](gate-runs.md)). Its digest is [INPUT-2](record-inputs.md)'s.
-- The trust file is the repository's file in Malefica's user state directory: `~/Library/Application Support/malefica` on macOS, and elsewhere `$XDG_STATE_HOME/malefica`, or `~/.local/state/malefica` when that variable is unset or relative. A set is trusted when the trust file holds a grant for its digest; no trust file trusts no set.
+- The trust file is the repository's file in Malefica's user state directory: `~/Library/Application Support/malefica` on macOS, and elsewhere `$XDG_STATE_HOME/malefica`, or `~/.local/state/malefica` when that variable is unset or relative. A set is trusted when the trust file holds a grant for its digest; no trust file trusts no set. It lists grants oldest first, each with its grant time, such as `2026-12-01T09:30:00Z`.
 - No interactive terminal is attached when standard input or standard output is not a terminal.
 - A yes is an answer of `y`, `Y`, `yes`, `Yes`, or `YES`, ignoring whitespace around it; the end of input is not a yes.
 
@@ -47,7 +47,7 @@ In these requirements:
 - **TRUST-8:** When a person grants trust, the writer MUST append a `trusted` entry whose `granted` is the set's digest and whose `source` is `init` or `trust`, the command that granted it.
   Test: `trust::tests::a_grant_records_a_trusted_entry_then_keeps_trust`
   Why: [project-trust](../decisions/project-trust.md)
-- **TRUST-9:** If the command set is already trusted, `malefica` MUST NOT ask to trust it, in `malefica trust` or `malefica init`, or append another `trusted` entry.
+- **TRUST-9:** If the command set is already trusted, `malefica` MUST NOT ask to trust it or append another `trusted` entry.
   Test: `trust_command::tests::commands_already_trusted_are_not_asked_about_again`, `init::tests::commands_already_trusted_are_not_asked_about_again`, `trust::tests::a_grant_records_a_trusted_entry_then_keeps_trust`
   Why: [project-trust](../decisions/project-trust.md)
 - **TRUST-10:** `malefica` MUST key the trust file by the commit `git rev-list --first-parent --max-parents=0 HEAD` prints and the canonical path `git rev-parse --git-common-dir` prints, so every worktree of a repository shares it and a clone does not.
@@ -56,8 +56,8 @@ In these requirements:
 - **TRUST-11:** `malefica` MUST write the trust file with mode `0600`.
   Test: `repository_state::tests::the_file_is_canonical_json_readable_only_by_the_user`
   Why: [project-trust](../decisions/project-trust.md)
-- **TRUST-12:** When a grant would make a repository's trusted sets 33, `malefica` MUST stop trusting the set granted earliest, and `malefica trust` MUST print that set's grant time.
-  Test: `repository_state::tests::the_oldest_set_is_dropped_past_the_limit`, `trust_command::tests::trusting_past_the_limit_says_which_set_was_dropped`
+- **TRUST-12:** When a grant would make the trust file hold 33 sets, `malefica` MUST remove the oldest grant, never the new one, and print its time.
+  Test: `repository_state::tests::the_oldest_set_is_dropped_past_the_limit`, `trust_command::tests::trusting_past_the_limit_says_which_set_was_dropped`, `init::tests::trusting_the_written_commands_past_the_limit_says_which_set_was_dropped`
   Why: [project-trust](../decisions/project-trust.md)
 - **TRUST-13:** The `--list` option of `malefica trust` MUST work without an interactive terminal, and show the base and each trusted set's short digest, grant time, granting command, and commands.
   Test: `trust_command::tests::listing_and_revoking_work_without_a_terminal`, `trust_command::tests::listing_shows_a_repository_with_no_base`
@@ -72,7 +72,7 @@ In these requirements:
 ## Non-goals
 
 - Which commands a set covers, and when a change asks for trust again: [gates-format](gates-format.md).
-- How the base is chosen, beyond TRUST-4 and TRUST-5 choosing none without a terminal: [settings-source](settings-source.md).
+- How the base is chosen, beyond choosing none without a terminal: [settings-source](settings-source.md).
 - CI, which needs no trust.
 - An agent with a shell, which can run the commands or edit the trust file itself.
 
@@ -85,3 +85,4 @@ In these requirements:
 ## History
 
 - 2026-12-27: first recorded (#222).
+- 2026-12-27: TRUST-12 covers `malefica init` too, which had dropped a set silently when trusting the commands it wrote, the Purpose gives the trust file's order and grant times, and `paths` adds `repository_state*.rs`, where the trust file is kept; TRUST-9 drops a phrase that only repeated TRUST-6 (#223); [the old text](https://github.com/vixygrey/malefica-mcp/blob/80c62cec765d4663fc85a132aaeb3d9f2124142f/docs/specs/project-trust.md).
