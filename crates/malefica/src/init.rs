@@ -583,7 +583,7 @@ fn trust_written<G: Fn() -> Command + Copy>(
     }
     let context = entry_context(setup.root, store, setup.git, None, None)
         .map_err(|error| error.to_string())?;
-    grant_commands(
+    let granted = grant_commands(
         store,
         setup.record,
         commands,
@@ -599,6 +599,9 @@ fn trust_written<G: Fn() -> Command + Copy>(
             short_id(digest.as_str())
         ),
     )?;
+    if let Some(line) = trust_command::dropped_line(&granted) {
+        say(terminal, &line)?;
+    }
     Ok(true)
 }
 

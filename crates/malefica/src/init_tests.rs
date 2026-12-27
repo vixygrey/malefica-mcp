@@ -747,3 +747,36 @@ fn a_settings_directory_that_cannot_be_inspected_stops_init() {
         "{error}"
     );
 }
+
+#[test]
+fn trusting_the_written_commands_past_the_limit_says_which_set_was_dropped() {
+    let project = Project::new(&[("Cargo.toml", CARGO)]);
+    project
+        .store()
+        .update(|state| {
+            for n in 0..crate::repository_state::MAX_TRUSTED_SETS {
+                state
+                    .grant(
+                        crate::repository_state::tests::set(n),
+                        TrustSource::Trust,
+                        jiff::Timestamp::UNIX_EPOCH,
+                    )
+                    .unwrap();
+            }
+        })
+        .unwrap();
+    let mut script = Script::new(&[Some(""), Some("y")]);
+    assert_eq!(init(&project, &mut script), Ok(true), "{}", script.shown);
+    assert!(
+        script.shown.contains("The base has no settings yet."),
+        "{}",
+        script.shown
+    );
+    assert!(
+        script
+            .shown
+            .contains("so it no longer trusts the oldest one, granted 1970-01-01T00:00:00Z."),
+        "{}",
+        script.shown
+    );
+}

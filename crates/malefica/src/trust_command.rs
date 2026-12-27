@@ -19,7 +19,7 @@ use crate::base_ref::{
 use crate::command_set::CommandSet;
 use crate::record_entry::TrustSource;
 use crate::record_store::Record;
-use crate::repository_state::{BaseChoice, Granted, RepositoryStore};
+use crate::repository_state::{BaseChoice, Granted, MAX_TRUSTED_SETS, RepositoryStore};
 use crate::trust::{grant, revoke};
 
 /// Where the command talks to the person running it.
@@ -256,16 +256,25 @@ pub(crate) fn trust_base_commands<G: Fn() -> Command + Copy>(
         "Trusted. A `trusted` entry for {} is in the evidence record.",
         short_id(digest.as_str())
     ))?;
-    if let Granted::New {
-        dropped: Some(dropped),
-    } = granted
-    {
-        terminal.say(&format!(
-            "Malefica keeps trust for 32 command sets per repository, so it no longer trusts the oldest one, granted {}.",
-            dropped.granted
-        ))?;
+    if let Some(line) = dropped_line(&granted) {
+        terminal.say(&line)?;
     }
     Ok(())
+}
+
+/// What to tell the person when a grant dropped the oldest trusted set, so no set is
+/// dropped silently (TRUST-12).
+pub(crate) fn dropped_line(granted: &Granted) -> Option<String> {
+    let Granted::New {
+        dropped: Some(dropped),
+    } = granted
+    else {
+        return None;
+    };
+    Some(format!(
+        "Malefica keeps trust for {MAX_TRUSTED_SETS} command sets per repository, so it no longer trusts the oldest one, granted {}.",
+        dropped.granted
+    ))
 }
 
 /// Shows the base and every trusted command set.
