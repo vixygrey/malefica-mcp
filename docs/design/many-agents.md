@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, many-agents, project-trust, slice-disclosure]
-specs: []
+specs: [tdd-cycles, test-tamper]
 ---
 
 # Many agents
@@ -19,15 +19,15 @@ Separate worktrees stay the recommended setup for parallel work, because agents 
 
 ## Cycles cover the files they declare
 
-- The red step names the implementation files the cycle is for, as paths or glob patterns. The list is required, and the skills and the TDD tool's description explain it.
-- The edit check allows an implementation edit only when a cycle at red or green covers that file, so an agent cannot use another agent's failing test to edit unrelated files.
+- The red step names the implementation files the cycle is for, as paths or glob patterns ([CYCLE-3 to CYCLE-5](../specs/tdd-cycles.md)). The skills and the TDD tool's description explain the list.
+- The edit check allows an implementation edit only when a cycle at red or green covers that file (CYCLE-10), so an agent cannot use another agent's failing test to edit unrelated files.
 - Agents working on different files proceed independently. Each edit needs a failing test seen for its own files.
 - When two open cycles cover the same file, the edit check allows the edit and the record notes both cycles, so a reviewer can see the overlap.
 
 ## Runs check that the content held still
 
 - Each run records the tested content when the command starts and again when it ends, in the `tested_start`, `tested_end`, and `changed` fields ([formats/record.md](../formats/record.md)).
-- If the two differ, the entry says which files changed, and the run does not count as passing for the commit check, whatever its exit code.
+- If the two differ, the entry says which files changed, and the run does not count as passing for the commit check, whatever its exit code, nor move a TDD cycle (CYCLE-7).
 - The receipt tells the agent the run was invalidated by a concurrent change and should be repeated.
 - So an edit made during another agent's run cannot slip unobserved code past the commit check.
 
