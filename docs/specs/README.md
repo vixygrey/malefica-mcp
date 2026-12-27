@@ -33,3 +33,4 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 | [Project trust](project-trust.md) | `TRUST` | 15 | [project-trust.md](../design/project-trust.md) | [project-trust](../decisions/project-trust.md), [settings-from-the-base](../decisions/settings-from-the-base.md), [many-agents](../decisions/many-agents.md) |
 | [TDD cycles](tdd-cycles.md) | `CYCLE` | 11 | [many-agents.md](../design/many-agents.md) | [many-agents](../decisions/many-agents.md), [red-records](../decisions/red-records.md), [file-classes](../decisions/file-classes.md) |
 | [Tampering between red and green](test-tamper.md) | `TAMPER` | 4 | [record.md](../formats/record.md) | [red-records](../decisions/red-records.md), [many-agents](../decisions/many-agents.md) |
+| [Test selector](test-selector.md) | `SELECT` | 8 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md) |
