@@ -123,6 +123,9 @@ fn run(mut tend: Command, root: &Path, tests: &Path) -> Result<Vec<Finding>, Xta
     for warning in &report.warnings {
         eprintln!("hedgewitch: {warning}");
     }
+    if let Some(summary) = &report.summary {
+        eprintln!("hedgewitch: {summary}");
+    }
     let failed = output.status.code() == Some(RULE_FAILED);
     if failed == report.findings.is_empty() {
         // A failure with no problem, or problems with a pass, is not `tend`'s format.
@@ -139,6 +142,8 @@ fn run(mut tend: Command, root: &Path, tests: &Path) -> Result<Vec<Finding>, Xta
 struct Report {
     findings: Vec<Finding>,
     warnings: Vec<String>,
+    /// The summary line, which counts what was checked (#186).
+    summary: Option<String>,
 }
 
 /// Reads `tend`'s output: a `<path>:<line>: <message>` line for each problem, a
@@ -155,7 +160,8 @@ fn read_report(stdout: &str) -> Result<Report, XtaskError> {
         } else if let Some(caps) = commit_pattern.captures(line) {
             (caps[1].to_string(), caps[2].to_string())
         } else {
-            // The summary, which counts what the lines above already say.
+            // The summary, which counts what was checked, so a pass shows in the log.
+            report.summary = Some(line.trim().to_string());
             continue;
         };
         let message = message.as_str();
@@ -240,9 +246,29 @@ mod tests {
     }
 
     #[test]
-    fn a_passing_report_has_no_findings() {
+    fn a_passing_report_has_no_findings_and_keeps_its_summary() {
         let report = read_report("17 decision records and 4 specs, all in order.\n").unwrap();
-        assert_eq!(report, Report::default());
+        assert_eq!(
+            report,
+            Report {
+                summary: Some("17 decision records and 4 specs, all in order.".to_string()),
+                ..Report::default()
+            }
+        );
+    }
+
+    #[test]
+    fn a_failing_report_keeps_its_summary_after_the_problems() {
+        let report = read_report(
+            "docs/decisions/host-adapters.md:7: the record has 284 words without frontmatter and History; the limit is 250.\n\
+             1 problem in 17 decision records, 4 specs, and their links.\n",
+        )
+        .unwrap();
+        assert_eq!(report.findings.len(), 1);
+        assert_eq!(
+            report.summary.as_deref(),
+            Some("1 problem in 17 decision records, 4 specs, and their links.")
+        );
     }
 
     #[test]
