@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [many-agents, project-trust, settings-from-the-base]
-specs: []
+specs: [project-trust]
 ---
 
 # Project trust
@@ -10,6 +10,7 @@ specs: []
 
 Malefica runs no command from `gates.toml` until the developer has trusted that exact set of commands ([project-trust](../decisions/project-trust.md)).
 Agent hosts often approve MCP tool calls automatically or once per session, so without trust an agent calling the verify gate in a cloned repository would run its author's commands with no prompt.
+The rules are the [project-trust spec](../specs/project-trust.md)'s TRUST-1 to TRUST-15; this page keeps how trust works and why.
 
 ## What trust covers
 
@@ -19,16 +20,13 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
   A fetch that brings in changed commands asks for trust again, and switching between bases that share a command set does not.
   A branch's own `gates.toml` never runs locally until it is merged.
 - Trust for each set is kept, so returning to a set trusted before does not ask again.
-- Until a set is trusted, the TDD tool and the verify gate refuse.
-  The refusal shows each command in full and says how to trust it.
+- Until a set is trusted, the TDD tool and the verify gate refuse, showing each command in full, and record the refusal (TRUST-1, [RUN-7](../specs/gate-runs.md)).
   A gate that does not run cannot pass, so an untrusted command never counts as a skip.
-- A refusal for untrusted commands is a `refused` entry like any other.
 
 ## Where trust is kept
 
-- Trust is stored in the user state directory, outside the repository, keyed by the repository's root commit and its shared git directory (`git rev-parse --git-common-dir`).
-- All worktrees of a repository share trust ([many-agents](../decisions/many-agents.md)).
-- A fresh clone or a new machine asks again, and a repository cannot trust itself.
+- Trust is stored in the user state directory, outside the repository, keyed by the repository's root commit and its shared git directory (`git rev-parse --git-common-dir`), so all worktrees share it ([many-agents](../decisions/many-agents.md)) and a fresh clone or a new machine asks again (TRUST-10).
+- A repository cannot trust itself.
 - The base choice is kept beside trust, keyed the same way, and granted the same way ([settings-from-the-base](../decisions/settings-from-the-base.md)).
 - An agent with a shell can edit this state, through a command the host's approval shows; it still cannot get past the pull request check.
 
@@ -36,15 +34,15 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
 
 | Command | Does |
 | :--- | :--- |
-| `malefica trust` | Shows the commands and asks for confirmation in an interactive terminal. Refuses when it has no terminal. |
-| `malefica init` | Shows the commands it detected and records trust only when a person confirms them in an interactive terminal. Without a terminal, it writes the configuration and grants nothing. |
+| `malefica trust` | Shows the commands and asks for confirmation in an interactive terminal (TRUST-4, TRUST-6). |
+| `malefica init` | Shows the commands it detected and records trust only when a person confirms them in an interactive terminal (TRUST-5, TRUST-6). |
 | `malefica trust --revoke` | Removes trust for the current set. |
 | `malefica trust --list` | Shows what is trusted for this repository. |
 | `malefica trust --base` | Changes the base choice, interactively ([settings-from-the-base](../decisions/settings-from-the-base.md)). |
 
 - Detection alone never grants trust, because in a cloned repository it may pick up a malicious test script.
   Detecting commands only reads files and runs nothing ([formats/gates.md](../formats/gates.md)).
-- Trust is granted only through the command line, never through an MCP tool.
+- Trust is granted only through the command line, never through an MCP tool (TRUST-3).
   An agent that wants trust has to run a shell command, which goes through the host's normal approval, so the developer sees it.
 - Developers confirm trust once per repository, during `init` or with `malefica trust`, and again whenever the commands change.
 - A developer who trusts a command without reading it gets no protection; the prompt shows every command in full to make reading it easy.
@@ -53,7 +51,7 @@ Agent hosts often approve MCP tool calls automatically or once per session, so w
 
 ## In the record
 
-- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given, by `init` or by `trust` ([formats/record.md](../formats/record.md)).
+- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given (TRUST-8, [formats/record.md](../formats/record.md)).
 - Each `tdd_step` and `verify_gate` entry records the `commands` digest it ran under, so a reviewer can match every run to a trust grant.
 
 ## The detected entry

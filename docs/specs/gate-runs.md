@@ -26,8 +26,8 @@ These requirements say how a gate runs a command, what it inherits, and when the
   Test: `test_selector::prop_tests::a_quoted_value_reaches_the_command_as_exactly_one_literal_word`
 - **RUN-6:** When the command set digest is not one a person has trusted, the gates MUST run no verify command and no test command until a person trusts that set with `malefica trust`.
   Test: `verify_gate::tests::untrusted_commands_never_run_and_the_refusal_is_recorded`, `tdd_step::tests::untrusted_commands_are_refused_before_anything_runs`
-- **RUN-7:** When the verify gate refuses to run a command set no person has trusted, the writer MUST record the refusal in the evidence record.
-  Test: `verify_gate::tests::untrusted_commands_never_run_and_the_refusal_is_recorded`
+- **RUN-7:** When a gate refuses to run a command set no person has trusted, the writer MUST record the refusal in the evidence record.
+  Test: `verify_gate::tests::untrusted_commands_never_run_and_the_refusal_is_recorded`, `tdd_step::tests::untrusted_commands_are_refused_before_anything_runs`, `trust::tests::a_refusal_is_recorded_as_a_trust_refusal`
 
 ## Non-goals
 
@@ -42,3 +42,4 @@ These requirements say how a gate runs a command, what it inherits, and when the
 ## History
 
 - 2026-12-24: first recorded, from GATES-5, GATES-7, GATES-8, GATES-9, and GATES-18 in [gates-format](gates-format.md), which it split from; and after the cold read, RUN-2, RUN-4, and RUN-5 say more exactly what they cover, and RUN-7 states the refusal record RUN-6's test already checks (#207).
+- 2026-12-27: RUN-7 covers the test gate's refusal too, which the project-trust spec's draft had as its own requirement (#222); [the old text](https://github.com/vixygrey/malefica-mcp/blob/fb9b1f490f515ad08b660cfa4291fa48c68596a5/docs/specs/gate-runs.md).
