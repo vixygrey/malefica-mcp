@@ -48,14 +48,16 @@ When `cargo xtask outdated-tools` reports a newer husky or pre-commit, update it
 
 `cargo xtask check hedgewitch` runs [Hedgewitch](https://github.com/vixygrey/hedgewitch)'s `tend` on the decision records and the specs ([#182](https://github.com/vixygrey/malefica-mcp/issues/182)).
 It checks the records' format, length, and index, the specs' format, and every link into them, as Muniment's [decision-records](https://github.com/vixygrey/muniment/blob/main/docs/decisions/decision-records.md) and [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) require.
-Every area is anchored, so it also gets two inputs:
+Every spec is anchored, so it also gets two inputs:
 
 - The test list, from `cargo test --workspace --locked -- --list --format terse`, so every `Test:` must name a test the workspace has.
-- The base, `origin/main`, so a change since the merge base that touches an area's `paths` must touch the area too.
+- The base, `origin/main`, so a change since the merge base that touches a spec's `paths` must touch the spec too.
   `tend` compares commits, so it judges committed changes, not uncommitted ones.
   The check fails, saying what to fetch, when the clone has no `origin/main` or not enough history to reach the merge base, and CI's `check` job fetches the whole history for it.
 
 Its problems fail the check, and its warnings, such as a vague word with no number nearby, are printed without failing it, as `tend` treats them.
+It also prints `tend`'s summary line, such as `17 decision records and 4 specs, all in order.`, after the warnings, whether the check passes or fails, so the log shows what was checked ([#186](https://github.com/vixygrey/malefica-mcp/issues/186)).
+Each line is prefixed `hedgewitch: `, and the problems follow as findings, with the other checks', at the end.
 Hedgewitch is not on crates.io yet, and its releases have Linux binaries only, while `cargo xtask ci` also runs on macOS.
 So `xtask/tools.toml` pins it under `[git-tools]` by release and by the full commit its release tag names, and `cargo xtask install-tools` builds it with `cargo install --git --rev --locked`.
 `cargo xtask outdated-tools` reports a newer release, a tag that no longer names the pinned commit, and the day it reaches crates.io, when the pin moves to `[tools]`.
