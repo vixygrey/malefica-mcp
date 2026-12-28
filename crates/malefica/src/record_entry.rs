@@ -613,8 +613,8 @@ pub fn from_fields(entry: &Entry) -> Result<RecordEntry, EntryError> {
         shared.insert(name.to_string(), value);
     }
     let stamp = Stamp {
-        date: take_string(&mut shared, "date").map_err(&shape)?,
-        time: take_string(&mut shared, "time").map_err(&shape)?,
+        date: take_string(&mut shared, "date").map_err(shape)?,
+        time: take_string(&mut shared, "time").map_err(shape)?,
     };
     let context: Context =
         serde_json::from_value(Value::Object(shared)).map_err(|error| shape(error.to_string()))?;
