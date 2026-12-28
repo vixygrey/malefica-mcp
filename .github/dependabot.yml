@@ -7,6 +7,10 @@
 # The cooldown matches `registry.global-min-publish-age` in
 # .cargo/config.toml, so a version is not adopted the day it is published.
 # Security updates ignore the cooldown.
+#
+# Minor and patch updates arrive grouped, one pull request a week for each entry;
+# major updates, Rust releases, and security updates arrive one at a time
+# (Muniment's dependency-updates record).
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -17,6 +21,9 @@ updates:
       default-days: 7
     commit-message:
       prefix: "build(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   # The fuzz targets' own workspace, so libfuzzer-sys stays current.
   - package-ecosystem: cargo
     directory: /fuzz
@@ -26,6 +33,9 @@ updates:
       default-days: 7
     commit-message:
       prefix: "build(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -34,6 +44,9 @@ updates:
       default-days: 7
     commit-message:
       prefix: "ci(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
@@ -50,3 +63,6 @@ updates:
       default-days: 7
     commit-message:
       prefix: "build(deps)"
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
