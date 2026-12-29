@@ -11,13 +11,13 @@ All of them share one palette, one type system, and one voice, set in the estate
 | | |
 | --- | --- |
 | **Name** | Malefica |
-| **Room** | *the tribunal* |
+| **Room** | *the inquest* |
 | **Glyph** | ⚖️ |
 | **Hook** | Proof, not testimony. Agents testify. Malefica observes. |
 
-**Motif.** A set of scales in front of the moon, weighing a blossom petal against a crimson gem, which is the ⚖️ mark from [identity](../docs/decisions/identity.md).
+**Motif.** A set of scales in front of the moon, weighing a blossom petal against a leaf-green gem, which is the ⚖️ mark from [identity](../docs/decisions/identity.md).
 
-**Why.** The tribunal is the room where evidence is weighed, as Malefica weighs what it observed rather than what an agent claims.
+**Why.** The inquest is the room where evidence is weighed, as Malefica weighs what it observed rather than what an agent claims.
 
 ## Assets
 
@@ -27,9 +27,18 @@ The artwork lives in `.assets/`.
 | --- | --- | --- |
 | `malefica-masthead.png` | 2400×600 (4:1, 2× density) | Top of the README |
 | `malefica-social-preview.png` | 1280×640 (2:1) | Repository settings, social preview |
-| `malefica-masthead.svg`, `malefica-social-preview.svg` | Sources | Editable artwork |
+| `malefica-masthead.svg`, `malefica-social-preview.svg` | Sources | What `frame` draws |
 
-Render the sources with `rsvg-convert -w 2400 -h 600 .assets/malefica-masthead.svg -o .assets/malefica-masthead.png` and `rsvg-convert -w 1280 -h 640 .assets/malefica-social-preview.svg -o .assets/malefica-social-preview.png`, with Liberation Serif and Liberation Sans installed.
+[Gildframe](https://github.com/vixygrey/gildframe) draws them with `gildframe frame --motif malefica-mcp`.
+Redraw them, from the repository's root, with:
+
+```sh
+gildframe frame --motif malefica-mcp --name Malefica --room "the inquest" --tagline "Proof, not testimony. Agents testify. Malefica observes." > .assets/malefica-masthead.svg
+gildframe frame --motif malefica-mcp --name Malefica --room "the inquest" --tagline "Proof, not testimony. Agents testify. Malefica observes." --png > .assets/malefica-masthead.png
+gildframe frame --size social --motif malefica-mcp --name Malefica --room "the inquest" --tagline "Proof, not testimony. Agents testify. Malefica observes." > .assets/malefica-social-preview.svg
+gildframe frame --size social --motif malefica-mcp --name Malefica --room "the inquest" --tagline "Proof, not testimony. Agents testify. Malefica observes." --png > .assets/malefica-social-preview.png
+```
+
 Use the PNGs, not the SVGs, in READMEs, because SVG text depends on the viewer's installed fonts.
 
 The palette, typography, and layout rules live only in the master guide.

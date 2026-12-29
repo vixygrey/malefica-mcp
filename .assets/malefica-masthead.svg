@@ -1,25 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 300" width="1200" height="300">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="title">
+<!-- Drawn by gildframe frame with the `malefica-mcp` motif, the `estate` palette and seed 14569815663455932181. -->
+<title id="title">Malefica, the inquest</title>
 <defs>
- <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14060b"/><stop offset="1" stop-color="#3d0716"/></linearGradient>
- <radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6ece4"/><stop offset=".7" stop-color="#f1d9de"/><stop offset="1" stop-color="#f1d9de" stop-opacity="0"/></radialGradient>
- <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c2185b" stop-opacity=".55"/><stop offset="1" stop-color="#c2185b" stop-opacity="0"/></radialGradient>
- <path id="petal" d="M0,-9 C6,-9 9,-3 0,9 C-9,-3 -6,-9 0,-9 Z" fill="#f4b6c2"/>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2423"/><stop offset="1" stop-color="#41504A"/></linearGradient>
+<radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F8F8F2"/><stop offset=".7" stop-color="#F8F8F2"/><stop offset="1" stop-color="#F8F8F2" stop-opacity="0"/></radialGradient>
+<path id="petal" d="M0 -10 C7 -10 10 -3 0 10 C-10 -3 -7 -10 0 -10 Z" fill="#FFC2EC"/>
+<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="mist" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.03" numOctaves="3" seed="7519"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -0.75" result="wisps"/><feFlood flood-color="#D5ECDC"/><feComposite in2="wisps" operator="in"/></filter>
+<filter id="grain" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="288"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.25" result="noise"/><feComponentTransfer in="noise" result="specks"><feFuncA type="discrete" tableValues="0 .5 1"/></feComponentTransfer><feFlood flood-color="#F8F8F2"/><feComposite in2="specks" operator="in"/></filter>
+<linearGradient id="mist-down" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8F8F2" stop-opacity="0"/><stop offset="1" stop-color="#F8F8F2"/></linearGradient>
+<linearGradient id="mist-across" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F8F8F2" stop-opacity="0"/><stop offset=".3" stop-color="#F8F8F2"/></linearGradient>
+<mask id="mist-fade"><rect x="566.5" y="178" width="633.5" height="90" fill="url(#mist-down)"/></mask>
+<mask id="mist-edge"><rect x="566.5" y="178" width="633.5" height="90" fill="url(#mist-across)"/></mask>
 </defs>
 <rect width="1200" height="300" fill="url(#sky)"/>
-<g transform="translate(540 4) scale(0.475)"><circle cx="990" cy="170" r="90" fill="url(#moon)" opacity=".9"/><g fill="#0b0306" stroke="#0b0306">
-<rect x="980" y="160" width="20" height="400"/><rect x="900" y="550" width="180" height="40" rx="6"/>
-<rect x="780" y="210" width="420" height="14" rx="7" transform="rotate(-6 990 217)"/>
-<circle cx="990" cy="150" r="22"/></g>
-<g stroke="#0b0306" stroke-width="3" fill="none"><path d="M795,238 L740,380 M795,238 L850,380"/><path d="M1185,196 L1130,340 M1185,196 L1240,340"/></g>
-<path d="M730,380 Q795,430 860,380 Z" fill="#0b0306"/><path d="M1120,340 Q1185,390 1250,340 Z" fill="#0b0306"/>
-<polygon points="1185,300 1200,325 1185,340 1170,325" fill="#c2185b"/>
-<g transform="translate(795 362)"><use xlink:href="#petal" transform="scale(1.6) rotate(20)"/></g></g><rect x="0" y="284" width="1200" height="16" fill="#0b0306"/><g opacity=".8">
-<use xlink:href="#petal" transform="translate(620 60) rotate(35)"/>
-<use xlink:href="#petal" transform="translate(560 235) rotate(-50)"/>
-<use xlink:href="#petal" transform="translate(1180 230) rotate(80)"/>
-<use xlink:href="#petal" transform="translate(470 40) rotate(50)"/>
-<use xlink:href="#petal" transform="translate(720 250) rotate(-15)"/>
-</g><text x="70" y="135" font-family="Liberation Serif, serif" font-size="76" fill="#f6ece4" letter-spacing="2">Malefica</text>
-<text x="74" y="178" font-family="Liberation Serif, serif" font-size="24" font-style="italic" fill="#f4b6c2" letter-spacing="3">the tribunal</text>
-<line x1="74" y1="198" x2="440" y2="198" stroke="#c2185b" stroke-width="2"/>
-<text x="74" y="232" font-family="Liberation Sans, sans-serif" font-size="19" fill="#d9c3c8">Proof, not testimony</text></svg>
+<path d="M0 268 L0 212.6 L24 219.5 L48 229.1 L72 227.4 L96 225.9 L120 222.2 L144 212.9 L168 211.2 L192 212 L216 206.9 L240 207 L264 205.9 L288 191.2 L312 194.8 L336 192.9 L360 189.9 L384 206.9 L408 208 L432 218.1 L456 221.5 L480 222.8 L504 215.3 L528 217.5 L552 213.8 L576 221.2 L600 221 L624 213.8 L648 213.2 L672 196.9 L696 190.6 L720 190.9 L744 190.9 L768 197.9 L792 202.8 L816 207.7 L840 207.7 L864 210.8 L888 211.6 L912 211.8 L936 216.4 L960 225.6 L984 224.8 L1008 221.1 L1032 213.9 L1056 213.1 L1080 200.1 L1104 196.9 L1128 194.4 L1152 200.4 L1176 202.3 L1200 196.4 L1200 268 Z" fill="#161A19" opacity=".28"/>
+<path d="M0 268 L0 241.6 L16 242.7 L32 233.6 L48 234.4 L64 231 L80 235 L96 237.5 L112 238.2 L128 238.1 L144 241.1 L160 238.8 L176 243.5 L192 240.7 L208 243.1 L224 241.6 L240 244.8 L256 245.7 L272 245.8 L288 246.8 L304 249.3 L320 251.3 L336 256.4 L352 252 L368 251.4 L384 253.5 L400 247.7 L416 241.7 L432 238.8 L448 239.6 L464 240.9 L480 236.7 L496 238.7 L512 238.2 L528 241.1 L544 236.8 L560 238 L576 241 L592 238.3 L608 235.9 L624 236.7 L640 240.1 L656 240.1 L672 245.2 L688 242.8 L704 247.8 L720 252.1 L736 255.8 L752 254.3 L768 250.8 L784 248.6 L800 250 L816 244.8 L832 246.5 L848 243.1 L864 244 L880 243.5 L896 241.2 L912 244.9 L928 240.9 L944 238 L960 238.1 L976 234 L992 231.9 L1008 235.7 L1024 235.7 L1040 236.3 L1056 237.3 L1072 241.5 L1088 240.2 L1104 246 L1120 249.7 L1136 250.7 L1152 249.7 L1168 250.2 L1184 248.8 L1200 245.1 L1200 268 Z" fill="#161A19" opacity=".55"/>
+<rect y="268" width="1200" height="32" fill="#161A19"/>
+<g id="motif-malefica-mcp" transform="translate(1000 268) scale(1)">
+<circle cx="0" cy="-158" r="64" fill="url(#moon)"/>
+<g fill="#161A19">
+<path d="M-26 0 L-18 -10 H18 L26 0 Z"/>
+<path d="M-3.5 -170 H3.5 V-8 H-3.5 Z M-7 -172 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z"/>
+<path d="M-84 -144 L84 -156 L84 -151 L-84 -139 Z"/>
+<path d="M-104 -84 H-56 A24 12 0 0 1 -104 -84 Z"/>
+<path d="M56 -96 H104 A24 12 0 0 1 56 -96 Z"/>
+</g>
+<path d="M-80 -141 L-100 -84 M-80 -141 L-60 -84 M80 -153 L60 -96 M80 -153 L100 -96" stroke="#161A19" stroke-width="1.4" fill="none"/>
+<path d="M80 -112 L86 -104 L80 -96 L74 -104 Z" fill="#A8E88F"/>
+<use href="#petal" transform="translate(-80 -92) rotate(80) scale(.75)"/>
+</g>
+<g mask="url(#mist-edge)"><rect x="566.5" y="178" width="633.5" height="90" filter="url(#mist)" mask="url(#mist-fade)" opacity=".35"/></g>
+<use href="#petal" transform="translate(848.9 168.8) rotate(110.9) scale(1.2)" opacity="0.9"/>
+<use href="#petal" transform="translate(737.1 218.2) rotate(167.5) scale(1.8)" opacity="0.8"/>
+<use href="#petal" transform="translate(588 210.1) rotate(14.1) scale(1.2)" opacity="0.9"/>
+<use href="#petal" transform="translate(711.8 64.1) rotate(350.9) scale(1.7)" opacity="0.8"/>
+<use href="#petal" transform="translate(773.7 140.5) rotate(88) scale(1.3)" opacity="0.8"/>
+<rect width="1200" height="300" filter="url(#grain)" opacity=".08"/>
+<text x="70" y="135" font-family="Liberation Serif, serif" font-size="76" letter-spacing="2" fill="#F8F8F2">Malefica</text>
+<text x="74" y="178" font-family="Liberation Serif, serif" font-size="24" font-style="italic" letter-spacing="3" fill="#FFC2EC">the inquest</text>
+<line x1="74" y1="198" x2="536.5" y2="198" stroke="#A8E88F" stroke-width="2"/>
+<text x="74" y="232" font-family="Liberation Sans, sans-serif" font-size="19" fill="#D5ECDC">Proof, not testimony. Agents testify. Malefica observes.</text>
+</svg>
