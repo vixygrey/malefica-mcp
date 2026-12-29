@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD013 -->
 <!-- The masthead image deliberately comes before the title, so MD041 (first line must be a heading) does not apply to it. -->
 <!-- markdownlint-disable-next-line MD041 -->
-![Malefica, the tribunal: a set of scales in front of the moon, weighing a blossom petal against a crimson gem, on a night sky with drifting petals.](.assets/malefica-masthead.png)
+![Malefica, the inquest: a masthead Gildframe drew, with a set of scales before a full moon, weighing a blossom petal against a leaf-green gem, in a deep sage-green night sky, petals drifting, and the tagline: Proof, not testimony. Agents testify. Malefica observes.](.assets/malefica-masthead.png)
 
 # ⚖️ Malefica
 
