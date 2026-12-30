@@ -42,6 +42,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+      # The estate's own actions, such as Hedgewitch's, skip the wait
+      # (Muniment's dependency-cooldown record).
+      exclude: ["vixygrey/*"]
     commit-message:
       prefix: "ci(deps)"
     groups:
