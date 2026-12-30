@@ -47,6 +47,9 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  # Dependabot doesn't hold Rust releases back for the cooldown: it opens their pull
+  # requests the day after a release. Merge one only once its release is 7 days old
+  # (Muniment's dependency-cooldown record).
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
