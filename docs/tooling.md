@@ -31,6 +31,7 @@ Every action in a workflow is pinned to a commit hash, and `cargo xtask check` f
 `cargo xtask check` fails when the pin is not an exact release, or when `rust-version` is newer than the pin, which could not build the code.
 `xtask/tools.toml` is the only place a tool version is written, and xtask runs only the copies it installed, refusing one at a different version.
 Dependabot updates Cargo dependencies, GitHub Actions, and the Rust toolchain through `.github/dependabot.yml`, with a seven day cooldown that matches Cargo's.
+Dependabot doesn't hold Rust releases back for that cooldown, so a toolchain pull request is merged only once its release is seven days old, as Muniment's [dependency-cooldown](https://github.com/vixygrey/muniment/blob/main/docs/decisions/dependency-cooldown.md) record says.
 It cannot update `xtask/tools.toml`, so a weekly job runs `cargo xtask outdated-tools`, which fails when a pin is behind a release that has cleared the dependency cooldown.
 `xtask/tools.toml` also pins `actionlint`, which `cargo xtask check workflows` runs on every workflow and on the templates `malefica ci install` writes, with its shellcheck and pyflakes integrations off, so its findings never depend on what else is installed.
 `cargo xtask install-tools` builds it with `go install` and the `go` on `PATH`, so installing the tools needs Go.
