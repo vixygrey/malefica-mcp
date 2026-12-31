@@ -23,8 +23,8 @@ cargo-fuzz = "0.13.2"
 # crates.io, when the pin moves to [tools]. `cargo xtask check` runs
 # hedgewitch's `tend` on the decision records and specs.
 [git-tools.hedgewitch]
-version = "0.6.0"
-rev = "cfd9d19c498daa83b7d25fabc1c1629a7dfdb755"
+version = "0.6.1"
+rev = "3fca289103616043abb3a4e5683daa3d19090a1b"
 
 # Go programs, built with `go install` and the Go below, and checked by
 # `cargo xtask outdated-tools` against the Go module proxy. `cargo xtask check
