@@ -1,6 +1,7 @@
 ---
 spec: slice-format
-paths: [crates/malefica/src/slice*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
+paths: [crates/malefica/src/slice*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/src/format_vectors*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
+formats: [slice-v1]
 anchored: true
 ---
 
@@ -26,11 +27,29 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
 - **SLICE-5:** The entries of a slice MUST form a chain, with `prev` `null` exactly when `seq` is 0.
   Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`
 - **SLICE-11:** The reader MUST refuse a file over 32 MiB, with over 10,000 entry lines, not counting the header, or not ending in a newline, or with a line over 8 MiB including its newline.
-  Test: `slice::tests::a_slice_over_the_size_limit_is_refused_before_reading`, `slice::tests::a_line_over_the_limit_is_refused`
+  Test: `slice::tests::a_slice_over_the_size_limit_is_refused_before_reading`, `slice::tests::a_line_over_the_limit_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
+  Vector: slice-v1/no-trailing-newline
+  Vector: slice-v1/over-10000-entries
 - **SLICE-12:** The reader MUST refuse an entry that is neither a stub nor discloses `v` 1 and a known `kind`, and a disclosed entry without exactly its kind's fields, list items numbered without gaps, and every disclosed value in its shape.
-  Test: `slice::tests::unknown_kinds_and_fields_and_half_hidden_entries_are_refused`, `slice::tests::every_rule_for_a_disclosed_entry_is_enforced`
+  Test: `slice::tests::unknown_kinds_and_fields_and_half_hidden_entries_are_refused`, `slice::tests::every_rule_for_a_disclosed_entry_is_enforced`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
+  Vector: slice-v1/kind-hidden
+  Vector: slice-v1/version-hidden
+  Vector: slice-v1/unknown-kind
+  Vector: slice-v1/version-2
+  Vector: slice-v1/field-not-of-kind
+  Vector: slice-v1/field-missing
+  Vector: slice-v1/list-gap
+  Vector: slice-v1/value-out-of-shape
 - **SLICE-13:** The reader MUST refuse a disclosed path that is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case.
-  Test: `slice::tests::paths_outside_the_repository_or_under_version_control_state_are_refused`
+  Test: `slice::tests::paths_outside_the_repository_or_under_version_control_state_are_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
+  Vector: slice-v1/path-empty
+  Vector: slice-v1/path-absolute
+  Vector: slice-v1/path-dot-dot
+  Vector: slice-v1/path-dot
+  Vector: slice-v1/path-empty-segment
+  Vector: slice-v1/path-control-character
+  Vector: slice-v1/path-under-git
+  Vector: slice-v1/path-under-jj-in-any-case
 - **SLICE-14:** The reader MUST use nothing from a slice it refuses.
   Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`
 - **SLICE-16:** The writer MUST split a range that would break a limit of SLICE-11 into consecutive slices, each holding as many entries as the limits allow.
@@ -40,9 +59,21 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
 - **SLICE-20:** When the base's `evidence.share` is `"none"` or no entry follows the chain's last committed slice, the writer MUST write no slice.
   Test: `slice::tests::sharing_nothing_or_nothing_new_writes_no_slice`
 - **SLICE-21:** The reader MUST refuse a slice whose name, header, or entry count breaks SLICE-3.
-  Test: `slice::tests::a_header_must_be_canonical_and_version_1`, `slice::tests::a_name_header_or_count_that_disagrees_is_refused`
+  Test: `slice::tests::a_header_must_be_canonical_and_version_1`, `slice::tests::a_name_header_or_count_that_disagrees_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
+  Vector: slice-v1/not-a-slice-name
+  Vector: slice-v1/header-malformed
+  Vector: slice-v1/header-version-2
+  Vector: slice-v1/header-not-canonical
+  Vector: slice-v1/header-other-range
+  Vector: slice-v1/missing-entry
+  Vector: slice-v1/extra-entry
 - **SLICE-22:** The reader MUST refuse a slice with any entry edited, reordered, or out of the chain.
-  Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`
+  Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
+  Vector: slice-v1/edited-entry
+  Vector: slice-v1/reordered-entries
+  Vector: slice-v1/relinked-entry
+  Vector: slice-v1/entry-not-canonical
+  Vector: slice-v1/first-entry-without-prev
 - **SLICE-23:** The reader MUST NOT run anything a slice holds.
   Test: `pr_check::tests::nothing_a_slice_holds_is_run`
 

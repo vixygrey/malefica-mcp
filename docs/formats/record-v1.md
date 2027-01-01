@@ -216,6 +216,13 @@ A listed code never changes.
 | `ENTRY_SHAPE` | An entry's fields are not its kind's: one is missing, one the kind does not have is there, or a value is not in its shape ([Fields and kinds](#fields-and-kinds)). |
 | `NOT_OPENED` | The first entry is not an `opened` entry ([Files](#files)). |
 
+## Test vectors
+
+[vectors/record-v1/manifest.json](vectors/record-v1/manifest.json) lists records beside it with the result a reader must give each, in the form Hedgewitch's vectors spec sets out.
+A `valid` record reads back to exactly its bytes, and its `hashes` map each entry's `seq`, in decimal, to its `hash`.
+A `refused` record breaks one rule, and its `reason` is that rule's code from [Refusal codes](#refusal-codes); where the change also breaks a rule later in the table, such as a fraction, whose entry's `hash` cannot match it either, the reason is the earlier rule's.
+Malefica's tests read every vector, and a vector in a tagged release is never edited, renamed, or deleted.
+
 ## Files
 
 | File | What it holds |

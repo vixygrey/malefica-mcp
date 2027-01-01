@@ -1,6 +1,7 @@
 ---
 spec: record-format
-paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/refusal_code*.rs, docs/formats/record-v1.md]
+paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/src/format_vectors*.rs, docs/formats/record-v1.md]
+formats: [record-v1]
 anchored: true
 ---
 
@@ -32,9 +33,17 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 - **RECORD-18:** The writer MUST return an error, and write nothing, rather than write a number that RECORD-2 doesn't allow.
   Test: `record_hash::tests::only_safe_integers_are_record_values`
 - **RECORD-19:** The reader MUST refuse to read a number that RECORD-2 doesn't allow.
-  Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+  Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/fraction
+  Vector: record-v1/exponent
+  Vector: record-v1/above-safe-range
+  Vector: record-v1/below-safe-range
+  Vector: record-v1/seq-above-safe-range
 - **RECORD-20:** The reader MUST refuse a line in any other byte form than RECORD-3's, such as extra whitespace, another key order, or another spelling of a value.
-  Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`
+  Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/extra-whitespace
+  Vector: record-v1/key-order
+  Vector: record-v1/escaped-character
 - **RECORD-21:** The salts MUST each be 32 lowercase hexadecimal characters, and the digests and hashes 64.
   Test: `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
 - **RECORD-22:** The hash of an entry MUST be the SHA-256 of the canonical JSON of `{"digests": {<name>: <digest>, ...}, "prev": <prev>, "seq": <seq>}`, with the digest of every field, disclosed or hidden, so hiding a field leaves the hash unchanged.

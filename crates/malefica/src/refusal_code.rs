@@ -151,4 +151,4 @@ impl fmt::Display for RefusalCode {
 
 #[cfg(test)]
 #[path = "refusal_code_tests.rs"]
-mod tests;
+pub(crate) mod tests;

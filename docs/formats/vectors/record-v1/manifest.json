@@ -1,0 +1,130 @@
+{
+  "format": "record-v1",
+  "description": "Local evidence records, .malefica/runtime/evidence.jsonl, as docs/formats/record-v1.md sets out. A valid vector's hashes map each entry's seq to its hash; a refused vector's reason is a code from the page's Refusal codes table.",
+  "vectors": [
+    {
+      "name": "opened",
+      "file": "opened.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "0": "a6d729cfd5c803e2b86f6d6614ec8d75b086bef2d35aab0b52e8ba05f0b25940"
+      },
+      "description": "A record holding only its opened entry."
+    },
+    {
+      "name": "every-kind",
+      "file": "every-kind.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "0": "a6d729cfd5c803e2b86f6d6614ec8d75b086bef2d35aab0b52e8ba05f0b25940",
+        "1": "140e62ef8eee4f45ab23f86d556d90f55d3756940de34644bc0cd3eabb3fdc05",
+        "2": "7d69d3f1a38e4c81524b9492753caf30ad90fa1a050b6195ed7d8215411759f3",
+        "3": "eb16cb60d8e78718a37bf6fa2a3b3e7f21c8c97bac8872b302558c20f4c6dc22",
+        "4": "6e86e02cdb025c7284bb99748666a962432e43e9e1afe32e772506b7bccd7e3b",
+        "5": "aa96b542976c91bd8de0fd4dcba36433974a8f4e1366b32951ffe7bb1c340c4c",
+        "6": "634b8d961ea1c46195462d9447e7b4ed2629a7005db0e07ce92ffd057b08b933",
+        "7": "db3bbe2944d4e8a9a8e5bdc0714dacbeb4623dc6cc0b57170e794c521a497a28",
+        "8": "9c2bc3cab00083d89ca1558ad018e022f72a9e5eb0e5b18978785c312b3bf8c2"
+      },
+      "description": "A record with an entry of every kind, lists of several items, empty lists, and null values."
+    },
+    {
+      "name": "fraction",
+      "file": "fraction.jsonl",
+      "expected": "refused",
+      "reason": "NUMBER_UNSAFE",
+      "description": "Entry 1 holds the value 1.5, a fraction."
+    },
+    {
+      "name": "exponent",
+      "file": "exponent.jsonl",
+      "expected": "refused",
+      "reason": "NUMBER_UNSAFE",
+      "description": "Entry 1 holds the value 1e0, an exponent."
+    },
+    {
+      "name": "above-safe-range",
+      "file": "above-safe-range.jsonl",
+      "expected": "refused",
+      "reason": "NUMBER_UNSAFE",
+      "description": "Entry 1 holds 9007199254740992, one above the safe range."
+    },
+    {
+      "name": "below-safe-range",
+      "file": "below-safe-range.jsonl",
+      "expected": "refused",
+      "reason": "NUMBER_UNSAFE",
+      "description": "Entry 1 holds -9007199254740992, one below the safe range."
+    },
+    {
+      "name": "seq-above-safe-range",
+      "file": "seq-above-safe-range.jsonl",
+      "expected": "refused",
+      "reason": "NUMBER_UNSAFE",
+      "description": "Entry 1's seq is 9007199254740992, one above the safe range."
+    },
+    {
+      "name": "extra-whitespace",
+      "file": "extra-whitespace.jsonl",
+      "expected": "refused",
+      "reason": "LINE_NOT_CANONICAL",
+      "description": "Entry 1 has a space after a colon."
+    },
+    {
+      "name": "key-order",
+      "file": "key-order.jsonl",
+      "expected": "refused",
+      "reason": "LINE_NOT_CANONICAL",
+      "description": "Entry 1 writes seq before the other keys."
+    },
+    {
+      "name": "escaped-character",
+      "file": "escaped-character.jsonl",
+      "expected": "refused",
+      "reason": "LINE_NOT_CANONICAL",
+      "description": "Entry 1 spells a letter of a string as a \\u escape."
+    },
+    {
+      "name": "hidden-field",
+      "file": "hidden-field.jsonl",
+      "expected": "refused",
+      "reason": "FIELD_HIDDEN",
+      "description": "Entry 1 hides its client field; its hash still verifies."
+    },
+    {
+      "name": "version-2",
+      "file": "version-2.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_VERSION",
+      "description": "Entry 1's v is 2."
+    },
+    {
+      "name": "version-missing",
+      "file": "version-missing.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_VERSION",
+      "description": "Entry 1 has no v field."
+    },
+    {
+      "name": "field-not-of-kind",
+      "file": "field-not-of-kind.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_SHAPE",
+      "description": "Entry 1, a trusted entry, has a note field, which its kind does not have."
+    },
+    {
+      "name": "list-gap",
+      "file": "list-gap.jsonl",
+      "expected": "refused",
+      "reason": "LIST_BROKEN",
+      "description": "Entry 1 has paths.0 and paths.2 but no paths.1."
+    },
+    {
+      "name": "list-as-array",
+      "file": "list-as-array.jsonl",
+      "expected": "refused",
+      "reason": "LIST_BROKEN",
+      "description": "Entry 1 stores its paths list as one field holding an array."
+    }
+  ]
+}

@@ -102,6 +102,15 @@ A listed code never changes.
 | `CHAIN_PREV` | The first entry's `prev` is `null` when its `seq` is not 0, or the other way round, or a later entry's `prev` is not the hash of the one before ([Chains](record-v1.md#chains)). |
 | `CHAIN_HASH` | An entry's `hash` is not the one computed from it. |
 
+## Test vectors
+
+[vectors/slice-v1/manifest.json](vectors/slice-v1/manifest.json) lists slices below it with the result a reader must give each, in the form Hedgewitch's vectors spec sets out.
+Each slice is in a directory of its own and read under its file's name, since the name is part of what a slice says.
+A `valid` slice reads back to exactly its bytes, and its `hashes` map each entry's `seq`, in decimal, to its `hash`.
+A `refused` slice breaks one rule, and its `reason` is that rule's code from [Refusal codes](#refusal-codes); where the change also breaks a rule later in the table, such as a changed `prev`, which no longer matches the entry's `hash` either, the reason is the earlier rule's.
+No vector holds a file over 32 MiB or a line over 8 MiB, which are too large to keep in the repository, and `over-10000-entries` shows the entry limit with a slice whose name gives 10,001 entries, which a reader refuses before it reads a line.
+Malefica's tests read every vector, and a vector in a tagged release is never edited, renamed, or deleted.
+
 ## Merging
 
 Slices of one chain are merged by `seq`:

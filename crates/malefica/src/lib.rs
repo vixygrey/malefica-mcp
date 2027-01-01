@@ -70,6 +70,9 @@ pub mod trust_command;
 pub mod verify_gate;
 
 #[cfg(test)]
+#[path = "format_vectors_tests.rs"]
+mod format_vectors;
+#[cfg(test)]
 mod test_git;
 #[cfg(test)]
 mod test_project;

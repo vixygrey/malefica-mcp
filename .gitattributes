@@ -5,6 +5,9 @@
 # Label each change in `git diff` with the Markdown heading it falls under.
 *.md diff=markdown
 
+# Test vectors are compared byte for byte, so git never converts their line endings.
+docs/formats/vectors/** -text
+
 # Never text: no line-ending conversion and no text diffs.
 *.png binary
 *.jpg binary

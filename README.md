@@ -155,6 +155,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/formats/rules.md](docs/formats/rules.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
 - [docs/formats/slice-v1.md](docs/formats/slice-v1.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
+- [docs/formats/vectors/](docs/formats/vectors/): test vectors for the record and slice formats, each with the result a reader must give it, for other implementations to check themselves against.
 - [docs/pull-request-workflows.md](docs/pull-request-workflows.md): the evidence and test workflows that `malefica ci install` writes, for the people who review them.
 - [docs/tooling.md](docs/tooling.md): what `cargo xtask` checks, how tool versions are pinned, and how fuzzing works, for contributors changing the repository's tooling.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
