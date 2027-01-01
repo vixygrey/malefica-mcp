@@ -1,6 +1,7 @@
 ---
 spec: record-format
-paths: [crates/malefica/src/record_hash*.rs, docs/formats/record.md]
+paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/src/format_vectors*.rs, docs/formats/record-v1.md]
+formats: [record-v1]
 anchored: true
 ---
 
@@ -9,7 +10,7 @@ anchored: true
 ## Purpose
 
 The evidence record is the hash-chained log of what Malefica observed in one worktree, encoded so that anyone can check a record or an evidence slice without Malefica.
-Writers and verifiers of records and slices follow these requirements: in them, the writer is any program that writes a record or a slice, and the reader any program that reads or verifies either, Malefica or another; [docs/formats/record.md](../formats/record.md) gives the byte-level encoding, field tables, and worked examples.
+Writers and verifiers of records and slices follow these requirements: in them, the writer is any program that writes a record or a slice, and the reader any program that reads or verifies either, Malefica or another; [docs/formats/record-v1.md](../formats/record-v1.md) gives the byte-level encoding, field tables, and worked examples.
 
 ## Requirements
 
@@ -29,12 +30,20 @@ Writers and verifiers of records and slices follow these requirements: in them, 
   Test: `record_hash::tests::removed_reordered_and_relinked_entries_break_the_chain`
 - **RECORD-16:** When the reader verifies part of a record from any entry, the reader MUST require that entry to have `prev` null exactly when its `seq` is 0.
   Test: `record_hash::tests::part_of_a_chain_verifies_from_anywhere`
-- **RECORD-18:** The writer MUST refuse to write a number that RECORD-2 doesn't allow.
+- **RECORD-18:** The writer MUST return an error, and write nothing, rather than write a number that RECORD-2 doesn't allow.
   Test: `record_hash::tests::only_safe_integers_are_record_values`
 - **RECORD-19:** The reader MUST refuse to read a number that RECORD-2 doesn't allow.
-  Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+  Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/fraction
+  Vector: record-v1/exponent
+  Vector: record-v1/above-safe-range
+  Vector: record-v1/below-safe-range
+  Vector: record-v1/seq-above-safe-range
 - **RECORD-20:** The reader MUST refuse a line in any other byte form than RECORD-3's, such as extra whitespace, another key order, or another spelling of a value.
-  Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`
+  Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/extra-whitespace
+  Vector: record-v1/key-order
+  Vector: record-v1/escaped-character
 - **RECORD-21:** The salts MUST each be 32 lowercase hexadecimal characters, and the digests and hashes 64.
   Test: `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
 - **RECORD-22:** The hash of an entry MUST be the SHA-256 of the canonical JSON of `{"digests": {<name>: <digest>, ...}, "prev": <prev>, "seq": <seq>}`, with the digest of every field, disclosed or hidden, so hiding a field leaves the hash unchanged.
@@ -67,3 +76,4 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 - 2026-12-24: retired RECORD-9, now ENTRY-1, because entries by kind split into [record-entries](record-entries.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
 - 2026-12-24: retired RECORD-10, now ENTRY-2, because entries by kind split into [record-entries](record-entries.md) (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
 - 2026-12-24: RECORD-2, RECORD-3, RECORD-4, RECORD-6, and RECORD-7 split into RECORD-18 to RECORD-22, and ENTRY-3, because each requirement should hold one testable behaviour, and after the cold read, RECORD-6 names a list item's `.` and position, and RECORD-22 gives the hash input's shape (#207); [the old text](https://github.com/vixygrey/malefica-mcp/blob/dc37f0a4e5148b89448715803a5a61577a19fb33/docs/requirements/record-format.md).
+- 2027-01-01: RECORD-18 says the writer returns an error rather than "MUST refuse", because in a format spec MUST refuse is the reader refusing one input file, which a vector can show, and a writer's refusal can't be (#187); [the old text](https://github.com/vixygrey/malefica-mcp/blob/ee19bab126d075441c4978df6a1500561c00a493/docs/specs/record-format.md).

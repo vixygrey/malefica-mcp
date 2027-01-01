@@ -82,7 +82,7 @@ When `hooks.refuse_repo_admin` is `true` in `rules.toml`, Malefica's PreToolUse 
 - `gh repo edit`, `gh repo archive`, `gh repo delete`, and `gh workflow disable`;
 - `curl` or `wget` with a writing method against the same GitHub API paths.
 
-Each refusal tells the agent that repository settings stay with people and that it should ask the developer to make the change, and is recorded as a `refused` entry with the reason code `repo-admin` ([formats/record.md](../formats/record.md)).
+Each refusal tells the agent that repository settings stay with people and that it should ask the developer to make the change, and is recorded as a `refused` entry with the reason code `repo-admin` ([formats/record-v1.md](../formats/record-v1.md)).
 
 The setting defaults to `false`.
 The hook matches command text, so it catches an agent that reaches for these commands in good faith and nothing more; the docs, the setting's description, and the refusal message all call it friction, never protection.

@@ -1,0 +1,270 @@
+{
+  "format": "slice-v1",
+  "description": "Evidence slices, each read under its file's name, as docs/formats/slice-v1.md sets out. A valid vector's hashes map each entry's seq to its hash; a refused vector's reason is a code from the page's Refusal codes table.",
+  "vectors": [
+    {
+      "name": "page-example",
+      "file": "page-example/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "0": "bdbff952cabc68529e458c337a996796450b82ba17ccfa33b2e0dbc4c7f25aae",
+        "1": "cfe850a1a5ad1cbf922caf397ed74578859599d5d93fca8f1bbd8434e3ed71a3",
+        "2": "0834dcc163d164de8c7d1c6165e2ec44d12c302c0e5b9206090601adf77c1878"
+      },
+      "description": "The example in slice-v1.md: an opened entry, a stub, and an entry with one hidden list item."
+    },
+    {
+      "name": "every-kind",
+      "file": "every-kind/11111111111111111111111111111111-0-8.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "0": "a6d729cfd5c803e2b86f6d6614ec8d75b086bef2d35aab0b52e8ba05f0b25940",
+        "1": "140e62ef8eee4f45ab23f86d556d90f55d3756940de34644bc0cd3eabb3fdc05",
+        "2": "7d69d3f1a38e4c81524b9492753caf30ad90fa1a050b6195ed7d8215411759f3",
+        "3": "eb16cb60d8e78718a37bf6fa2a3b3e7f21c8c97bac8872b302558c20f4c6dc22",
+        "4": "6e86e02cdb025c7284bb99748666a962432e43e9e1afe32e772506b7bccd7e3b",
+        "5": "aa96b542976c91bd8de0fd4dcba36433974a8f4e1366b32951ffe7bb1c340c4c",
+        "6": "634b8d961ea1c46195462d9447e7b4ed2629a7005db0e07ce92ffd057b08b933",
+        "7": "db3bbe2944d4e8a9a8e5bdc0714dacbeb4623dc6cc0b57170e794c521a497a28",
+        "8": "9c2bc3cab00083d89ca1558ad018e022f72a9e5eb0e5b18978785c312b3bf8c2"
+      },
+      "description": "A slice of a record with an entry of every kind, all disclosed, with time hidden as the default settings hide it."
+    },
+    {
+      "name": "from-a-later-entry",
+      "file": "from-a-later-entry/11111111111111111111111111111111-5-8.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "5": "aa96b542976c91bd8de0fd4dcba36433974a8f4e1366b32951ffe7bb1c340c4c",
+        "6": "634b8d961ea1c46195462d9447e7b4ed2629a7005db0e07ce92ffd057b08b933",
+        "7": "db3bbe2944d4e8a9a8e5bdc0714dacbeb4623dc6cc0b57170e794c521a497a28",
+        "8": "9c2bc3cab00083d89ca1558ad018e022f72a9e5eb0e5b18978785c312b3bf8c2"
+      },
+      "description": "A slice that starts at entry 5, whose prev is the hash of entry 4."
+    },
+    {
+      "name": "stubs",
+      "file": "stubs/11111111111111111111111111111111-3-8.jsonl",
+      "expected": "valid",
+      "hashes": {
+        "3": "eb16cb60d8e78718a37bf6fa2a3b3e7f21c8c97bac8872b302558c20f4c6dc22",
+        "4": "6e86e02cdb025c7284bb99748666a962432e43e9e1afe32e772506b7bccd7e3b",
+        "5": "aa96b542976c91bd8de0fd4dcba36433974a8f4e1366b32951ffe7bb1c340c4c",
+        "6": "634b8d961ea1c46195462d9447e7b4ed2629a7005db0e07ce92ffd057b08b933",
+        "7": "db3bbe2944d4e8a9a8e5bdc0714dacbeb4623dc6cc0b57170e794c521a497a28",
+        "8": "9c2bc3cab00083d89ca1558ad018e022f72a9e5eb0e5b18978785c312b3bf8c2"
+      },
+      "description": "A slice from entry 3 that publishes nothing, so every entry is a stub."
+    },
+    {
+      "name": "no-trailing-newline",
+      "file": "no-trailing-newline/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "NO_NEWLINE",
+      "description": "The page example without its last newline."
+    },
+    {
+      "name": "over-10000-entries",
+      "file": "over-10000-entries/11111111111111111111111111111111-0-10000.jsonl",
+      "expected": "refused",
+      "reason": "TOO_MANY_ENTRIES",
+      "description": "A slice named for 10,001 entries, entries 0 to 10000, refused before its lines are read."
+    },
+    {
+      "name": "not-a-slice-name",
+      "file": "not-a-slice-name/evidence.jsonl",
+      "expected": "refused",
+      "reason": "NAME",
+      "description": "The page example in a file whose name is not a slice's."
+    },
+    {
+      "name": "header-malformed",
+      "file": "header-malformed/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "HEADER_MALFORMED",
+      "description": "The header has a note key, which a header does not have."
+    },
+    {
+      "name": "header-version-2",
+      "file": "header-version-2/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "HEADER_VERSION",
+      "description": "The header's v is 2."
+    },
+    {
+      "name": "header-not-canonical",
+      "file": "header-not-canonical/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "HEADER_NOT_CANONICAL",
+      "description": "The header has a space after a colon."
+    },
+    {
+      "name": "header-other-range",
+      "file": "header-other-range/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "HEADER_MISMATCH",
+      "description": "The file name says 0 to 2 and the header 0 to 1."
+    },
+    {
+      "name": "missing-entry",
+      "file": "missing-entry/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_COUNT",
+      "description": "The page example without its last entry."
+    },
+    {
+      "name": "extra-entry",
+      "file": "extra-entry/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_COUNT",
+      "description": "A slice of entries 0 to 1 that holds three entries."
+    },
+    {
+      "name": "kind-hidden",
+      "file": "kind-hidden/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_KIND",
+      "description": "Entry 1 discloses fields but hides its kind."
+    },
+    {
+      "name": "version-hidden",
+      "file": "version-hidden/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_KIND",
+      "description": "Entry 1 discloses fields but hides its v."
+    },
+    {
+      "name": "unknown-kind",
+      "file": "unknown-kind/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_KIND",
+      "description": "Entry 1's kind is unknown, which is no kind."
+    },
+    {
+      "name": "version-2",
+      "file": "version-2/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_VERSION",
+      "description": "Entry 1's v is 2."
+    },
+    {
+      "name": "field-not-of-kind",
+      "file": "field-not-of-kind/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_FIELDS",
+      "description": "Entry 1, a trusted entry, has a note field, which its kind does not have."
+    },
+    {
+      "name": "field-missing",
+      "file": "field-missing/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_FIELDS",
+      "description": "Entry 1, a trusted entry, has no source field."
+    },
+    {
+      "name": "list-gap",
+      "file": "list-gap/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "LIST_BROKEN",
+      "description": "Entry 1 has paths.0 and paths.2 but no paths.1."
+    },
+    {
+      "name": "value-out-of-shape",
+      "file": "value-out-of-shape/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "VALUE_SHAPE",
+      "description": "Entry 1's source is elsewhere, which is neither init nor trust."
+    },
+    {
+      "name": "path-empty",
+      "file": "path-empty/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses the empty path."
+    },
+    {
+      "name": "path-absolute",
+      "file": "path-absolute/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path that starts with /."
+    },
+    {
+      "name": "path-dot-dot",
+      "file": "path-dot-dot/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path with a .. segment."
+    },
+    {
+      "name": "path-dot",
+      "file": "path-dot/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path with a . segment."
+    },
+    {
+      "name": "path-empty-segment",
+      "file": "path-empty-segment/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path with an empty segment."
+    },
+    {
+      "name": "path-control-character",
+      "file": "path-control-character/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path holding a control character."
+    },
+    {
+      "name": "path-under-git",
+      "file": "path-under-git/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path under .git."
+    },
+    {
+      "name": "path-under-jj-in-any-case",
+      "file": "path-under-jj-in-any-case/11111111111111111111111111111111-0-1.jsonl",
+      "expected": "refused",
+      "reason": "PATH",
+      "description": "Entry 1 discloses a path with a .JJ segment."
+    },
+    {
+      "name": "edited-entry",
+      "file": "edited-entry/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "CHAIN_HASH",
+      "description": "The page example with entry 2's duration_ms changed, so it no longer matches its hash."
+    },
+    {
+      "name": "reordered-entries",
+      "file": "reordered-entries/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "ENTRY_SEQ",
+      "description": "The page example with entries 1 and 2 swapped."
+    },
+    {
+      "name": "relinked-entry",
+      "file": "relinked-entry/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "CHAIN_PREV",
+      "description": "The page example with entry 1's prev changed to another digest."
+    },
+    {
+      "name": "entry-not-canonical",
+      "file": "entry-not-canonical/11111111111111111111111111111111-0-2.jsonl",
+      "expected": "refused",
+      "reason": "LINE_NOT_CANONICAL",
+      "description": "The page example with a space after a colon in entry 1."
+    },
+    {
+      "name": "first-entry-without-prev",
+      "file": "first-entry-without-prev/11111111111111111111111111111111-3-8.jsonl",
+      "expected": "refused",
+      "reason": "CHAIN_PREV",
+      "description": "The stubs vector with entry 3, its first, given a null prev."
+    }
+  ]
+}

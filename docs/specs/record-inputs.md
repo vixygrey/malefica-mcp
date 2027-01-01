@@ -9,7 +9,7 @@ anchored: true
 ## Purpose
 
 A gate's entry in the evidence record names the commands that ran, by digest, and the content they ran on, by the tested content.
-In these requirements, the writer is any program that writes a record, as in [record-format](record-format.md); [docs/formats/record.md](../formats/record.md) gives the fields' encoding.
+In these requirements, the writer is any program that writes a record, as in [record-format](record-format.md); [docs/formats/record-v1.md](../formats/record-v1.md) gives the fields' encoding.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ In these requirements, the writer is any program that writes a record, as in [re
 
 ## Non-goals
 
-- The byte encoding of either field; [docs/formats/record.md](../formats/record.md) gives it.
+- The byte encoding of either field; [docs/formats/record-v1.md](../formats/record-v1.md) gives it.
 
 ## Related decisions
 

@@ -151,10 +151,11 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/glossary.md](docs/glossary.md): the precise terms the documents use.
 - [docs/threat-model.md](docs/threat-model.md): what Malefica protects, from whom, and which requirements counter each threat.
 - [Specs](docs/specs/README.md): the requirements on each format other tools read, each with the test that shows it.
-- [docs/formats/record.md](docs/formats/record.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
+- [docs/formats/record-v1.md](docs/formats/record-v1.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.
 - [docs/formats/rules.md](docs/formats/rules.md): the `rules.toml` format, for what evidence slices disclose, the commit trailer, signed settings commits, and the issue reference check.
-- [docs/formats/slice.md](docs/formats/slice.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
+- [docs/formats/slice-v1.md](docs/formats/slice-v1.md): the evidence slice format, what a slice discloses, and how slices are read and merged, for reviewers and tools that check them without Malefica.
+- [docs/formats/vectors/](docs/formats/vectors/): test vectors for the record and slice formats, each with the result a reader must give it, for other implementations to check themselves against.
 - [docs/pull-request-workflows.md](docs/pull-request-workflows.md): the evidence and test workflows that `malefica ci install` writes, for the people who review them.
 - [docs/tooling.md](docs/tooling.md): what `cargo xtask` checks, how tool versions are pinned, and how fuzzing works, for contributors changing the repository's tooling.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.

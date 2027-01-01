@@ -63,7 +63,7 @@ When requirements conflict, the call is blocked.
 - **EDIT-14:** When the host is Antigravity, `check-edit` MUST exit 0, with `{"decision": "allow"}` on standard output to allow a call, or `{"decision": "deny", "reason": <line>}` on standard output and `<line>`, which is `malefica: <reason>`, on standard error to block it.
   Test: `check_edit::tests::antigravity_gets_its_decision_on_standard_output_and_exit_0_either_way`
   Why: [host-adapters](../decisions/host-adapters.md)
-- **EDIT-15:** `check-edit` MUST record each refusal as a `refused` entry whose `check` is `edit` ([formats/record.md](../formats/record.md#fields-and-kinds)), with the `--host` name as its `client`, and as its `session` the host's session ID when that ID is 1 to 128 ASCII letters, digits, `.`, `_`, `:`, or `-`, or `null` otherwise; the ID is `sessionId`, or else `session_id`, for Copilot CLI, `conversationId` for Antigravity, and `session_id` for the others.
+- **EDIT-15:** `check-edit` MUST record each refusal as a `refused` entry whose `check` is `edit` ([formats/record-v1.md](../formats/record-v1.md#fields-and-kinds)), with the `--host` name as its `client`, and as its `session` the host's session ID when that ID is 1 to 128 ASCII letters, digits, `.`, `_`, `:`, or `-`, or `null` otherwise; the ID is `sessionId`, or else `session_id`, for Copilot CLI, `conversationId` for Antigravity, and `session_id` for the others.
   Test: `check_edit::tests::an_uncovered_implementation_edit_is_blocked_and_recorded_with_the_hosts_session`, `edit_payload::tests::the_session_id_is_kept_only_when_it_is_an_identifier`
   Why: [evidence-record](../decisions/evidence-record.md)
 

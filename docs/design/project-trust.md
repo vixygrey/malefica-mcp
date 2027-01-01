@@ -14,7 +14,7 @@ The rules are the [project-trust spec](../specs/project-trust.md)'s TRUST-1 to T
 
 ## What trust covers
 
-- The trusted set is every verify command, the test template, and the gate environment allowlist; [formats/gates.md](../formats/gates.md) lists exactly which fields count, and [formats/record.md](../formats/record.md) defines the digest.
+- The trusted set is every verify command, the test template, and the gate environment allowlist; [formats/gates.md](../formats/gates.md) lists exactly which fields count, and [formats/record-v1.md](../formats/record-v1.md) defines the digest.
 - Timeouts, the queue limit, and file classes run nothing, so changing them needs no new trust.
 - Locally, the command set Malefica runs, and that trust covers, is the base's, read from the base commit ([settings-from-the-base](../decisions/settings-from-the-base.md)).
   A fetch that brings in changed commands asks for trust again, and switching between bases that share a command set does not.
@@ -51,14 +51,14 @@ The rules are the [project-trust spec](../specs/project-trust.md)'s TRUST-1 to T
 
 ## In the record
 
-- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given (TRUST-8, [formats/record.md](../formats/record.md)).
+- Each grant appends a `trusted` entry with the SHA-256 of the trusted set and how trust was given (TRUST-8, [formats/record-v1.md](../formats/record-v1.md)).
 - Each `tdd_step` and `verify_gate` entry records the `commands` digest it ran under, so a reviewer can match every run to a trust grant.
 
 ## The detected entry
 
-- `init` appends a `detected` entry: the SHA-256 of each detected verify command, by name, and of the test template, never their text ([formats/record.md](../formats/record.md)).
+- `init` appends a `detected` entry: the SHA-256 of each detected verify command, by name, and of the test template, never their text ([formats/record-v1.md](../formats/record-v1.md)).
   When it detects nothing, the list is empty and the template is `null`.
-- Slices always disclose it, like `opened` and `trusted` ([formats/slice.md](../formats/slice.md)).
+- Slices always disclose it, like `opened` and `trusted` ([formats/slice-v1.md](../formats/slice-v1.md)).
 - `init` writes the first slice itself, under the default rules it writes, for the person to commit with `.malefica/config/`, because before the base has settings the hooks write no slices.
 - The adoption report compares each chain's newest disclosed `detected` entry with the pull request's commands, and reports each as matching, changed, added by hand, or dropped.
 - The comparison is self-reported, like all slice evidence.

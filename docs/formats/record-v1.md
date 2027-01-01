@@ -194,6 +194,35 @@ A chain cannot show that entries were cut from its end.
 [evidence-record](../decisions/evidence-record.md) covers that with chain heads recorded outside the repository and in commit trailers.
 Until heads are signed, the record is tamper-evident, not tamper-proof: someone with local access can rewrite every entry written after the last head that left the machine.
 
+## Refusal codes
+
+A reader refuses a record that breaks a rule above, and Malefica names the rule with one of these codes.
+A listed code never changes.
+
+| Code | The record is refused because |
+| :--- | :--- |
+| `LINE_MALFORMED` | A line is not UTF-8 JSON in an entry's shape ([Lines](#lines)). |
+| `NUMBER_UNSAFE` | A value or `seq` holds a fraction, an exponent, or an integer outside -9007199254740991 to 9007199254740991 ([Canonical JSON](#canonical-json)). |
+| `FIELD_NAME` | A field name breaks the naming rule ([Field names](#field-names)). |
+| `SALT` | A salt is not 32 lowercase hexadecimal characters. |
+| `DIGEST` | A digest, `hash`, or `prev` is not 64 lowercase hexadecimal characters. |
+| `LINE_NOT_CANONICAL` | A line is an entry, but not its canonical JSON ([Lines](#lines)). |
+| `CHAIN_SEQ` | An entry's `seq` is not 0 for the first entry, or one more than the one before ([Chains](#chains)). |
+| `CHAIN_PREV` | An entry's `prev` is not `null` for the first entry, or the hash of the one before ([Chains](#chains)). |
+| `CHAIN_HASH` | An entry's `hash` is not the one computed from it ([Hashes](#hashes)). |
+| `FIELD_HIDDEN` | The local record hides a field ([Reading entries](#reading-entries)). |
+| `LIST_BROKEN` | A list's positions do not run from 0 without gaps, or a list is one field holding an array ([Reading entries](#reading-entries)). |
+| `ENTRY_VERSION` | An entry's `v` is missing or is not `1` ([Reading entries](#reading-entries)). |
+| `ENTRY_SHAPE` | An entry's fields are not its kind's: one is missing, one the kind does not have is there, or a value is not in its shape ([Fields and kinds](#fields-and-kinds)). |
+| `NOT_OPENED` | The first entry is not an `opened` entry ([Files](#files)). |
+
+## Test vectors
+
+[vectors/record-v1/manifest.json](vectors/record-v1/manifest.json) lists records beside it with the result a reader must give each, in the form Hedgewitch's vectors spec sets out.
+A `valid` record reads back to exactly its bytes, and its `hashes` map each entry's `seq`, in decimal, to its `hash`.
+A `refused` record breaks one rule, and its `reason` is that rule's code from [Refusal codes](#refusal-codes); where the change also breaks a rule later in the table, such as a fraction, whose entry's `hash` cannot match it either, the reason is the earlier rule's.
+Malefica's tests read every vector, and a vector in a tagged release is never edited, renamed, or deleted.
+
 ## Files
 
 | File | What it holds |

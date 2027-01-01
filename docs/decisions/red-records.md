@@ -24,7 +24,7 @@ The cost is that the agent repeats the test name at green and refactor.
 
 ## Consequences
 
-- Red takes the blob ID and size since nothing gives them later: the tested content ([formats/record.md](../formats/record.md#fields-and-kinds)) holds blob IDs only, and git never stores an untracked test file.
+- Red takes the blob ID and size since nothing gives them later: the tested content ([formats/record-v1.md](../formats/record-v1.md#fields-and-kinds)) holds blob IDs only, and git never stores an untracked test file.
 - A guessable test name's digest doesn't hide it from the developer's own local record; a slice hiding the field reveals nothing, since a hidden field's digest is salted.
 - Red entries grow by a field per scanned file.
 

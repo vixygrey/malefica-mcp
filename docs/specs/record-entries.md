@@ -1,6 +1,7 @@
 ---
 spec: record-entries
 paths: [crates/malefica/src/record_entry*.rs]
+formats: [record-v1]
 anchored: true
 ---
 
@@ -11,14 +12,20 @@ anchored: true
 Each entry in the evidence record has a kind, and each kind has its own fields, encoded as [record-format](record-format.md) sets out.
 In these requirements, the writer and the reader are as [record-format](record-format.md) defines them.
 These requirements say how an entry's fields are laid out, which entries the reader refuses, and what a TDD step records of its test.
-[docs/formats/record.md](../formats/record.md#fields-and-kinds) lists every kind and its fields.
+[docs/formats/record-v1.md](../formats/record-v1.md#fields-and-kinds) lists every kind and its fields.
 
 ## Requirements
 
 - **ENTRY-1:** The reader of the local record MUST refuse an entry with a hidden field or a version that is missing or is not 1.
-  Test: `record_entry::tests::hidden_fields_cannot_be_read_as_a_local_entry`, `record_entry::tests::other_versions_and_a_missing_version_are_refused`
+  Test: `record_entry::tests::hidden_fields_cannot_be_read_as_a_local_entry`, `record_entry::tests::other_versions_and_a_missing_version_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/hidden-field
+  Vector: record-v1/version-2
+  Vector: record-v1/version-missing
 - **ENTRY-2:** The reader MUST refuse a field that the entry's kind does not have, a list whose positions do not run from 0 without gaps, and a list stored as one field holding an array.
-  Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`
+  Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
+  Vector: record-v1/field-not-of-kind
+  Vector: record-v1/list-gap
+  Vector: record-v1/list-as-array
 - **ENTRY-3:** The writer MUST store a list one item per field, named by its position after a dot, with no leading zeros and never by its content, and an empty list as no fields.
   Test: `record_entry::tests::lists_become_one_field_per_item_and_empty_lists_none`
 - **ENTRY-4:** When the writer writes a red `tdd_step` entry, the writer MUST set its `selector` field to an object holding: `file`, the test file's path relative to the repository root; `name`, the SHA-256 of the test name in UTF-8, or `null` when red was given no name; `blob`, the blob ID `git hash-object --path` gives for the test file's working-tree content; and `bytes`, that file's size in bytes, both taken when red ran.

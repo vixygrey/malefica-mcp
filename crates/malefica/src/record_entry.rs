@@ -5,7 +5,7 @@
 //! Each entry is turned into named fields for [`crate::record_hash`]: every entry has
 //! the shared fields below, and each kind adds its own. A list becomes one field per
 //! item, named by position (`files.0`, `files.1`), so a slice can hide one item without
-//! hiding the rest (the evidence-slices decision). `docs/formats/record.md` lists every
+//! hiding the rest (the evidence-slices decision). `docs/formats/record-v1.md` lists every
 //! field.
 //!
 //! Reading an entry back is strict: a field must be disclosed, a list's positions must
@@ -25,6 +25,7 @@ use crate::committed_config::{CommittedConfig, is_full_object_id};
 use crate::digest::{hex, sha256};
 use crate::gate_runner::{Exit, Observation};
 use crate::record_hash::{Entry, Field, RandomError, Sha256Digest, fill_random};
+use crate::refusal_code::RefusalCode;
 use crate::tdd::TddStep;
 use crate::test_integrity::TestFileEvidence;
 
@@ -66,6 +67,20 @@ pub enum EntryError {
         "entry {seq} is not a valid entry ({detail}); the record was edited outside Malefica, so keep it for review"
     )]
     Shape { seq: u64, detail: String },
+}
+
+impl EntryError {
+    /// The code a reader refuses the entry with, or `None` when an entry could not be
+    /// encoded, which is a bug and not a refusal.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::Hidden { .. } => Some(RefusalCode::FieldHidden),
+            Self::Version { .. } => Some(RefusalCode::EntryVersion),
+            Self::List { .. } => Some(RefusalCode::ListBroken),
+            Self::Shape { .. } => Some(RefusalCode::EntryShape),
+            Self::Encode { .. } => None,
+        }
+    }
 }
 
 /// A full git object ID: a commit or a blob, in SHA-1 or SHA-256 form.

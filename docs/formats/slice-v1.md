@@ -5,7 +5,7 @@
 This page specifies evidence slices, so a reviewer, CI, or a tool without Malefica can read a slice and verify it exactly as Malefica does.
 [evidence-slices](../decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](../decisions/slice-disclosure.md) decides what they disclose, and [git-only](../decisions/git-only.md) adds the evidence commit and rejects paths under `.jj/`.
 This page adds the details those decisions leave open, decided on [#106](https://github.com/vixygrey/malefica-mcp/issues/106).
-A slice is part of the evidence record, so [the record format](record.md) defines its entries, fields, digests, and hashes.
+A slice is part of the evidence record, so [the record format](record-v1.md) defines its entries, fields, digests, and hashes.
 
 Slices are self-reported: the contributor's machine wrote them, and nothing signs them yet.
 They are tamper-evident, not tamper-proof.
@@ -29,15 +29,15 @@ The first line is the **header**:
 | Key | Value |
 | :--- | :--- |
 | `chain` | The chain ID, as in the file name. |
-| `config` | The settings digest of the base the writer read ([the settings digest](record.md#the-settings-digest)), or `null` when that commit had no settings. |
+| `config` | The settings digest of the base the writer read ([the settings digest](record-v1.md#the-settings-digest)), or `null` when that commit had no settings. |
 | `from`, `to` | The range, as in the file name. |
 | `root` | The repository's root commit, as the chain's `opened` entry names it, or `null`. |
 | `v` | The slice format version, `1`. |
 
-Every later line is one entry, in exactly the record's line format ([Lines](record.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
+Every later line is one entry, in exactly the record's line format ([Lines](record-v1.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
 A field is disclosed, `{"salt", "value"}`, or hidden, `{"digest"}`.
 A **stub** is an entry with every field hidden: it keeps the chain unbroken and shows only that an entry was there, and the names of its fields.
-The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record.md#chains)).
+The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record-v1.md#chains)).
 
 ## What a slice discloses
 
@@ -65,9 +65,51 @@ Slices from a pull request are hostile input, so a reader refuses any slice that
 - The file name is a slice's name, and the header is canonical, version 1, and names the same chain and range.
 - Every entry line is canonical, holds the next `seq`, and the entries form a chain.
 - Each entry is a stub, or discloses its `v`, which is `1`, and its `kind`, which is a known kind.
-  A disclosed entry has exactly its kind's fields ([Fields and kinds](record.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
+  A disclosed entry has exactly its kind's fields ([Fields and kinds](record-v1.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
 - Every disclosed path is repository-relative and normalized: not empty, not starting with `/`, with no empty, `.`, or `..` segment, no control character, and no segment that is `.git` or `.jj` in any case.
 - Nothing in a slice is ever run.
+
+## Refusal codes
+
+A reader refuses a slice that breaks a rule above, and Malefica names the rule with one of these codes; an entry line that breaks the record's line rules gives the record format's code ([Refusal codes](record-v1.md#refusal-codes)).
+A listed code never changes.
+
+| Code | The slice is refused because |
+| :--- | :--- |
+| `NAME` | The file name is not a slice's name ([Files](#files)). |
+| `FILE_TOO_LARGE` | The file is over 32 MiB. |
+| `NO_NEWLINE` | The file does not end with a newline. |
+| `TOO_MANY_ENTRIES` | The file name's range holds more than 10,000 entries. |
+| `HEADER_MALFORMED` | The first line is not UTF-8 JSON in a header's shape ([Lines](#lines)). |
+| `HEADER_VERSION` | The header's `v` is not `1`. |
+| `HEADER_NOT_CANONICAL` | The header is not its canonical JSON. |
+| `HEADER_MISMATCH` | The header names another chain or range than the file name. |
+| `LINE_TOO_LONG` | A line, with its newline, is over 8 MiB. |
+| `ENTRY_COUNT` | The file holds more or fewer entry lines than its range. |
+| `LINE_MALFORMED` | An entry line breaks the record's rule for `LINE_MALFORMED`. |
+| `NUMBER_UNSAFE` | An entry line breaks the record's rule for `NUMBER_UNSAFE`. |
+| `FIELD_NAME` | An entry line breaks the record's rule for `FIELD_NAME`. |
+| `SALT` | An entry line breaks the record's rule for `SALT`. |
+| `DIGEST` | An entry line breaks the record's rule for `DIGEST`. |
+| `LINE_NOT_CANONICAL` | An entry line breaks the record's rule for `LINE_NOT_CANONICAL`. |
+| `ENTRY_SEQ` | An entry line holds another `seq` than the one that comes next. |
+| `ENTRY_KIND` | An entry that is not a stub hides its `kind` or `v`, or its kind is not a known kind. |
+| `ENTRY_VERSION` | A disclosed `v` is not `1`. |
+| `ENTRY_FIELDS` | A disclosed entry lacks a field its kind has, or has one its kind does not have. |
+| `LIST_BROKEN` | A list's items are numbered with gaps, or a field is written as a list when its kind's is not, or the other way round. |
+| `VALUE_SHAPE` | A disclosed value is not in its field's shape. |
+| `PATH` | A disclosed path is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case. |
+| `CHAIN_PREV` | The first entry's `prev` is `null` when its `seq` is not 0, or the other way round, or a later entry's `prev` is not the hash of the one before ([Chains](record-v1.md#chains)). |
+| `CHAIN_HASH` | An entry's `hash` is not the one computed from it. |
+
+## Test vectors
+
+[vectors/slice-v1/manifest.json](vectors/slice-v1/manifest.json) lists slices below it with the result a reader must give each, in the form Hedgewitch's vectors spec sets out.
+Each slice is in a directory of its own and read under its file's name, since the name is part of what a slice says.
+A `valid` slice reads back to exactly its bytes, and its `hashes` map each entry's `seq`, in decimal, to its `hash`.
+A `refused` slice breaks one rule, and its `reason` is that rule's code from [Refusal codes](#refusal-codes); where the change also breaks a rule later in the table, such as a changed `prev`, which no longer matches the entry's `hash` either, the reason is the earlier rule's.
+No vector holds a file over 32 MiB or a line over 8 MiB, which are too large to keep in the repository, and `over-10000-entries` shows the entry limit with a slice whose name gives 10,001 entries, which a reader refuses before it reads a line.
+Malefica's tests read every vector, and a vector in a tagged release is never edited, renamed, or deleted.
 
 ## Merging
 

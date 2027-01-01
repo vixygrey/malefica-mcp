@@ -2,7 +2,7 @@
 //!
 //! The evidence-record decision hashes every field on its own, so an evidence slice can
 //! hide a field and still verify (the evidence-slices decision). The exact encoding is
-//! in `docs/formats/record.md`:
+//! in `docs/formats/record-v1.md`:
 //!
 //! - A field's digest is the SHA-256 of the canonical JSON (RFC 8785) of
 //!   `[salt, name, value]`.
@@ -24,6 +24,7 @@ use serde_json::Value;
 use thiserror::Error;
 
 use crate::digest::{hex, sha256};
+use crate::refusal_code::RefusalCode;
 
 /// The largest integer every canonical JSON implementation reads back exactly.
 pub const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
@@ -65,6 +66,20 @@ pub enum EncodingError {
     Canonical { detail: String },
 }
 
+impl EncodingError {
+    /// The code a reader refuses with for this error, or `None` when the encoder
+    /// itself failed, which is a bug and not a refusal.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::FieldName { .. } => Some(RefusalCode::FieldName),
+            Self::Number { .. } | Self::Seq { .. } => Some(RefusalCode::NumberUnsafe),
+            Self::Salt { .. } => Some(RefusalCode::Salt),
+            Self::Digest { .. } => Some(RefusalCode::Digest),
+            Self::Canonical { .. } => None,
+        }
+    }
+}
+
 /// A record line that cannot be read as an entry.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum LineError {
@@ -81,6 +96,18 @@ pub enum LineError {
     /// The line breaks an encoding rule.
     #[error(transparent)]
     Encoding(#[from] EncodingError),
+}
+
+impl LineError {
+    /// The code a reader refuses the line with, as [`EncodingError::refusal_code`]
+    /// gives it for an encoding rule.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::Malformed { .. } => Some(RefusalCode::LineMalformed),
+            Self::NotCanonical => Some(RefusalCode::LineNotCanonical),
+            Self::Encoding(error) => error.refusal_code(),
+        }
+    }
 }
 
 /// A chain that does not verify.
@@ -117,6 +144,20 @@ pub enum ChainError {
         #[source]
         source: EncodingError,
     },
+}
+
+impl ChainError {
+    /// The code a reader refuses the chain with, or `None` for copies of an entry
+    /// that disagree, which only a merge of several slices shows.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::Seq { .. } => Some(RefusalCode::ChainSeq),
+            Self::Prev { .. } => Some(RefusalCode::ChainPrev),
+            Self::Hash { .. } => Some(RefusalCode::ChainHash),
+            Self::Conflict { .. } => None,
+            Self::Encoding { source, .. } => source.refusal_code(),
+        }
+    }
 }
 
 /// A failure to draw random bytes from the operating system.

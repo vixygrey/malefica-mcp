@@ -12,10 +12,10 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 
 | Spec | Prefix | Requirements | Reference | Decisions |
 | :--- | :--- | ---: | :--- | :--- |
-| [Evidence record format](record-format.md) | `RECORD` | 13 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
-| [What a record entry ran, and on what](record-inputs.md) | `INPUT` | 5 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [project-trust](../decisions/project-trust.md) |
-| [Evidence slice format](slice-format.md) | `SLICE` | 15 | [slice.md](../formats/slice.md) | [evidence-slices](../decisions/evidence-slices.md) |
-| [What an evidence slice discloses](slice-disclosure.md) | `DISCLOSE` | 13 | [slice.md](../formats/slice.md) | [slice-disclosure](../decisions/slice-disclosure.md), [evidence-slices](../decisions/evidence-slices.md) |
+| [Evidence record format](record-format.md) | `RECORD` | 13 | [record-v1.md](../formats/record-v1.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
+| [What a record entry ran, and on what](record-inputs.md) | `INPUT` | 5 | [record-v1.md](../formats/record-v1.md) | [evidence-record](../decisions/evidence-record.md), [project-trust](../decisions/project-trust.md) |
+| [Evidence slice format](slice-format.md) | `SLICE` | 15 | [slice-v1.md](../formats/slice-v1.md) | [evidence-slices](../decisions/evidence-slices.md) |
+| [What an evidence slice discloses](slice-disclosure.md) | `DISCLOSE` | 13 | [slice-v1.md](../formats/slice-v1.md) | [slice-disclosure](../decisions/slice-disclosure.md), [evidence-slices](../decisions/evidence-slices.md) |
 | [The gates.toml format](gates-format.md) | `GATES` | 15 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md) |
 | [File classes](file-classes.md) | `CLASS` | 5 | [gates.md](../formats/gates.md) | [file-classes](../decisions/file-classes.md), [gates-configuration](../decisions/gates-configuration.md) |
 | [The rules.toml format](rules-format.md) | `RULES` | 14 | [rules.md](../formats/rules.md) | [settings-from-the-base](../decisions/settings-from-the-base.md), [slice-disclosure](../decisions/slice-disclosure.md) |
@@ -23,14 +23,14 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 | [The pull request result](pull-request-result.md) | `RESULT` | 14 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md), [settings-from-the-base](../decisions/settings-from-the-base.md), [evidence-slices](../decisions/evidence-slices.md) |
 | [Final code](final-code.md) | `FINAL` | 4 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md), [evidence-slices](../decisions/evidence-slices.md), [many-agents](../decisions/many-agents.md) |
 | [The result's statement](result-statement.md) | `STATEMENT` | 6 | [pull-request-check.md](../design/pull-request-check.md) | [pull-request-check](../decisions/pull-request-check.md) |
-| [Record entries by kind](record-entries.md) | `ENTRY` | 6 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
-| [The local record store](record-store.md) | `STORE` | 3 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md) |
-| [Record heads and trailers](record-heads.md) | `HEAD` | 5 | [record.md](../formats/record.md) | [evidence-record](../decisions/evidence-record.md), [git-only](../decisions/git-only.md) |
-| [Merging slices](slice-merge.md) | `MERGE` | 3 | [slice.md](../formats/slice.md) | [evidence-slices](../decisions/evidence-slices.md) |
+| [Record entries by kind](record-entries.md) | `ENTRY` | 6 | [record-v1.md](../formats/record-v1.md) | [evidence-record](../decisions/evidence-record.md), [red-records](../decisions/red-records.md) |
+| [The local record store](record-store.md) | `STORE` | 3 | [record-v1.md](../formats/record-v1.md) | [evidence-record](../decisions/evidence-record.md) |
+| [Record heads and trailers](record-heads.md) | `HEAD` | 5 | [record-v1.md](../formats/record-v1.md) | [evidence-record](../decisions/evidence-record.md), [git-only](../decisions/git-only.md) |
+| [Merging slices](slice-merge.md) | `MERGE` | 3 | [slice-v1.md](../formats/slice-v1.md) | [evidence-slices](../decisions/evidence-slices.md) |
 | [Where the settings come from](settings-source.md) | `SOURCE` | 7 | [gates.md](../formats/gates.md) | [settings-from-the-base](../decisions/settings-from-the-base.md), [gates-configuration](../decisions/gates-configuration.md) |
 | [How the gates run](gate-runs.md) | `RUN` | 7 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md), [project-trust](../decisions/project-trust.md) |
 | [The edit check at the host](edit-check.md) | `EDIT` | 15 | [host-adapters.md](../design/host-adapters.md) | [host-adapters](../decisions/host-adapters.md), [many-agents](../decisions/many-agents.md), [evidence-record](../decisions/evidence-record.md) |
 | [Project trust](project-trust.md) | `TRUST` | 15 | [project-trust.md](../design/project-trust.md) | [project-trust](../decisions/project-trust.md), [settings-from-the-base](../decisions/settings-from-the-base.md), [many-agents](../decisions/many-agents.md) |
 | [TDD cycles](tdd-cycles.md) | `CYCLE` | 11 | [many-agents.md](../design/many-agents.md) | [many-agents](../decisions/many-agents.md), [red-records](../decisions/red-records.md), [file-classes](../decisions/file-classes.md) |
-| [Tampering between red and green](test-tamper.md) | `TAMPER` | 4 | [record.md](../formats/record.md) | [red-records](../decisions/red-records.md), [many-agents](../decisions/many-agents.md) |
+| [Tampering between red and green](test-tamper.md) | `TAMPER` | 4 | [record-v1.md](../formats/record-v1.md) | [red-records](../decisions/red-records.md), [many-agents](../decisions/many-agents.md) |
 | [Test selector](test-selector.md) | `SELECT` | 8 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md) |

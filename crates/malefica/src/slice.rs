@@ -1,6 +1,6 @@
 //! Evidence slices: redacted parts of the record that travel with commits (the
 //! evidence-slices decision, the slice-disclosure decision, decided on #106).
-//! `docs/formats/slice.md` specifies them.
+//! `docs/formats/slice-v1.md` specifies them.
 //!
 //! A slice is `.malefica/evidence/<chain>-<from>-<to>.jsonl`: a header line, then one
 //! line per entry from `<from>` to `<to>`, in the record's own line format. An entry
@@ -25,6 +25,7 @@ use crate::record_entry::{
 use crate::record_hash::{
     ChainError, ChainStart, EncodingError, Entry, Field, Sha256Digest, verify_chain,
 };
+use crate::refusal_code::RefusalCode;
 use crate::rules_config::{Evidence, Share};
 use crate::tdd::TddStep;
 use crate::test_integrity::TestFileEvidence;
@@ -140,6 +141,7 @@ pub enum SliceError {
     Line {
         name: String,
         line: usize,
+        code: RefusalCode,
         reason: String,
     },
     #[error(
@@ -174,6 +176,50 @@ pub enum SliceError {
     Git { args: String, detail: String },
     #[error("{0}")]
     Encoding(#[from] EncodingError),
+}
+
+impl SliceError {
+    /// The code a reader refuses the slice with, as the "Refusal codes" table of
+    /// `docs/formats/slice-v1.md` lists it, or `None` when the error is not a refusal
+    /// of one slice: slices that disagree in a merge, or a failure to write one.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::Name { .. } => Some(RefusalCode::Name),
+            Self::TooLarge { .. } => Some(RefusalCode::FileTooLarge),
+            Self::Line { code, .. } => Some(*code),
+            Self::Chain { source, .. } => source.refusal_code(),
+            Self::Root { .. }
+            | Self::EntryTooLarge { .. }
+            | Self::RecordBehind { .. }
+            | Self::NotOpened
+            | Self::Git { .. }
+            | Self::Encoding(_) => None,
+        }
+    }
+}
+
+/// Why a slice reader refused one line: the code, and the reason in words.
+#[derive(Debug)]
+struct LineRefusal {
+    code: RefusalCode,
+    reason: String,
+}
+
+impl LineRefusal {
+    fn new(code: RefusalCode, reason: impl Into<String>) -> Self {
+        Self {
+            code,
+            reason: reason.into(),
+        }
+    }
+
+    /// The same refusal, its reason naming the field it is about.
+    fn of_field(self, name: &str) -> Self {
+        Self {
+            code: self.code,
+            reason: format!("`{name}` {}", self.reason),
+        }
+    }
 }
 
 fn canonical_line(value: &impl Serialize) -> Result<String, SliceError> {
@@ -369,31 +415,41 @@ pub fn parse(name: &str, bytes: &[u8]) -> Result<Slice, SliceError> {
             bytes: bytes.len(),
         });
     }
-    let line_error = |line: usize, reason: String| SliceError::Line {
+    let line_error = |line: usize, refusal: LineRefusal| SliceError::Line {
         name: name.to_string(),
         line,
-        reason,
+        code: refusal.code,
+        reason: refusal.reason,
     };
     let Some(body) = bytes.strip_suffix(b"\n") else {
         return Err(line_error(
             1,
-            "the file does not end with a newline".to_string(),
+            LineRefusal::new(
+                RefusalCode::NoNewline,
+                "the file does not end with a newline",
+            ),
         ));
     };
     let count = to - from + 1;
     if count > MAX_ENTRIES as u64 {
         return Err(line_error(
             1,
-            format!("it names {count} entries, more than the {MAX_ENTRIES} a slice may hold"),
+            LineRefusal::new(
+                RefusalCode::TooManyEntries,
+                format!("it names {count} entries, more than the {MAX_ENTRIES} a slice may hold"),
+            ),
         ));
     }
     let mut lines = body.split(|byte| *byte == b'\n');
     let header_line = lines.next().unwrap_or_default();
-    let header = parse_header(header_line).map_err(|reason| line_error(1, reason))?;
+    let header = parse_header(header_line, |refusal| line_error(1, refusal))?;
     if header.chain != chain || header.from != from || header.to != to {
         return Err(line_error(
             1,
-            "the header names another chain or range than the file name".to_string(),
+            LineRefusal::new(
+                RefusalCode::HeaderMismatch,
+                "the header names another chain or range than the file name",
+            ),
         ));
     }
     let mut entries = Vec::new();
@@ -402,38 +458,59 @@ pub fn parse(name: &str, bytes: &[u8]) -> Result<Slice, SliceError> {
         if line.len() + 1 > MAX_LINE_BYTES {
             return Err(line_error(
                 number,
-                format!("it is more than the {MAX_LINE_BYTES} bytes a line may hold"),
+                LineRefusal::new(
+                    RefusalCode::LineTooLong,
+                    format!("it is more than the {MAX_LINE_BYTES} bytes a line may hold"),
+                ),
             ));
         }
         let expected = from + index as u64;
         if expected > to {
             return Err(line_error(
                 number,
-                format!("the slice holds more lines than its range {from} to {to}"),
-            ));
-        }
-        let text = std::str::from_utf8(line)
-            .map_err(|_| line_error(number, "it is not UTF-8".to_string()))?;
-        let entry =
-            Entry::from_line(text).map_err(|error| line_error(number, error.to_string()))?;
-        if entry.seq() != expected {
-            return Err(line_error(
-                number,
-                format!(
-                    "it holds entry {}, but entry {expected} comes next",
-                    entry.seq()
+                LineRefusal::new(
+                    RefusalCode::EntryCount,
+                    format!("the slice holds more lines than its range {from} to {to}"),
                 ),
             ));
         }
-        check_entry(&entry).map_err(|reason| line_error(number, reason))?;
+        let text = std::str::from_utf8(line).map_err(|_| {
+            line_error(
+                number,
+                LineRefusal::new(RefusalCode::LineMalformed, "it is not UTF-8"),
+            )
+        })?;
+        let entry = Entry::from_line(text).map_err(|error| match error.refusal_code() {
+            Some(code) => line_error(number, LineRefusal::new(code, error.to_string())),
+            // Only a failing encoder gives no code: a bug, not a refusal of the line.
+            None => SliceError::Encoding(EncodingError::Canonical {
+                detail: error.to_string(),
+            }),
+        })?;
+        if entry.seq() != expected {
+            return Err(line_error(
+                number,
+                LineRefusal::new(
+                    RefusalCode::EntrySeq,
+                    format!(
+                        "it holds entry {}, but entry {expected} comes next",
+                        entry.seq()
+                    ),
+                ),
+            ));
+        }
+        check_entry(&entry).map_err(|refusal| line_error(number, refusal))?;
         entries.push(entry);
     }
     if (entries.len() as u64) != count {
         return Err(line_error(
             entries.len() + 2,
-            format!(
-                "the slice holds {} entries, but its range {from} to {to} has {count}",
-                entries.len()
+            LineRefusal::new(
+                RefusalCode::EntryCount,
+                format!(
+                    "the slice holds {} entries, but its range {from} to {to} has {count}",
+                    entries.len()
+                ),
             ),
         ));
     }
@@ -444,19 +521,30 @@ pub fn parse(name: &str, bytes: &[u8]) -> Result<Slice, SliceError> {
     Ok(Slice { header, entries })
 }
 
-fn parse_header(line: &[u8]) -> Result<Header, String> {
-    let text = std::str::from_utf8(line).map_err(|_| "it is not UTF-8".to_string())?;
+fn parse_header(
+    line: &[u8],
+    refused: impl Fn(LineRefusal) -> SliceError,
+) -> Result<Header, SliceError> {
+    let malformed =
+        |reason: String| refused(LineRefusal::new(RefusalCode::HeaderMalformed, reason));
+    let text = std::str::from_utf8(line).map_err(|_| malformed("it is not UTF-8".to_string()))?;
     let header: Header = serde_json::from_str(text)
-        .map_err(|error| format!("it is not a slice header ({error})"))?;
+        .map_err(|error| malformed(format!("it is not a slice header ({error})")))?;
     if header.v != SLICE_VERSION {
-        return Err(format!(
-            "it is slice format version {}, but this Malefica reads only version {SLICE_VERSION}",
-            header.v
-        ));
+        return Err(refused(LineRefusal::new(
+            RefusalCode::HeaderVersion,
+            format!(
+                "it is slice format version {}, but this Malefica reads only version {SLICE_VERSION}",
+                header.v
+            ),
+        )));
     }
-    let canonical = canonical_line(&header).map_err(|error| error.to_string())?;
+    let canonical = canonical_line(&header)?;
     if canonical.trim_end_matches('\n') != text {
-        return Err("the header is not in canonical form".to_string());
+        return Err(refused(LineRefusal::new(
+            RefusalCode::HeaderNotCanonical,
+            "the header is not in canonical form",
+        )));
     }
     Ok(header)
 }
@@ -558,7 +646,8 @@ fn kind_fields(kind: &str) -> Option<&'static [(&'static str, bool, Shape)]> {
 /// Checks one entry of a slice: a stub, with every field hidden, or a disclosed
 /// entry of a known kind, with exactly that kind's fields and every disclosed value in
 /// its shape.
-fn check_entry(entry: &Entry) -> Result<(), String> {
+fn check_entry(entry: &Entry) -> Result<(), LineRefusal> {
+    let kind_refused = |reason: String| LineRefusal::new(RefusalCode::EntryKind, reason);
     let fields = entry.fields();
     if fields
         .values()
@@ -568,25 +657,25 @@ fn check_entry(entry: &Entry) -> Result<(), String> {
     }
     let kind = match entry.value("kind") {
         Some(Value::String(kind)) => kind.as_str(),
-        Some(_) => return Err("its `kind` is not a string".to_string()),
+        Some(_) => return Err(kind_refused("its `kind` is not a string".to_string())),
         None => {
-            return Err(
+            return Err(kind_refused(
                 "it discloses fields but hides its `kind`, which a disclosed entry always shows"
                     .to_string(),
-            );
+            ));
         }
     };
     if entry.value("v").is_none() {
-        return Err(
+        return Err(kind_refused(
             "it discloses fields but hides its `v`, which a disclosed entry always shows"
                 .to_string(),
-        );
+        ));
     }
     let Some(own) = kind_fields(kind) else {
-        return Err(format!(
+        return Err(kind_refused(format!(
             "its kind `{}` is not one this Malefica knows",
             kind.escape_debug()
-        ));
+        )));
     };
     let mut positions: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (name, field) in fields {
@@ -600,25 +689,33 @@ fn check_entry(entry: &Entry) -> Result<(), String> {
             } else if let Some((_, list, shape)) = own.iter().find(|(own, _, _)| *own == base) {
                 (*list, *shape)
             } else {
-                return Err(format!(
-                    "it has the field `{name}`, which a `{kind}` entry does not have"
+                return Err(LineRefusal::new(
+                    RefusalCode::EntryFields,
+                    format!("it has the field `{name}`, which a `{kind}` entry does not have"),
                 ));
             };
         match (list, position) {
-            (true, Some(position)) => positions.entry(base).or_default().push(
-                position
-                    .parse()
-                    .map_err(|_| format!("`{name}` is not a list item"))?,
-            ),
+            (true, Some(position)) => {
+                positions
+                    .entry(base)
+                    .or_default()
+                    .push(position.parse().map_err(|_| {
+                        LineRefusal::new(
+                            RefusalCode::ListBroken,
+                            format!("`{name}` is not a list item"),
+                        )
+                    })?)
+            }
             (false, None) => {}
             _ => {
-                return Err(format!(
-                    "the field `{name}` is not written as a `{kind}` entry writes it"
+                return Err(LineRefusal::new(
+                    RefusalCode::ListBroken,
+                    format!("the field `{name}` is not written as a `{kind}` entry writes it"),
                 ));
             }
         }
         if let Field::Disclosed { value, .. } = field {
-            check_shape(shape, value).map_err(|reason| format!("`{name}` {reason}"))?;
+            check_shape(shape, value).map_err(|refusal| refusal.of_field(name))?;
         }
     }
     let mut required: Vec<&str> = SHARED.iter().map(|(name, _)| *name).collect();
@@ -628,28 +725,40 @@ fn check_entry(entry: &Entry) -> Result<(), String> {
             .map(|(name, _, _)| *name),
     );
     if let Some(missing) = required.iter().find(|name| !fields.contains_key(**name)) {
-        return Err(format!(
-            "it lacks the field `{missing}`, which every `{kind}` entry has"
+        return Err(LineRefusal::new(
+            RefusalCode::EntryFields,
+            format!("it lacks the field `{missing}`, which every `{kind}` entry has"),
         ));
     }
     for (base, mut items) in positions {
         items.sort_unstable();
         if !items.iter().copied().eq(0..items.len()) {
-            return Err(format!("the list `{base}` has gaps"));
+            return Err(LineRefusal::new(
+                RefusalCode::ListBroken,
+                format!("the list `{base}` has gaps"),
+            ));
         }
     }
     Ok(())
 }
 
-fn typed<T: DeserializeOwned>(value: &Value) -> Result<T, String> {
-    serde_json::from_value(value.clone()).map_err(|error| format!("is not in its shape ({error})"))
+fn typed<T: DeserializeOwned>(value: &Value) -> Result<T, LineRefusal> {
+    serde_json::from_value(value.clone()).map_err(|error| {
+        LineRefusal::new(
+            RefusalCode::ValueShape,
+            format!("is not in its shape ({error})"),
+        )
+    })
 }
 
-fn check_shape(shape: Shape, value: &Value) -> Result<(), String> {
+fn check_shape(shape: Shape, value: &Value) -> Result<(), LineRefusal> {
     match shape {
         Shape::Version => match value.as_u64() {
             Some(1) => Ok(()),
-            _ => Err("is not entry schema version 1".to_string()),
+            _ => Err(LineRefusal::new(
+                RefusalCode::EntryVersion,
+                "is not entry schema version 1",
+            )),
         },
         Shape::Kind | Shape::Text => typed::<String>(value).map(drop),
         Shape::OptionalText => typed::<Option<String>>(value).map(drop),
@@ -684,26 +793,29 @@ fn check_shape(shape: Shape, value: &Value) -> Result<(), String> {
 
 /// Checks that `path` is repository-relative and normalized, with nothing under `.git`
 /// or `.jj` (the evidence-slices decision, the git-only decision).
-fn plain_path(path: &str) -> Result<(), String> {
+fn plain_path(path: &str) -> Result<(), LineRefusal> {
+    let refused = |reason: String| LineRefusal::new(RefusalCode::Path, reason);
     let escaped = path.escape_debug();
     if path.is_empty() || path.starts_with('/') {
-        return Err(format!(
+        return Err(refused(format!(
             "names `{escaped}`, which is not a repository-relative path"
-        ));
+        )));
     }
     if path.chars().any(char::is_control) {
-        return Err(format!(
+        return Err(refused(format!(
             "names `{escaped}`, which holds a control character"
-        ));
+        )));
     }
     for segment in path.split('/') {
         if segment.is_empty() || segment == "." || segment == ".." {
-            return Err(format!("names `{escaped}`, which is not a normalized path"));
+            return Err(refused(format!(
+                "names `{escaped}`, which is not a normalized path"
+            )));
         }
         if segment.eq_ignore_ascii_case(".git") || segment.eq_ignore_ascii_case(".jj") {
-            return Err(format!(
+            return Err(refused(format!(
                 "names `{escaped}`, which is under version control state"
-            ));
+            )));
         }
     }
     Ok(())

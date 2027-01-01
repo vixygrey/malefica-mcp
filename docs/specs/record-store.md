@@ -11,7 +11,7 @@ anchored: true
 The writer appends entries to the local evidence record, in the format [record-format](record-format.md) sets out, and keeps the chain's head beside it.
 In these requirements, the writer and the reader are as [record-format](record-format.md) defines them.
 These requirements say how an append keeps the record whole after a crash or a change behind the writer's back.
-[docs/formats/record.md](../formats/record.md#files) names the files.
+[docs/formats/record-v1.md](../formats/record-v1.md#files) names the files.
 
 ## Requirements
 

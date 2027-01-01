@@ -29,7 +29,7 @@ What follows explains how those rules play out.
 
 ## The record and slices keep Malefica's format
 
-The local record keeps the format in [formats/record.md](../formats/record.md), and slices keep the format in [formats/slice.md](../formats/slice.md).
+The local record keeps the format in [formats/record-v1.md](../formats/record-v1.md), and slices keep the format in [formats/slice-v1.md](../formats/slice-v1.md).
 Slices are not wrapped as in-toto statements:
 
 - Phase 1 slices are unsigned, so there is nothing to verify.
@@ -75,7 +75,7 @@ The result is an in-toto Statement v1 with a [Simple Verification Result](https:
   A project that squash- or rebase-merges lands a different commit, but when the branch is up to date with its base, the landed tree equals the head's tree, so a gate can still find the result for what landed.
 - **The base commit** is the commit the evidence workflow runs from, `GITHUB_SHA` for `pull_request_target`, the tip of the base branch when the run starts.
   The rules, the workflow, and the pinned binary all come from that one commit, and the certificate names it too.
-- **`verifier.policies`** names the base commit, the tree of `.malefica/config/` at it, and the `commands` digest of its verify commands (STATEMENT-3), computed as [formats/record.md](../formats/record.md) describes.
+- **`verifier.policies`** names the base commit, the tree of `.malefica/config/` at it, and the `commands` digest of its verify commands (STATEMENT-3), computed as [formats/record-v1.md](../formats/record-v1.md) describes.
   CI runs those commands without a trust grant ([project-trust](../decisions/project-trust.md)), so the digest describes the base branch's commands, not a trusted command set.
 - **`verifier.id`** gets a new version whenever a change would alter what passes or what is listed (STATEMENT-4, STATEMENT-5), as the SVR specification recommends.
   A gate lists the versions it accepts.

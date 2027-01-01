@@ -59,7 +59,7 @@ Malefica shells out to `git` for everything git decides.
 
 ## Version control directories
 
-- Slice paths with a `.git` or `.jj` segment are rejected ([formats/slice.md](../formats/slice.md)).
+- Slice paths with a `.git` or `.jj` segment are rejected ([formats/slice-v1.md](../formats/slice-v1.md)).
 - The edit check refuses host edits under `.git/` and `.jj/`, which hold version control state, not project files ([protected-directory](../decisions/protected-directory.md)).
 - A `.jj/` directory can sit in a git working tree whether or not Malefica supports Jujutsu, so the check stays, at the cost of one path comparison.
 - git ignores `.jj/` through the `.gitignore` Jujutsu writes inside it, so tested content never lists it.

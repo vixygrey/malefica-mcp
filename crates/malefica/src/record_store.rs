@@ -34,6 +34,7 @@ use crate::record_hash::{
     ChainError, ChainStart, EncodingError, Entry, LineError, Link, RandomError, Salt, SealError,
     Sha256Digest, verify_chain,
 };
+use crate::refusal_code::RefusalCode;
 use crate::state_dir::{StateDir, StateDirError};
 
 /// The directory that holds the record, its lock, and moved-aside partial lines.
@@ -123,6 +124,31 @@ pub enum RecordError {
         "only the record writes its `opened` entry, when it creates the record; report this as a Malefica bug"
     )]
     OpenedByCaller,
+}
+
+impl RecordError {
+    /// The code a reader refuses the record's bytes with, as the "Refusal codes" table
+    /// of `docs/formats/record-v1.md` lists it, or `None` when the error is not a
+    /// refusal of those bytes: a file, lock, random source, or state directory
+    /// failure, a stored head that no longer matches, or a bug.
+    pub const fn refusal_code(&self) -> Option<RefusalCode> {
+        match self {
+            Self::Unreadable { source, .. } => source.refusal_code(),
+            Self::Chain { source } => source.refusal_code(),
+            Self::Entry(error) => error.refusal_code(),
+            Self::NotOpened => Some(RefusalCode::NotOpened),
+            Self::Fs(_)
+            | Self::Lock(_)
+            | Self::State(_)
+            | Self::Random(_)
+            | Self::Root(_)
+            | Self::Encoding(_)
+            | Self::Io { .. }
+            | Self::HeadMismatch { .. }
+            | Self::HeadFile { .. }
+            | Self::OpenedByCaller => None,
+        }
+    }
 }
 
 /// A record's chain head: its chain ID and its last entry's `seq` and `hash`.
@@ -246,32 +272,22 @@ impl<'a, G: Fn() -> Command> Record<'a, G> {
             Err(FsError::NotFound { .. }) => return Ok(Vec::new()),
             Err(error) => return Err(error.into()),
         };
-        let complete = &bytes[..bytes
-            .iter()
-            .rposition(|byte| *byte == b'\n')
-            .map_or(0, |last| last + 1)];
-        let entries = parse_lines(complete)?;
-        verify_chain(&entries, ChainStart::Genesis)?;
-        let records = entries
-            .iter()
-            .map(from_fields)
-            .collect::<Result<Vec<_>, _>>()?;
-        let Some(Body::Opened { chain, .. }) = records.first().map(|entry| &entry.body) else {
-            return if records.is_empty() {
-                Ok(Vec::new())
-            } else {
-                Err(RecordError::NotOpened)
-            };
+        let entries = parse_record(&bytes)?;
+        let Some((_, first)) = entries.first() else {
+            return Ok(entries);
+        };
+        let Body::Opened { chain, .. } = &first.body else {
+            return Err(RecordError::NotOpened);
         };
         if let Some(head) = self.stored_head(chain)? {
             let reached = entries
                 .get(usize::try_from(head.seq).unwrap_or(usize::MAX))
-                .is_some_and(|entry| entry.hash() == &head.hash);
+                .is_some_and(|(entry, _)| entry.hash() == &head.hash);
             if !reached {
                 return Err(self.mismatch(head));
             }
         }
-        Ok(entries.into_iter().zip(records).collect())
+        Ok(entries)
     }
 
     /// The head stored for `chain`, when there is one.
@@ -392,6 +408,38 @@ fn seal(
         SealError::Salt(error) => RecordError::Random(error),
         SealError::Encoding(error) => RecordError::Encoding(error),
     })
+}
+
+/// Reads a whole record from its bytes, strictly: each complete line canonical, the
+/// entries one chain from `seq` 0, each a known kind with every field disclosed, and
+/// the first an `opened` entry. Bytes after the last newline are a partial line a
+/// crash left, which the next append moves aside, so they are not read.
+///
+/// The record's stored head is outside the file, so [`Record::read_entries`] checks it.
+///
+/// # Errors
+///
+/// Returns [`RecordError::Unreadable`], [`RecordError::Chain`],
+/// [`RecordError::Entry`], or [`RecordError::NotOpened`] for the first rule the
+/// record breaks; [`RecordError::refusal_code`] gives its code.
+pub fn parse_record(bytes: &[u8]) -> Result<Vec<(Entry, RecordEntry)>, RecordError> {
+    let complete = &bytes[..bytes
+        .iter()
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |last| last + 1)];
+    let entries = parse_lines(complete)?;
+    verify_chain(&entries, ChainStart::Genesis)?;
+    let records = entries
+        .iter()
+        .map(from_fields)
+        .collect::<Result<Vec<_>, _>>()?;
+    if records
+        .first()
+        .is_some_and(|first| !matches!(first.body, Body::Opened { .. }))
+    {
+        return Err(RecordError::NotOpened);
+    }
+    Ok(entries.into_iter().zip(records).collect())
 }
 
 fn parse_lines(bytes: &[u8]) -> Result<Vec<Entry>, RecordError> {

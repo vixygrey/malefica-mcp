@@ -9,7 +9,7 @@ specs: [slice-format, slice-merge]
 <!-- markdownlint-disable MD013 -->
 
 Each commit that adds record entries carries a slice of the record, so a reviewer and the pull request check can read the evidence behind the change ([evidence-slices](../decisions/evidence-slices.md)).
-[formats/slice.md](../formats/slice.md) specifies the file: its name, the range it covers, its header, its lines, its limits, how strictly it is read, and how slices of one chain merge.
+[formats/slice-v1.md](../formats/slice-v1.md) specifies the file: its name, the range it covers, its header, its lines, its limits, how strictly it is read, and how slices of one chain merge.
 [Slice disclosure](slice-disclosure.md#slice-disclosure) describes what a slice shows, and [formats/rules.md](../formats/rules.md) the settings that shape it.
 
 ## Writing slices
@@ -62,7 +62,7 @@ Without a fix, the next commit would delete the slice from the tree, and the pul
 ## Slices are hostile input
 
 Slices in a pull request come from the contributor's machine.
-Every reader applies [formats/slice.md](../formats/slice.md#limits-and-strict-reading)'s limits and strict reading, rejecting unknown fields, kinds, and versions rather than ignoring them.
+Every reader applies [formats/slice-v1.md](../formats/slice-v1.md#limits-and-strict-reading)'s limits and strict reading, rejecting unknown fields, kinds, and versions rather than ignoring them.
 Nothing in a slice is run, and the check never reads commands from a slice: gate commands come from the base ([settings-from-the-base](../decisions/settings-from-the-base.md)).
 
 ## How the pull request check uses slices

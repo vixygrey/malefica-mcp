@@ -50,6 +50,7 @@ pub mod record_store;
 pub mod record_trailer;
 pub mod record_verify;
 pub mod record_view;
+pub mod refusal_code;
 pub mod regex_util;
 pub mod repository_state;
 pub mod rules_config;
@@ -68,6 +69,9 @@ pub mod trust;
 pub mod trust_command;
 pub mod verify_gate;
 
+#[cfg(test)]
+#[path = "format_vectors_tests.rs"]
+mod format_vectors;
 #[cfg(test)]
 mod test_git;
 #[cfg(test)]
