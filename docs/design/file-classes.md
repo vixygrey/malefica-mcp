@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, file-classes, many-agents, pull-request-check, settings-from-the-base]
-specs: [file-classes]
+specs: [file-classes, commit-check]
 ---
 
 # File classes
@@ -13,7 +13,7 @@ Every file has one class, which decides the checks that judge it ([file-classes]
 The default lists are published with the `gates.toml` schema, and snapshot tests cover them.
 
 - A passing run is a passing `tdd_step` (green or refactor) or `verify_gate` entry, matched by content ([evidence-record](../decisions/evidence-record.md)).
-- The commit check needs a passing run to have observed each judged file's committed content, and the pull request check needs one to have observed its content at the head ([pull-request-check](../decisions/pull-request-check.md)).
+- The commit check needs a passing run to have observed each judged file's committed content ([COMMIT-4](../specs/commit-check.md)), and the pull request check needs one to have observed its content at the head ([pull-request-check](../decisions/pull-request-check.md)).
 - The edit check judges an implementation file only; it needs an open TDD cycle at red or green that covers the file ([CYCLE-10](../specs/tdd-cycles.md), [many-agents](../decisions/many-agents.md)).
 - A build file needs no failing test before an edit, because a test cannot sensibly fail before a lockfile changes, but a dependency update that breaks the tests cannot be committed.
 - Because `build` comes before `other`, `requirements.txt` is a build file even though `other` covers `*.txt`.

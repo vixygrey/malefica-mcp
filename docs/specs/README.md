@@ -2,7 +2,7 @@
 
 # Specs
 
-Malefica's requirements for the formats other tools read and for the checks it enforces, one spec per file, in the format Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) sets out.
+Malefica's requirements for the formats other tools read and for its behavior, one spec per file, in the format Muniment's [specs](https://github.com/vixygrey/muniment/blob/main/docs/decisions/specs.md) sets out.
 Each requirement has an ID such as `SLICE-3`, says MUST, SHOULD, or MAY, and names the `Test:` that shows it, or a `Check:` where no test does yet.
 Every spec is anchored: a pull request that changes a spec's `paths` also changes the spec, or one of its commits carries `Spec-unchanged: <spec>, <reason>`, and every `Test:` names a test that `cargo test --workspace -- --list` prints.
 `cargo xtask check hedgewitch` checks both, in CI too ([docs/tooling.md](../tooling.md#checks)).
@@ -34,3 +34,8 @@ The byte-level reference for each format is in [docs/formats/](../formats/), and
 | [TDD cycles](tdd-cycles.md) | `CYCLE` | 11 | [many-agents.md](../design/many-agents.md) | [many-agents](../decisions/many-agents.md), [red-records](../decisions/red-records.md), [file-classes](../decisions/file-classes.md) |
 | [Tampering between red and green](test-tamper.md) | `TAMPER` | 4 | [record-v1.md](../formats/record-v1.md) | [red-records](../decisions/red-records.md), [many-agents](../decisions/many-agents.md) |
 | [Test selector](test-selector.md) | `SELECT` | 8 | [gates.md](../formats/gates.md) | [gates-configuration](../decisions/gates-configuration.md) |
+| [The commit check](commit-check.md) | `COMMIT` | 9 | [evidence-record.md](../design/evidence-record.md) | [evidence-record](../decisions/evidence-record.md), [file-classes](../decisions/file-classes.md), [settings-from-the-base](../decisions/settings-from-the-base.md) |
+| [What a commit refusal says](commit-refusals.md) | `REFUSE` | 4 | [evidence-record.md](../design/evidence-record.md) | [evidence-record](../decisions/evidence-record.md), [verification-and-provenance-layer](../decisions/verification-and-provenance-layer.md), [settings-from-the-base](../decisions/settings-from-the-base.md) |
+| [The commit hooks](commit-hooks.md) | `HOOK` | 12 | [evidence-slices.md](../design/evidence-slices.md) | [evidence-slices](../decisions/evidence-slices.md), [evidence-record](../decisions/evidence-record.md), [settings-from-the-base](../decisions/settings-from-the-base.md) |
+| [The push check](push-check.md) | `PUSH` | 11 | [git-only.md](../design/git-only.md) | [git-only](../decisions/git-only.md), [pull-request-check](../decisions/pull-request-check.md), [settings-from-the-base](../decisions/settings-from-the-base.md) |
+| [The evidence commit](evidence-commit.md) | `EVIDENCE` | 6 | [git-only.md](../design/git-only.md) | [git-only](../decisions/git-only.md), [slice-disclosure](../decisions/slice-disclosure.md), [evidence-record](../decisions/evidence-record.md) |
