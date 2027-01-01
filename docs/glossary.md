@@ -21,6 +21,7 @@ Themed names, such as the Dossier for the evidence record, and their plain meani
 - **Chain**: entries in which each `seq` is one more than the one before and each `prev` is the hash of the one before ([formats/record.md](formats/record.md#chains)).
 - **Chain ID** (`chain`): the 32 random lowercase hexadecimal characters that name one record's chain, written in its `opened` entry ([formats/record.md](formats/record.md#fields-and-kinds)).
 - **Chain head**: a chain ID, `seq`, and hash that name one entry, kept in the user state directory and in commit trailers, so a record cut short or rewritten shows ([evidence-record](decisions/evidence-record.md)).
+  Not: record head.
 - **Record trailer** (`Malefica-Record`): the commit trailer that carries a chain head ([formats/record.md](formats/record.md#heads-and-the-trailer)).
 - **Tamper-evident**: changes to the record can be seen, but not prevented: until chain heads are signed, someone with local access can rewrite every entry after the last head that left the machine ([evidence-record](decisions/evidence-record.md)).
 - **Gate receipt**: what one command of a gate did: its name, status, expected exit, exit code, duration, wait, and the SHA-256 of the command, never the command itself ([formats/record.md](formats/record.md#fields-and-kinds)).
@@ -38,6 +39,7 @@ Themed names, such as the Dossier for the evidence record, and their plain meani
 - **Header**: a slice's first line, naming its version, chain, range, root commit, and settings digest ([formats/slice.md](formats/slice.md#lines)).
 - **Stub**: an entry in a slice with every field hidden, which keeps the chain unbroken and shows only that an entry was there and its field names ([formats/slice.md](formats/slice.md#lines)).
 - **Published path**: a path in the tree of the commit a slice is committed in, or in the tree of the base its settings came from; nothing about any other path leaves the machine ([slice-disclosure](decisions/slice-disclosure.md)).
+  Not: published file.
 - **Disclose**: to show an entry or field in a slice rather than hide it, under the rules of [slice-disclosure](decisions/slice-disclosure.md).
 - **Self-reported**: written by the contributor's machine and signed by nothing, as slices are until chain heads are signed ([evidence-slices](decisions/evidence-slices.md)).
 - **Evidence commit**: a commit that `malefica evidence commit` makes of `.malefica/evidence/` alone, for commits that skipped git's hooks ([git-only](decisions/git-only.md)).
