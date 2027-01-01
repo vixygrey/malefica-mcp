@@ -1,6 +1,6 @@
 ---
 spec: slice-format
-paths: [crates/malefica/src/slice*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
+paths: [crates/malefica/src/slice*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
 anchored: true
 ---
 

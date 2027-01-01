@@ -1,6 +1,6 @@
 ---
 spec: record-format
-paths: [crates/malefica/src/record_hash*.rs, docs/formats/record-v1.md]
+paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/refusal_code*.rs, docs/formats/record-v1.md]
 anchored: true
 ---
 

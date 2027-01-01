@@ -69,6 +69,39 @@ Slices from a pull request are hostile input, so a reader refuses any slice that
 - Every disclosed path is repository-relative and normalized: not empty, not starting with `/`, with no empty, `.`, or `..` segment, no control character, and no segment that is `.git` or `.jj` in any case.
 - Nothing in a slice is ever run.
 
+## Refusal codes
+
+A reader refuses a slice that breaks a rule above, and Malefica names the rule with one of these codes; an entry line that breaks the record's line rules gives the record format's code ([Refusal codes](record-v1.md#refusal-codes)).
+A listed code never changes.
+
+| Code | The slice is refused because |
+| :--- | :--- |
+| `NAME` | The file name is not a slice's name ([Files](#files)). |
+| `FILE_TOO_LARGE` | The file is over 32 MiB. |
+| `NO_NEWLINE` | The file does not end with a newline. |
+| `TOO_MANY_ENTRIES` | The file name's range holds more than 10,000 entries. |
+| `HEADER_MALFORMED` | The first line is not UTF-8 JSON in a header's shape ([Lines](#lines)). |
+| `HEADER_VERSION` | The header's `v` is not `1`. |
+| `HEADER_NOT_CANONICAL` | The header is not its canonical JSON. |
+| `HEADER_MISMATCH` | The header names another chain or range than the file name. |
+| `LINE_TOO_LONG` | A line, with its newline, is over 8 MiB. |
+| `ENTRY_COUNT` | The file holds more or fewer entry lines than its range. |
+| `LINE_MALFORMED` | An entry line breaks the record's rule for `LINE_MALFORMED`. |
+| `NUMBER_UNSAFE` | An entry line breaks the record's rule for `NUMBER_UNSAFE`. |
+| `FIELD_NAME` | An entry line breaks the record's rule for `FIELD_NAME`. |
+| `SALT` | An entry line breaks the record's rule for `SALT`. |
+| `DIGEST` | An entry line breaks the record's rule for `DIGEST`. |
+| `LINE_NOT_CANONICAL` | An entry line breaks the record's rule for `LINE_NOT_CANONICAL`. |
+| `ENTRY_SEQ` | An entry line holds another `seq` than the one that comes next. |
+| `ENTRY_KIND` | An entry that is not a stub hides its `kind` or `v`, or its kind is not a known kind. |
+| `ENTRY_VERSION` | A disclosed `v` is not `1`. |
+| `ENTRY_FIELDS` | A disclosed entry lacks a field its kind has, or has one its kind does not have. |
+| `LIST_BROKEN` | A list's items are numbered with gaps, or a field is written as a list when its kind's is not, or the other way round. |
+| `VALUE_SHAPE` | A disclosed value is not in its field's shape. |
+| `PATH` | A disclosed path is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case. |
+| `CHAIN_PREV` | The first entry's `prev` is `null` when its `seq` is not 0, or the other way round, or a later entry's `prev` is not the hash of the one before ([Chains](record-v1.md#chains)). |
+| `CHAIN_HASH` | An entry's `hash` is not the one computed from it. |
+
 ## Merging
 
 Slices of one chain are merged by `seq`:

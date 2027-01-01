@@ -50,6 +50,7 @@ pub mod record_store;
 pub mod record_trailer;
 pub mod record_verify;
 pub mod record_view;
+pub mod refusal_code;
 pub mod regex_util;
 pub mod repository_state;
 pub mod rules_config;
