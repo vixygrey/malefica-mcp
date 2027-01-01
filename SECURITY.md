@@ -2,7 +2,7 @@
 
 # Security Policy
 
-Malefica is pre-release, but security reports are welcome at any stage.
+Security reports are welcome at any stage of development.
 For a tool whose job is evidence, a way to fake evidence is a security problem.
 
 ## Reporting a vulnerability
