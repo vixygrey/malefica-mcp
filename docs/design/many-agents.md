@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, many-agents, project-trust, slice-disclosure]
-specs: [tdd-cycles, test-tamper, commit-check]
+specs: [tdd-cycles, test-tamper, commit-check, mcp-tools]
 ---
 
 # Many agents
@@ -41,7 +41,7 @@ Separate worktrees stay the recommended setup for parallel work, because agents 
 
 ## Entries say which session wrote them
 
-- Each server process picks a random 128-bit session ID when it starts. Every entry it writes carries that ID and the client name the host reports.
+- Each server process picks a random 128-bit session ID when it starts. Every entry it writes carries that ID and the client name the host reports ([TOOL-8 and TOOL-9](../specs/mcp-tools.md)).
 - Hook commands record the host's own session ID when its hook payload carries one.
 - The client name is self-reported under MCP 2026-07-28, so it is for reading only.
   No check depends on it: the commit check asks only whether a passing run observed each committed file, whoever ran it.

@@ -43,7 +43,7 @@ In these requirements:
 
 - Rewriting history: the command never amends, rebases, or squashes a commit.
 - A base that cannot be resolved, which every command refuses: [settings-source](settings-source.md) and [SIGNING-7](settings-signing.md).
-- An MCP tool that commits evidence: no tool writes outside the record ([verification-and-provenance-layer](../decisions/verification-and-provenance-layer.md)).
+- An MCP tool that commits evidence: no tool writes outside the record ([mcp-tools](mcp-tools.md)).
 
 ## Related decisions
 

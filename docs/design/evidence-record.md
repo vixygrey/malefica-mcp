@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-record, evidence-slices, file-classes, many-agents, project-trust, pull-request-check, red-records, settings-from-the-base, slice-disclosure]
-specs: [record-format, record-inputs, record-entries, record-store, record-heads, commit-check, commit-refusals, commit-hooks]
+specs: [record-format, record-inputs, record-entries, record-store, record-heads, commit-check, commit-refusals, commit-hooks, tool-results]
 ---
 
 # Evidence record
@@ -79,8 +79,8 @@ The rules are the [commit-check spec](../specs/commit-check.md)'s COMMIT-1 to CO
 - Every append takes an exclusive file lock, writes one complete line, and flushes it to disk before the tool result returns ([formats/record-v1.md](../formats/record-v1.md#files)).
   Any number of servers and hook commands may append to one record, and the lock keeps every append whole ([many-agents](../decisions/many-agents.md)).
 - TDD state, meaning each grouping key's current step, comes from its latest `tdd_step` entries, for the edit check and the TDD tool alike; any cache of it can be rebuilt from the record.
-- Every tool result still returns its receipt, with the entry's `seq` and `hash` added, so an agent can cite an entry it cannot alter.
-- Agents read the record through `malefica_read_record`, filtered by grouping key, task, kind, or `seq` range; no tool edits it.
+- Every tool result still returns its receipt, with the entry's `seq` and `hash` added ([REPLY-6](../specs/tool-results.md)), so an agent can cite an entry it cannot alter.
+- Agents read the record through `malefica_read_record`, filtered by grouping key, kind, or `seq` range ([REPLY-8](../specs/tool-results.md)), and by task once [#262](https://github.com/vixygrey/malefica-mcp/issues/262) lands; no tool edits it.
 - `malefica_trace_report` builds the traceability report from the record, never from receipts an agent relays.
 - Malefica does not merge Hexward's evidence export into its record.
 

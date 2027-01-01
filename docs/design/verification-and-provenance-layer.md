@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, evidence-slices, gates-configuration, git-only, host-adapters, identity, many-agents, project-trust, verification-and-provenance-layer]
-specs: [commit-check, commit-refusals, commit-hooks]
+specs: [commit-check, commit-refusals, commit-hooks, mcp-tools, tool-results]
 ---
 
 # Verification and provenance layer
@@ -45,7 +45,8 @@ A new feature cites the test in its issue.
 
 ## Tools
 
-Malefica's MCP server has eight tools, each with one job:
+Malefica's MCP server has eight tools, each with one job.
+The rules for the six built so far are the [mcp-tools spec](../specs/mcp-tools.md)'s TOOL-1 to TOOL-12 and the [tool-results spec](../specs/tool-results.md)'s REPLY-1 to REPLY-10, and TOOL-1 lists them:
 
 | Tool | Job | Changes anything |
 | :--- | :--- | :--- |
@@ -53,15 +54,25 @@ Malefica's MCP server has eight tools, each with one job:
 | `malefica_verify_gate` | Runs the committed verify commands and reports each result ([gates-configuration](../decisions/gates-configuration.md)). | Appends to the record |
 | `malefica_record_task` | Records a task: a name, an optional grouping key, an optional tracker reference, and optional requirement IDs. | Appends to the record |
 | `malefica_record_bug` | Records a bug and links it to the red step of its regression test. The tracker link is optional. | Appends to the record |
-| `malefica_read_record` | Returns entries filtered by task, grouping key, kind, or `seq` range. | No |
-| `malefica_trace_report` | Builds the traceability report from the record, grouped by requirement ID and by task. | No |
-| `malefica_status` | Reports trust for the current gate commands, whether Malefica's hooks are active, the open cycles and the files they cover, and the gate queue, so an agent can orient itself in one call. | No |
-| `malefica_get_skill` | Returns a shipped skill, for hosts without skill support. | No |
+| `malefica_read_record` | Returns entries filtered by grouping key, kind, or `seq` range, a page at a time (REPLY-8, REPLY-9); filtering by task is [#262](https://github.com/vixygrey/malefica-mcp/issues/262). | No |
+| `malefica_status` | Reports trust for the current gate commands, whether Malefica's hooks are active, the open cycles and the files they cover, and the gate queue, so an agent can orient itself in one call (REPLY-10). | No |
 
-- The read-only tools carry the read-only annotation, so hosts can approve them without asking.
-- Long gate runs use the MCP tasks extension where the host supports it.
-- Results are structured, with output schemas, and every receipt includes its record entry's `seq` and `hash`.
-- No tool grants trust, changes settings, or writes outside the record ([project-trust](../decisions/project-trust.md), [evidence-slices](../decisions/evidence-slices.md)).
+- The read-only tools carry the read-only annotation, so hosts can approve them without asking (TOOL-3).
+- Long gate runs use the MCP tasks extension where the host supports it (TOOL-10).
+- Results are structured, with output schemas (TOOL-2, REPLY-1), and every receipt includes its record entry's `seq` and `hash` (REPLY-6).
+- No tool grants trust, changes settings, or writes outside the record (TOOL-6, [project-trust](../decisions/project-trust.md), [evidence-slices](../decisions/evidence-slices.md)).
+
+> **Target design, not built:** #103.
+
+| Tool | Job | Changes anything |
+| :--- | :--- | :--- |
+| `malefica_trace_report` | Builds the traceability report from the record, grouped by requirement ID and by task. | No |
+
+> **Target design, not built:** #15.
+
+| Tool | Job | Changes anything |
+| :--- | :--- | :--- |
+| `malefica_get_skill` | Returns a shipped skill, for hosts without skill support. | No |
 
 ## What Malefica writes
 
@@ -81,7 +92,7 @@ It reads nothing of a project's specs or guidance; traceability comes from the r
 ## Server instructions and skills
 
 - The server instructions describe Malefica's tools and when to use them.
-  Under MCP 2026-07-28 they arrive in the `server/discover` result, which a host may skip, so anything an agent must know also appears in the tool descriptions and in every refusal message.
+  Under MCP 2026-07-28 they arrive in the `server/discover` result, which a host may skip, so anything an agent must know also appears in the tool descriptions and in every refusal message ([REPLY-4](../specs/tool-results.md)).
 - Skills exist only for processes those channels cannot teach well.
   A skill earns its place only when agents use Malefica's tools correctly more often with it than with the tool descriptions and server instructions alone; calling a tool is not enough.
   The benchmark measures each skill, and a skill that does not clear the bar is removed.
