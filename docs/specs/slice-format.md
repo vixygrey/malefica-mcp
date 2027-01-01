@@ -1,6 +1,6 @@
 ---
 spec: slice-format
-paths: [crates/malefica/src/slice*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice.md]
+paths: [crates/malefica/src/slice*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
 anchored: true
 ---
 
@@ -11,7 +11,7 @@ anchored: true
 An evidence slice is the part of an evidence record committed with the code it describes, disclosing only what that commit publishes.
 Reviewers, CI, and tools without Malefica read slices and must verify them exactly as Malefica does.
 In these requirements, the writer is any program that writes a slice, and the reader any program that reads or verifies one, Malefica or another.
-The byte-level reference is [docs/formats/slice.md](../formats/slice.md); [docs/formats/record.md](../formats/record.md) defines the entries a slice holds.
+The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); [docs/formats/record-v1.md](../formats/record-v1.md) defines the entries a slice holds.
 
 ## Requirements
 

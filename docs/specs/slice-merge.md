@@ -11,7 +11,7 @@ anchored: true
 Slices of one chain come from different commits and branches, so a reader merges them by `seq` before it reads any evidence from them.
 In these requirements, the writer and the reader are as [slice-format](slice-format.md) defines them.
 These requirements say when a merge is refused, and what the merged chain holds.
-The slices are as [slice-format](slice-format.md) sets out, and [docs/formats/slice.md](../formats/slice.md#merging) is the byte-level reference.
+The slices are as [slice-format](slice-format.md) sets out, and [docs/formats/slice-v1.md](../formats/slice-v1.md#merging) is the byte-level reference.
 
 ## Requirements
 

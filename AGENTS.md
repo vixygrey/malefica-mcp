@@ -22,7 +22,7 @@ It is a verification and provenance layer, **not** a workflow framework ([verifi
 | A security property, or what Malefica doesn't protect | [docs/threat-model.md](docs/threat-model.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design/](docs/design/README.md) |
 | The record, slice, `gates.toml`, or `rules.toml` format, or code under a spec's `paths` | The spec in [docs/specs/](docs/specs/README.md), and its reference in [docs/formats/](docs/formats/) |
-| The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record.md](docs/formats/record.md) |
+| The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record-v1.md](docs/formats/record-v1.md) |
 | The workflows `ci install` writes, or their templates | [evidence-slices](docs/decisions/evidence-slices.md), [pull-request-check](docs/decisions/pull-request-check.md), [docs/pull-request-workflows.md](docs/pull-request-workflows.md) |
 | Branch protection checks, the protection workflow, or token guidance | [branch-protection](docs/decisions/branch-protection.md) |
 | Signing, the pull request check's signed result, or `malefica/attestations` | [pull-request-check](docs/decisions/pull-request-check.md) |

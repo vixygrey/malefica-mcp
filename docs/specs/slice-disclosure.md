@@ -9,7 +9,7 @@ anchored: true
 ## Purpose
 
 An evidence slice discloses the entries that bear on what its commit publishes, and hides everything else, so a public commit never reveals an unpublished path.
-In these requirements, the writer is any program that writes a slice, as in [slice-format](slice-format.md); [docs/formats/slice.md](../formats/slice.md) is the byte-level reference.
+In these requirements, the writer is any program that writes a slice, as in [slice-format](slice-format.md); [docs/formats/slice-v1.md](../formats/slice-v1.md) is the byte-level reference.
 
 ## Requirements
 

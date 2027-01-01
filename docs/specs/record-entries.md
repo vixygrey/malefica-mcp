@@ -11,7 +11,7 @@ anchored: true
 Each entry in the evidence record has a kind, and each kind has its own fields, encoded as [record-format](record-format.md) sets out.
 In these requirements, the writer and the reader are as [record-format](record-format.md) defines them.
 These requirements say how an entry's fields are laid out, which entries the reader refuses, and what a TDD step records of its test.
-[docs/formats/record.md](../formats/record.md#fields-and-kinds) lists every kind and its fields.
+[docs/formats/record-v1.md](../formats/record-v1.md#fields-and-kinds) lists every kind and its fields.
 
 ## Requirements
 

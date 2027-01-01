@@ -5,7 +5,7 @@
 This page specifies evidence slices, so a reviewer, CI, or a tool without Malefica can read a slice and verify it exactly as Malefica does.
 [evidence-slices](../decisions/evidence-slices.md) decides what slices are for, [slice-disclosure](../decisions/slice-disclosure.md) decides what they disclose, and [git-only](../decisions/git-only.md) adds the evidence commit and rejects paths under `.jj/`.
 This page adds the details those decisions leave open, decided on [#106](https://github.com/vixygrey/malefica-mcp/issues/106).
-A slice is part of the evidence record, so [the record format](record.md) defines its entries, fields, digests, and hashes.
+A slice is part of the evidence record, so [the record format](record-v1.md) defines its entries, fields, digests, and hashes.
 
 Slices are self-reported: the contributor's machine wrote them, and nothing signs them yet.
 They are tamper-evident, not tamper-proof.
@@ -29,15 +29,15 @@ The first line is the **header**:
 | Key | Value |
 | :--- | :--- |
 | `chain` | The chain ID, as in the file name. |
-| `config` | The settings digest of the base the writer read ([the settings digest](record.md#the-settings-digest)), or `null` when that commit had no settings. |
+| `config` | The settings digest of the base the writer read ([the settings digest](record-v1.md#the-settings-digest)), or `null` when that commit had no settings. |
 | `from`, `to` | The range, as in the file name. |
 | `root` | The repository's root commit, as the chain's `opened` entry names it, or `null`. |
 | `v` | The slice format version, `1`. |
 
-Every later line is one entry, in exactly the record's line format ([Lines](record.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
+Every later line is one entry, in exactly the record's line format ([Lines](record-v1.md#lines)), one for each `seq` from `<from>` to `<to>` with no gaps.
 A field is disclosed, `{"salt", "value"}`, or hidden, `{"digest"}`.
 A **stub** is an entry with every field hidden: it keeps the chain unbroken and shows only that an entry was there, and the names of its fields.
-The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record.md#chains)).
+The first entry has `prev` `null` only when its `seq` is 0, and the entries form a chain from there ([Chains](record-v1.md#chains)).
 
 ## What a slice discloses
 
@@ -65,7 +65,7 @@ Slices from a pull request are hostile input, so a reader refuses any slice that
 - The file name is a slice's name, and the header is canonical, version 1, and names the same chain and range.
 - Every entry line is canonical, holds the next `seq`, and the entries form a chain.
 - Each entry is a stub, or discloses its `v`, which is `1`, and its `kind`, which is a known kind.
-  A disclosed entry has exactly its kind's fields ([Fields and kinds](record.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
+  A disclosed entry has exactly its kind's fields ([Fields and kinds](record-v1.md#fields-and-kinds)), with list items numbered without gaps, and every disclosed value in its shape.
 - Every disclosed path is repository-relative and normalized: not empty, not starting with `/`, with no empty, `.`, or `..` segment, no control character, and no segment that is `.git` or `.jj` in any case.
 - Nothing in a slice is ever run.
 

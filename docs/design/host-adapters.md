@@ -20,7 +20,7 @@ Hosts call it, so it has no themed alias ([identity](../decisions/identity.md)).
 - The session's repository comes from the payload's `cwd` because the payload's directory is the session's, which can differ from where the host started the hook, as after a session moves into another worktree.
 - Each path is resolved, and links followed as the edit check follows them, before git finds its repository ([#179](https://github.com/vixygrey/malefica-mcp/issues/179)).
   Version control state belongs to the worktree it serves, so it stays protected there.
-  A file inside a submodule or a nested repository belongs to that repository, as the record treats it ([formats/record.md](../formats/record.md)).
+  A file inside a submodule or a nested repository belongs to that repository, as the record treats it ([formats/record-v1.md](../formats/record-v1.md)).
 - A repository that is not set up is left alone, so an edit in an unrelated checkout never gives it a `.malefica/` directory.
   A fresh clone of a repository that uses Malefica is set up by its committed settings, so it refuses until someone chooses its base, as the session's does.
 - A broken repository is never taken for no repository, so a `.git` git cannot read blocks the edit.

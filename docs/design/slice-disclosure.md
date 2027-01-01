@@ -8,7 +8,7 @@ specs: [rules-format, slice-disclosure]
 
 <!-- markdownlint-disable MD013 -->
 
-[formats/slice.md](../formats/slice.md#what-a-slice-discloses) states which entries and values a slice discloses ([slice-disclosure](../decisions/slice-disclosure.md)).
+[formats/slice-v1.md](../formats/slice-v1.md#what-a-slice-discloses) states which entries and values a slice discloses ([slice-disclosure](../decisions/slice-disclosure.md)).
 This section describes what follows from that rule.
 
 ## Published paths
@@ -38,7 +38,7 @@ This section describes what follows from that rule.
 
 - No path, file name, or content of an unpublished file leaves the machine.
   A slice reveals how many entries were hidden, and how many unpublished files each run saw, and nothing more about them.
-- Each value that names a path is its own field or list item in the record ([formats/record.md](../formats/record.md#fields-and-kinds)), so hiding one leaves the entry's hash unchanged.
+- Each value that names a path is its own field or list item in the record ([formats/record-v1.md](../formats/record-v1.md#fields-and-kinds)), so hiding one leaves the entry's hash unchanged.
 - A disclosed entry can include blob IDs of earlier versions of committed files, such as the implementation at red.
   Those versions were never published, but they are drafts of files the commit makes public.
 - Hiding unpublished `files` patterns and `selector` files means a slice may not show which test or which declared files a hidden run used.

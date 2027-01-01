@@ -10,7 +10,7 @@ specs: [record-format, record-inputs, record-entries, record-store, record-heads
 
 The evidence record is the local log of what Malefica observed ([evidence-record](../decisions/evidence-record.md)).
 In reader-facing text it is called the Dossier.
-[formats/record.md](../formats/record.md) specifies its encoding, fields, hashes, files, and heads byte for byte.
+[formats/record-v1.md](../formats/record-v1.md) specifies its encoding, fields, hashes, files, and heads byte for byte.
 
 ## Location and lifetime
 
@@ -22,7 +22,7 @@ In reader-facing text it is called the Dossier.
 
 ## Entries
 
-Every entry carries the fields that [formats/record.md](../formats/record.md#fields-and-kinds) lists, including `config` and `base`, which name the settings it ran under ([settings-from-the-base](../decisions/settings-from-the-base.md)), and `commands`, which matches every run to the `trusted` entry that allowed it ([project-trust](../decisions/project-trust.md)).
+Every entry carries the fields that [formats/record-v1.md](../formats/record-v1.md#fields-and-kinds) lists, including `config` and `base`, which name the settings it ran under ([settings-from-the-base](../decisions/settings-from-the-base.md)), and `commands`, which matches every run to the `trusted` entry that allowed it ([project-trust](../decisions/project-trust.md)).
 `date` and `time` are two fields so a slice can show one without the other; time comes from the local clock and is for reading, and order is `seq`.
 `session` and `client` let a reviewer tell agents apart, and are for reading only ([many-agents](../decisions/many-agents.md)).
 Each item of a list is its own salted field, so each item can be shown or hidden on its own.
@@ -44,7 +44,7 @@ The failure and refusal entries also give reviewers and the outcome benchmark a 
 
 ## Tested content
 
-`HEAD` and the tested content together identify exactly what a command ran against: the tested content lists every file that differs from `HEAD`, and `HEAD` covers the rest ([formats/record.md](../formats/record.md#fields-and-kinds)).
+`HEAD` and the tested content together identify exactly what a command ran against: the tested content lists every file that differs from `HEAD`, and `HEAD` covers the rest ([formats/record-v1.md](../formats/record-v1.md#fields-and-kinds)).
 It is recorded when the command starts and again when it ends, and a run whose content changed in between never counts as passing ([many-agents](../decisions/many-agents.md)).
 Files under `.malefica/` are left out, so the record and its slices never appear in their own tested content.
 
@@ -61,7 +61,7 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 ## Heads and trailers
 
 - After every append, Malefica writes the head (the chain ID, `seq`, and `hash`) to the user state directory, outside the repository, because a chain cannot show that entries were cut from its end.
-- `malefica record anchor` prints the current head, so it can be kept anywhere else, and `malefica record verify` checks the chain against every head it finds ([formats/record.md](../formats/record.md#heads-and-the-trailer)).
+- `malefica record anchor` prints the current head, so it can be kept anywhere else, and `malefica record verify` checks the chain against every head it finds ([formats/record-v1.md](../formats/record-v1.md#heads-and-the-trailer)).
 - When the commit check passes and the base's rules ask for trailers, the `commit-msg` hook adds the `Malefica-Record` trailer.
   `evidence.commit_trailer` in `rules.toml` turns it off ([formats/rules.md](../formats/rules.md)), and the commit check still runs.
 - Once a commit is pushed, its head lives in shared history, and rewriting the record afterwards is detectable by anyone who runs `malefica record verify` against the record and that history.
@@ -74,7 +74,7 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 ## Who writes and who reads
 
 - Only the runtime writes the record: the MCP server for tool calls, the `check-edit` command and the `pre-commit` hook for refusals, and `init` and `trust` for trust grants and detected commands.
-- Every append takes an exclusive file lock, writes one complete line, and flushes it to disk before the tool result returns ([formats/record.md](../formats/record.md#files)).
+- Every append takes an exclusive file lock, writes one complete line, and flushes it to disk before the tool result returns ([formats/record-v1.md](../formats/record-v1.md#files)).
   Any number of servers and hook commands may append to one record, and the lock keeps every append whole ([many-agents](../decisions/many-agents.md)).
 - TDD state, meaning each grouping key's current step, comes from its latest `tdd_step` entries, for the edit check and the TDD tool alike; any cache of it can be rebuilt from the record.
 - Every tool result still returns its receipt, with the entry's `seq` and `hash` added, so an agent can cite an entry it cannot alter.

@@ -86,7 +86,7 @@ max_wait = "15m"
   The wait does not count against any timeout.
 
 Trust covers each verify command's `name` and `run`, in order, the `test.template`, and every name a gate inherits ([project-trust](../decisions/project-trust.md), [gates-configuration](../decisions/gates-configuration.md)); changing any of them asks for trust again, and changing anything else does not.
-[The command set digest](record.md#the-command-set-digest) specifies exactly what is hashed.
+[The command set digest](record-v1.md#the-command-set-digest) specifies exactly what is hashed.
 
 ## Problems
 

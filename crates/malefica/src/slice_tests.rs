@@ -505,7 +505,7 @@ fn a_line_over_the_limit_is_refused() {
 
 #[test]
 fn the_documented_example_reads_and_discloses_what_the_page_says() {
-    let document = include_str!("../../../docs/formats/slice.md");
+    let document = include_str!("../../../docs/formats/slice-v1.md");
     let example = document.find("## Example").unwrap();
     let named = &document[example..];
     let name_start = named.find("named `").unwrap() + "named `".len();

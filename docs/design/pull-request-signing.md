@@ -72,7 +72,7 @@ Once signing lands, it splits the work so the token that can write to the reposi
 - The write job computes its file paths from the event's head SHA, the workflow's `GITHUB_SHA`, and the head commit's tree read with git, never from the sign job's output.
 - The write job treats the bundle as opaque bytes under a size cap and does not verify it, since gates do, so it never parses possibly hostile data while holding the write token.
 - The write job runs only the runner's own `git`, with no Malefica binary and no dependencies.
-- The parser's defenses are strict parsing and size limits ([formats/slice.md](../formats/slice.md)), plus fuzz targets for the slice and head parsers ([#11](https://github.com/vixygrey/malefica-mcp/issues/11)).
+- The parser's defenses are strict parsing and size limits ([formats/slice-v1.md](../formats/slice-v1.md)), plus fuzz targets for the slice and head parsers ([#11](https://github.com/vixygrey/malefica-mcp/issues/11)).
 - The sign job holds `id-token: write` while it parses slices, so an exploited parser can sign false results for pull requests from this repository's own branches.
 - How the workflow's pinned Malefica version and checksum stay current, which Dependabot cannot update inside `run:` lines, is settled in #44.
 

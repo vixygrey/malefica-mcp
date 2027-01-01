@@ -11,7 +11,7 @@ anchored: true
 A head names the last entry of a chain, and a `Malefica-Record` commit trailer carries one, so a verifier can tell whether entries were cut from a record's end.
 In these requirements, the writer and the reader are as [record-format](record-format.md) defines them.
 These requirements say how a head is spelled, and how a verifier treats heads that name another chain.
-[docs/formats/record.md](../formats/record.md#heads-and-the-trailer) is the byte-level reference.
+[docs/formats/record-v1.md](../formats/record-v1.md#heads-and-the-trailer) is the byte-level reference.
 
 ## Requirements
 

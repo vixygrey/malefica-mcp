@@ -1,6 +1,6 @@
 ---
 spec: record-format
-paths: [crates/malefica/src/record_hash*.rs, docs/formats/record.md]
+paths: [crates/malefica/src/record_hash*.rs, docs/formats/record-v1.md]
 anchored: true
 ---
 
@@ -9,7 +9,7 @@ anchored: true
 ## Purpose
 
 The evidence record is the hash-chained log of what Malefica observed in one worktree, encoded so that anyone can check a record or an evidence slice without Malefica.
-Writers and verifiers of records and slices follow these requirements: in them, the writer is any program that writes a record or a slice, and the reader any program that reads or verifies either, Malefica or another; [docs/formats/record.md](../formats/record.md) gives the byte-level encoding, field tables, and worked examples.
+Writers and verifiers of records and slices follow these requirements: in them, the writer is any program that writes a record or a slice, and the reader any program that reads or verifies either, Malefica or another; [docs/formats/record-v1.md](../formats/record-v1.md) gives the byte-level encoding, field tables, and worked examples.
 
 ## Requirements
 

@@ -30,7 +30,7 @@ It makes every edit to settings or gate commands do nothing, show up as its own 
 - All worktrees of a repository share remote-tracking refs, so they share the base ([many-agents](../decisions/many-agents.md)).
 - Each record entry's `config` digest is the SHA-256 of `.malefica/config/` at the base commit, or at `HEAD` with no base, and its `commands` digest is the base's command set.
   Each entry's `base` field holds the base commit's ID, or `null` with no base, and a disclosed entry always shows it, so a reviewer can see which rules judged a run.
-  Only the commit ID is recorded, not the remote's or the branch's name ([formats/record.md](../formats/record.md)).
+  Only the commit ID is recorded, not the remote's or the branch's name ([formats/record-v1.md](../formats/record-v1.md)).
 
 ## Choosing the base
 
