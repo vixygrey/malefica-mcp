@@ -3,6 +3,8 @@ spec: slice-format
 paths: [crates/malefica/src/slice*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/src/format_vectors*.rs, crates/malefica/tests/fuzz_inputs.rs, fuzz/fuzz_targets/slice_*.rs, fuzz/fuzz_targets/name.rs, docs/formats/slice-v1.md]
 formats: [slice-v1]
 anchored: true
+type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # Evidence slice format
@@ -18,18 +20,24 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
 
 - **SLICE-1:** The slices MUST each be the file `.malefica/evidence/<chain>-<from>-<to>.jsonl`, with `<from>` and `<to>` in decimal with no leading zeros and `<from>` not after `<to>`.
   Test: `slice::tests::file_names_are_strict`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-2:** The writer MUST cut slices from one more than the highest `<to>` among the chain's slices in the commit being made, or from 0 when there are none, through the record's last entry.
   Test: `slice::tests::the_next_slice_starts_after_the_chains_last_committed_one`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-3:** The lines of a slice MUST each be canonical JSON followed by a newline: a version 1 header naming the same chain and range as the file name, then exactly one entry for each `seq` from `<from>` to `<to>`.
   Test: `slice::tests::a_header_must_be_canonical_and_version_1`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-4:** The entries of a slice MUST each be in the record's line format with the record's hash, so a slice has exactly one byte form and reads back to the entries it was written from.
   Test: `slice::tests::a_slice_writes_and_reads_back_exactly`, `slice::prop_tests::a_slice_reads_back_and_matches_the_record`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-5:** The entries of a slice MUST form a chain, with `prev` `null` exactly when `seq` is 0.
   Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-11:** The reader MUST refuse a file over 32 MiB, with over 10,000 entry lines, not counting the header, or not ending in a newline, or with a line over 8 MiB including its newline.
   Test: `slice::tests::a_slice_over_the_size_limit_is_refused_before_reading`, `slice::tests::a_line_over_the_limit_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
   Vector: slice-v1/no-trailing-newline
   Vector: slice-v1/over-10000-entries
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-12:** The reader MUST refuse an entry that is neither a stub nor discloses `v` 1 and a known `kind`, and a disclosed entry without exactly its kind's fields, list items numbered without gaps, and every disclosed value in its shape.
   Test: `slice::tests::unknown_kinds_and_fields_and_half_hidden_entries_are_refused`, `slice::tests::every_rule_for_a_disclosed_entry_is_enforced`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
   Vector: slice-v1/kind-hidden
@@ -40,6 +48,7 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
   Vector: slice-v1/field-missing
   Vector: slice-v1/list-gap
   Vector: slice-v1/value-out-of-shape
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-13:** The reader MUST refuse a disclosed path that is empty, starts with `/`, or has an empty, `.`, or `..` segment, a control character, or a segment that is `.git` or `.jj` in any case.
   Test: `slice::tests::paths_outside_the_repository_or_under_version_control_state_are_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
   Vector: slice-v1/path-empty
@@ -50,12 +59,16 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
   Vector: slice-v1/path-control-character
   Vector: slice-v1/path-under-git
   Vector: slice-v1/path-under-jj-in-any-case
+  Why: [evidence-slices](../decisions/evidence-slices.md), [git-only](../decisions/git-only.md)
 - **SLICE-14:** The reader MUST use nothing from a slice it refuses.
   Test: `pr_check::tests::a_refused_slice_lends_its_runs_to_no_file`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-16:** The writer MUST split a range that would break a limit of SLICE-11 into consecutive slices, each holding as many entries as the limits allow.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-17:** The writer MUST write no slice for any part of the range, and fail, when an entry's line, with its newline, is over 8 MiB.
   Test: `slice::tests::a_long_range_is_split_within_the_limits_and_an_oversized_entry_is_refused`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-20:** When the base's `evidence.share` is `"none"` or no entry follows the chain's last committed slice, the writer MUST write no slice.
   Test: `slice::tests::sharing_nothing_or_nothing_new_writes_no_slice`
 - **SLICE-21:** The reader MUST refuse a slice whose name, header, or entry count breaks SLICE-3.
@@ -67,6 +80,7 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
   Vector: slice-v1/header-other-range
   Vector: slice-v1/missing-entry
   Vector: slice-v1/extra-entry
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-22:** The reader MUST refuse a slice with any entry edited, reordered, or out of the chain.
   Test: `slice::tests::an_edited_or_reordered_entry_fails_the_chain`, `slice::prop_tests::any_change_to_an_entry_line_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
   Vector: slice-v1/edited-entry
@@ -74,8 +88,10 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
   Vector: slice-v1/relinked-entry
   Vector: slice-v1/entry-not-canonical
   Vector: slice-v1/first-entry-without-prev
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-23:** The reader MUST NOT run anything a slice holds.
   Test: `pr_check::tests::nothing_a_slice_holds_is_run`
+  Why: [evidence-slices](../decisions/evidence-slices.md)
 
 ## Non-goals
 

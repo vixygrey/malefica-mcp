@@ -3,6 +3,7 @@ spec: edit-check
 paths: [crates/malefica/src/check_edit*.rs, crates/malefica/src/edit_payload*.rs]
 anchored: true
 type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # The edit check at the host

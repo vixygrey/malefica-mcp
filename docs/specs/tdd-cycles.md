@@ -3,6 +3,7 @@ spec: tdd-cycles
 paths: [crates/malefica/src/tdd*.rs, crates/malefica/src/cycle*.rs, crates/malefica/src/edit_check*.rs]
 anchored: true
 type: functional
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # TDD cycles
@@ -29,9 +30,11 @@ In these requirements:
   Test: `cycle::tests::keys_are_bounded_plain_text`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-3:** If red names no files, more than 100, or one that is not a path or pattern in the version 1 syntax of [gates.md](../formats/gates.md), the TDD tool MUST refuse it.
+  Type: security
   Test: `cycle::tests::declared_files_are_paths_or_patterns_with_literal_text`, `cycle::tests::the_list_is_bounded_and_each_pattern_checked`, `tdd_step::tests::red_needs_declared_files_that_do_not_cover_everything`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-4:** If a file red names has no character other than `*`, `?`, and `/`, the TDD tool MUST refuse it.
+  Type: security
   Test: `cycle::tests::patterns_that_cover_everything_are_refused`, `cycle::prop_tests::an_accepted_pattern_never_covers_every_name`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-5:** The TDD tool MUST read each file red names from the worktree root, so `main.go` is the root's `main.go` alone.
@@ -41,19 +44,23 @@ In these requirements:
   Test: `tdd_step::tests::a_full_cycle_runs_red_then_green_then_refactor`, `tdd_step::tests::red_fails_when_the_test_already_passes_or_cannot_run`, `record_entry::tests::an_observed_receipt_passes_only_on_the_exit_the_gate_requires`
   Why: [red-records](../decisions/red-records.md)
 - **CYCLE-7:** If a step's entry lists a `changed` file, the TDD tool MUST NOT count the step, whatever the test's exit code.
+  Type: security
   Test: `tdd_step::tests::a_step_whose_content_changed_does_not_move_the_cycle`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-8:** If green or refactor is given files, even none, the TDD tool MUST refuse it.
   Test: `tdd_step::tests::green_keeps_reds_files_and_reds_test`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-9:** When red counts, the TDD tool MUST name in its result each other open cycle that covers a path red names, or names a path red's files cover.
+  Type: security
   Test: `tdd_step::tests::red_names_other_open_cycles_that_cover_its_files`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-10:** If no open cycle, of any key, covers an implementation file, the edit check MUST refuse an edit to it, saying to run red with that file, and the writer MUST append a `refused` entry with check `edit` and reason `edit_outside_cycle`.
+  Type: security
   Test: `edit_check::tests::an_implementation_edit_no_cycle_covers_is_refused_with_the_next_step`, `edit_check::tests::an_open_cycle_of_any_key_covers_only_its_declared_files`
   Example: `refused: src/a.rs is not covered by an open TDD cycle. Write a failing test, then call malefica_tdd_cycle with step "red" and files ["src/a.rs"].`
   Why: [many-agents](../decisions/many-agents.md)
 - **CYCLE-11:** The edit check MUST NOT require a cycle for a test, build, or other file; the edit check's other rules still apply.
+  Type: security
   Test: `edit_check::tests::test_build_other_and_outside_files_need_no_cycle`
   Why: [file-classes](../decisions/file-classes.md)
 

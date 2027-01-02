@@ -3,7 +3,7 @@ spec: evidence-commit
 paths: [crates/malefica/src/evidence_commit*.rs]
 anchored: true
 type: functional
-sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, "ISO/IEC 27001:2022"]
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # The evidence commit

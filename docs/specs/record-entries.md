@@ -3,6 +3,8 @@ spec: record-entries
 paths: [crates/malefica/src/record_entry*.rs]
 formats: [record-v1]
 anchored: true
+type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # Record entries by kind
@@ -21,13 +23,18 @@ These requirements say how an entry's fields are laid out, which entries the rea
   Vector: record-v1/hidden-field
   Vector: record-v1/version-2
   Vector: record-v1/version-missing
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **ENTRY-2:** The reader MUST refuse a field that the entry's kind does not have, a list whose positions do not run from 0 without gaps, and a list stored as one field holding an array.
   Test: `record_entry::tests::fields_outside_the_kind_are_refused`, `record_entry::tests::broken_lists_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
   Vector: record-v1/field-not-of-kind
   Vector: record-v1/list-gap
   Vector: record-v1/list-as-array
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **ENTRY-3:** The writer MUST store a list one item per field, named by its position after a dot, with no leading zeros and never by its content, and an empty list as no fields.
+  Type: privacy
+  Source: ISO/IEC 27001:2022
   Test: `record_entry::tests::lists_become_one_field_per_item_and_empty_lists_none`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **ENTRY-4:** When the writer writes a red `tdd_step` entry, the writer MUST set its `selector` field to an object holding: `file`, the test file's path relative to the repository root; `name`, the SHA-256 of the test name in UTF-8, or `null` when red was given no name; `blob`, the blob ID `git hash-object --path` gives for the test file's working-tree content; and `bytes`, that file's size in bytes, both taken when red ran.
   Test: `record_entry::tests::a_red_selector_keeps_the_name_only_as_a_digest_and_matches_exactly`, `tdd_step::tests::a_full_cycle_runs_red_then_green_then_refactor`
   Why: [red-records](../decisions/red-records.md)

@@ -2,6 +2,8 @@
 spec: record-heads
 paths: [crates/malefica/src/record_trailer*.rs, crates/malefica/src/record_verify*.rs]
 anchored: true
+type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # Record heads and trailers
@@ -17,14 +19,19 @@ These requirements say how a head is spelled, and how a verifier treats heads th
 
 - **HEAD-1:** The writer MUST write a head as chain ID, `seq`, and hash, separated by single spaces, with no leading zeros in `seq`.
   Test: `record_trailer::tests::heads_in_other_forms_are_not_read`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **HEAD-2:** The reader MUST NOT read a head in any spelling but HEAD-1's.
   Test: `record_trailer::tests::heads_in_other_forms_are_not_read`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **HEAD-3:** The reader MUST report how many `Malefica-Record` trailers name another chain, and check none of them.
   Test: `record_verify::tests::trailers_for_other_records_are_counted_and_bad_ones_reported`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **HEAD-4:** The reader MUST fail verification when a head given with `--head` names another chain.
   Test: `record_verify::tests::heads_given_on_the_command_line_must_name_this_record`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **HEAD-5:** The reader MUST fail verification when a `Malefica-Record` trailer is not a head in HEAD-1's spelling.
   Test: `record_verify::tests::trailers_for_other_records_are_counted_and_bad_ones_reported`
+  Why: [evidence-record](../decisions/evidence-record.md)
 
 ## Non-goals
 
