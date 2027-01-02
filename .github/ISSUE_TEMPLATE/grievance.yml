@@ -44,3 +44,8 @@ body:
     attributes:
       label: Decision records
       description: Any record in docs/decisions/ this touches, if you know.
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirements affected
+      description: The requirement IDs from docs/specs/ that the behavior violates, for example `SLICE-11`, or "none apply".

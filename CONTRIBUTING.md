@@ -128,7 +128,7 @@ Refs: #<issue>
 ### Pull requests
 
 - **Title:** a Conventional Commit summary.
-- **Body:** `Closes #N`; what changed and why; the decision records affected; how it was verified (tests, property tests, evals, lint, manual checks); any follow-up issues opened. The pull request template has a heading for each.
+- **Body:** `Closes #N`; what changed and why; the decision records affected; the requirements affected; how it was verified (tests, property tests, evals, lint, manual checks); which AI tools helped and how, as [AI-DECLARATION.md](AI-DECLARATION.md) says, or "None."; any follow-up issues opened. The pull request template has a heading for each.
 - **Size:** small enough to review in one sitting.
 - **Land** with GitHub's **Create a merge commit** button, the only merge method the repository allows:
   1. Rebase the branch on the current `main`; the `protect-main` ruleset refuses a branch that is behind it, so the merge commit's tree is the tree CI tested.

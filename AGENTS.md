@@ -20,6 +20,7 @@ It is a verification and provenance layer, **not** a workflow framework ([verifi
 | Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
 | Terminology, or a term the documents use precisely | [docs/glossary.md](docs/glossary.md) |
 | A security property, or what Malefica doesn't protect | [docs/threat-model.md](docs/threat-model.md) |
+| What Malefica reads, stores, or sends, where, or for how long | [docs/data-inventory.md](docs/data-inventory.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design/](docs/design/README.md) |
 | The record, slice, `gates.toml`, or `rules.toml` format, or code under a spec's `paths` | The spec in [docs/specs/](docs/specs/README.md), and its reference in [docs/formats/](docs/formats/) |
 | The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record-v1.md](docs/formats/record-v1.md) |
@@ -115,7 +116,7 @@ The correct solution is the only acceptable one, however much work it takes.
 - Sign every commit. `main` refuses unsigned ones, and `--no-verify` is never used.
 - One logical change per commit, each one building and passing on its own, as a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer.
 - Never commit `.malefica/runtime/`, secrets, or build output.
-- A pull request's body follows the template, with "None." under a heading rather than deleting it. The maintainer merges.
+- A pull request's body follows the template, with "None." under a heading rather than deleting it, and its AI assistance section says which AI tools wrote or changed content and how, as [AI-DECLARATION.md](AI-DECLARATION.md) sets out. The maintainer merges.
 
 ## GitHub CLI
 
