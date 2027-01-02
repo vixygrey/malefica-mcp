@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, evidence-slices, gates-configuration, git-only, host-adapters, identity, many-agents, project-trust, verification-and-provenance-layer]
-specs: []
+specs: [commit-check, commit-refusals, commit-hooks]
 ---
 
 # Verification and provenance layer
@@ -20,8 +20,8 @@ A new feature cites the test in its issue.
 ## The evidence record and the commit check
 
 - Every TDD step and verify gate appends its receipt, pass or fail, with the commit it ran at, the content it ran against, and the task when the call names one ([evidence-record](../decisions/evidence-record.md)).
-- Refused edits and commits are recorded too.
-- The commit check accepts a commit only when a passing run observed the content being committed.
+- Refused edits and commits are recorded too ([REFUSE-4](../specs/commit-refusals.md) for commits).
+- The commit check accepts a commit only when a passing run observed the content being committed ([COMMIT-4](../specs/commit-check.md)).
 - The traceability report is built from the record, never from receipts an agent relays.
 - Each commit that adds entries carries a redacted slice of the record, so reviewers see the evidence behind it ([evidence-slices](../decisions/evidence-slices.md)).
 - `.malefica/config/gates.toml` holds the commands that produce evidence and the files they judge ([gates-configuration](../decisions/gates-configuration.md)).
@@ -39,7 +39,7 @@ A new feature cites the test in its issue.
   A bug can be recorded without an external link.
 - Provenance rests on the evidence record and Malefica's task names, not on IDs typed into commit messages.
 - The `pre-commit` hook runs the commit check.
-  The `commit-msg` hook adds the record's trailer and, only when the project opts in, checks for an issue reference matching an ID pattern the project sets.
+  The `commit-msg` hook adds the record's trailer ([HOOK-4 to HOOK-6](../specs/commit-hooks.md)) and, only when the project opts in, checks for an issue reference matching an ID pattern the project sets.
 - A project without a tracker can use every check.
   A team that needs commits tied to tickets, as change control in regulated fields often does, turns on the reference check.
 

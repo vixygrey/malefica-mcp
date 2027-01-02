@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [evidence-record, many-agents, project-trust, slice-disclosure]
-specs: [tdd-cycles, test-tamper]
+specs: [tdd-cycles, test-tamper, commit-check]
 ---
 
 # Many agents
@@ -27,7 +27,7 @@ Separate worktrees stay the recommended setup for parallel work, because agents 
 ## Runs check that the content held still
 
 - Each run records the tested content when the command starts and again when it ends, in the `tested_start`, `tested_end`, and `changed` fields ([formats/record-v1.md](../formats/record-v1.md)).
-- If the two differ, the entry says which files changed, and the run does not count as passing for the commit check, whatever its exit code, nor move a TDD cycle (CYCLE-7).
+- If the two differ, the entry says which files changed, and the run does not count as passing for the commit check, whatever its exit code, nor move a TDD cycle ([COMMIT-7](../specs/commit-check.md), CYCLE-7).
 - The receipt tells the agent the run was invalidated by a concurrent change and should be repeated.
 - So an edit made during another agent's run cannot slip unobserved code past the commit check.
 

@@ -1,7 +1,7 @@
 ---
 status: partly-built
 decisions: [file-classes, gates-configuration, many-agents, project-trust, pull-request-check, settings-from-the-base]
-specs: [settings-signing, settings-source]
+specs: [settings-signing, settings-source, commit-check]
 ---
 
 # Settings from the base
@@ -39,7 +39,7 @@ It makes every edit to settings or gate commands do nothing, show up as its own 
   A contributor working from a fork picks the upstream repository's branch, such as `upstream/main`.
 - The choice is stored in the user state directory, keyed like trust by the repository's root commit and shared git directory ([project-trust](../decisions/project-trust.md)).
 - An agent cannot make the choice: `trust` refuses without a terminal, and no MCP tool grants it.
-- When the chosen ref no longer exists, for example because a remote was removed, the TDD tool, the verify gate, the edit check, and the commit check refuse, and say how to fetch the ref or choose another.
+- When the chosen ref no longer exists, for example because a remote was removed, the TDD tool, the verify gate, the edit check, and the commit check refuse ([COMMIT-8](../specs/commit-check.md)), and say how to fetch the ref or choose another.
   They fail closed: with no base, nothing can be classified or judged.
 
 ## Repositories with no remote
@@ -68,7 +68,7 @@ It makes every edit to settings or gate commands do nothing, show up as its own 
 
 ## Settings commits stand alone
 
-- When `.malefica/config/` already exists at `HEAD`, the commit check refuses a commit that changes it along with any file outside `.malefica/evidence/`, where the commit's own slice lives.
+- When `.malefica/config/` already exists at `HEAD`, the commit check refuses a commit that changes it along with other files ([COMMIT-2](../specs/commit-check.md)); `.malefica/evidence/` is left out because the commit's own slice lives there.
 - The pull request check refuses the same in any commit of the pull request, and names every path such a change moves out of the implementation class ([file-classes](../decisions/file-classes.md)).
 - A pull request that turns off the trailer, stops sharing, or changes a verify command is judged under the old rules.
 - Changing a setting therefore takes two steps: a commit on its own, then a merge.

@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-record, evidence-slices, file-classes, many-agents, project-trust, pull-request-check, red-records, settings-from-the-base, slice-disclosure]
-specs: [record-format, record-inputs, record-entries, record-store, record-heads]
+specs: [record-format, record-inputs, record-entries, record-store, record-heads, commit-check, commit-refusals, commit-hooks]
 ---
 
 # Evidence record
@@ -50,11 +50,13 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 
 ## The commit check
 
-- The commit check runs in the `pre-commit` hook, where it can also stage the commit's evidence slice ([evidence-slices](../decisions/evidence-slices.md)).
-- A commit that changes implementation, test, or build files passes only when the record holds a passing `tdd_step` (green or refactor) or `verify_gate` entry whose `HEAD` tree, with its tested content applied, gives every such file in the commit the blob ID being committed ([file-classes](../decisions/file-classes.md)).
+The rules are the [commit-check spec](../specs/commit-check.md)'s COMMIT-1 to COMMIT-9 and the [commit-refusals spec](../specs/commit-refusals.md)'s REFUSE-1 to REFUSE-4; this section keeps how the check works and why.
+
+- The commit check runs in the `pre-commit` hook, where the hook can also stage the commit's evidence slice ([HOOK-3](../specs/commit-hooks.md), [evidence-slices](../decisions/evidence-slices.md)).
+- A commit that changes implementation, test, or build files needs one passing run that observed the content it commits (COMMIT-3, COMMIT-4): the run's `HEAD` tree, with its tested content applied, gives each such file the blob ID being committed ([file-classes](../decisions/file-classes.md)).
 - Matching content, not the same `HEAD`, is what counts, so amending a commit works.
-- Content edited after the last passing run fails the check, for anyone committing with the hooks installed, not only agents, and the message names the files that differ and says to rerun the refactor step or the verify gate.
-- A commit of some of the changed files is checked file by file against the tested content, although the tests ran with every change present.
+- Content edited after the last passing run fails the check for anyone committing with the hooks installed, not only agents, and the refusal says which files differ and what to run (REFUSE-1, REFUSE-2).
+- A commit of some of the changed files is checked file by file against the tested content (COMMIT-5), although the tests ran with every change present.
   The record shows which files were present, so a reviewer can see this, but the commit check does not block it.
 - A fresh clone has no record, so its first implementation commit needs a passing run in that clone.
 
@@ -62,7 +64,7 @@ Files under `.malefica/` are left out, so the record and its slices never appear
 
 - After every append, Malefica writes the head (the chain ID, `seq`, and `hash`) to the user state directory, outside the repository, because a chain cannot show that entries were cut from its end.
 - `malefica record anchor` prints the current head, so it can be kept anywhere else, and `malefica record verify` checks the chain against every head it finds ([formats/record-v1.md](../formats/record-v1.md#heads-and-the-trailer)).
-- When the commit check passes and the base's rules ask for trailers, the `commit-msg` hook adds the `Malefica-Record` trailer.
+- The `commit-msg` hook adds the `Malefica-Record` trailer when the base's rules ask for it, as [HOOK-4 to HOOK-6](../specs/commit-hooks.md) say.
   `evidence.commit_trailer` in `rules.toml` turns it off ([formats/rules.md](../formats/rules.md)), and the commit check still runs.
 - Once a commit is pushed, its head lives in shared history, and rewriting the record afterwards is detectable by anyone who runs `malefica record verify` against the record and that history.
 - A commit made with `--no-verify` carries no trailer and no slice.

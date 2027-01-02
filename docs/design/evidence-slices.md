@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-slices, git-only, pull-request-check, settings-from-the-base]
-specs: [slice-format, slice-merge]
+specs: [slice-format, slice-merge, commit-hooks]
 ---
 
 # Evidence slices
@@ -14,7 +14,7 @@ Each commit that adds record entries carries a slice of the record, so a reviewe
 
 ## Writing slices
 
-- At each commit that adds entries, the `pre-commit` hook writes the commit's slice and stages it, so the slice is part of the commit it describes.
+- At each commit that adds entries, the `pre-commit` hook writes the commit's slice and stages it, so the slice is part of the commit it describes ([HOOK-3](../specs/commit-hooks.md)).
 - When `evidence.share` is `"none"`, no slices are written.
   The project keeps the commit trailer and gives reviewers no process evidence.
 - A slice is bound to its commit by content: its disclosed entries name the blob IDs the commit contains.
@@ -45,14 +45,14 @@ Its hooks are four commands, which other programs call, so none has a themed ali
 ## Partial commits
 
 git builds a partial commit, `git commit <paths>`, from a temporary index, which it names to hooks in `GIT_INDEX_FILE`.
-The `pre-commit` hook stages the slice there, so the commit holds it.
+The `pre-commit` hook stages the slice there, so the commit holds it (HOOK-3).
 git then updates the real index only for the paths given, so the slice is left staged for deletion and untracked, as measured with git 2.56.1 in `crates/malefica-cli/tests/cli_check_commit.rs`.
 Without a fix, the next commit would delete the slice from the tree, and the pull request check, which reads slices from the head's tree, would lose that evidence.
 `pre-commit` cannot stage into the real index itself, because git holds the real index's lock during a partial commit and replaces the index when the commit ends.
 
-- `malefica hook post-commit` puts every slice `HEAD` holds that the index lacks back into the index, as `git reset -q HEAD -- <paths>` does, and changes nothing else.
+- `malefica hook post-commit` puts back every slice `HEAD` holds that the index lacks, as `git reset -q HEAD -- <paths>` does ([HOOK-10](../specs/commit-hooks.md)).
   After a whole commit there is nothing to put back, and it does nothing.
-- git ignores `post-commit`'s exit code, and the commit is already made, so a failure prints the command that puts the slices back.
+- git ignores `post-commit`'s exit code, and the commit is already made, so a failure prints the command that puts the slices back (HOOK-11).
 - `init` installs it beside `pre-commit` and `commit-msg`, or prints the line to add for the hook manager in use.
 - **Cost:** one more process runs after each commit.
   When nothing was dropped, it runs one `git diff` and exits.
