@@ -13,6 +13,7 @@ Write a record only for a decision above the threshold that record sets: copy [_
 
 | Topic | Area | Scope | Status |
 | :--- | :--- | :--- | :--- |
+| [Audited](audited.md) | process | repo | Accepted |
 | [Branch protection](branch-protection.md) | ci | repo | Proposed |
 | [Evidence record](evidence-record.md) | evidence | repo | Accepted |
 | [Evidence slices](evidence-slices.md) | slices | repo | Accepted |
