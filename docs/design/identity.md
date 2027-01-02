@@ -1,7 +1,7 @@
 ---
 status: built
 decisions: [evidence-slices, git-only, identity, pull-request-check, settings-from-the-base]
-specs: []
+specs: [mcp-tools]
 ---
 
 # Identity
@@ -39,7 +39,7 @@ Every identifier uses the project name or a plain word, never a themed word.
 
 ## Two registers
 
-- **Plain.** Model-facing text: tool names, descriptions, input schemas, results, server instructions, hook and adapter messages, and skill files.
+- **Plain.** Model-facing text: tool names, descriptions, input schemas, results, server instructions, hook and adapter messages, and skill files ([TOOL-12](../specs/mcp-tools.md) for the MCP server).
   Also text that asks a person to act: errors, refusals, prompts such as the `trust` confirmation, safety notices, CLI output, release notes, and `SECURITY.md`.
 - **Themed.** Text where a person is informed rather than asked: the README, the docs, CLI help, document titles, issue template names, eval titles, and release names.
   Each themed word shows its plain meaning near its first use on a page.
