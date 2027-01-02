@@ -1,6 +1,6 @@
 ---
 status: built
-decisions: [evidence-slices, git-only, pull-request-check, settings-from-the-base]
+decisions: [evidence-slices, git-only, pull-request-check, rules-configuration, settings-from-the-base]
 specs: [slice-format, slice-merge, commit-hooks]
 ---
 
@@ -15,7 +15,7 @@ Each commit that adds record entries carries a slice of the record, so a reviewe
 ## Writing slices
 
 - At each commit that adds entries, the `pre-commit` hook writes the commit's slice and stages it, so the slice is part of the commit it describes ([HOOK-3](../specs/commit-hooks.md)).
-- When `evidence.share` is `"none"`, no slices are written.
+- When `evidence.share` is `"none"`, no slices are written ([rules-configuration](../decisions/rules-configuration.md)).
   The project keeps the commit trailer and gives reviewers no process evidence.
 - A slice is bound to its commit by content: its disclosed entries name the blob IDs the commit contains.
   It does not name the commit hash, so a rebase or squash that keeps the content keeps the slice valid.

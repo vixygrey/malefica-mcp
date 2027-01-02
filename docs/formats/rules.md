@@ -3,10 +3,10 @@
 # The `rules.toml` format
 
 This page specifies `.malefica/config/rules.toml`, so editors, CI, and tools without Malefica can check the file and read it exactly as Malefica does.
-[evidence-slices](../decisions/evidence-slices.md) decides what the file holds and why, and [settings-from-the-base](../decisions/settings-from-the-base.md) decides where it is read from.
+[rules-configuration](../decisions/rules-configuration.md) decides what the file holds and how it is read, [settings-signing](../decisions/settings-signing.md) decides who may sign settings, and [settings-from-the-base](../decisions/settings-from-the-base.md) decides where it is read from.
 This page adds the details those decisions leave open, decided on [#105](https://github.com/vixygrey/malefica-mcp/issues/105), and does not change them.
 
-[rules.schema.json](../rules.schema.json) publishes the file as a JSON Schema, for editors and CI.
+[rules.schema.json](../rules.schema.json) publishes the file as a JSON Schema, for editors and CI ([settings-schemas](../decisions/settings-schemas.md)).
 The schema checks the file's shape; Malefica also checks the rules the schema cannot express, noted below, and property tests check that the schema never rejects a file Malefica accepts.
 
 ## Where the file is read from
@@ -17,7 +17,7 @@ A change to it on `HEAD` is pending, like any change to `.malefica/config/`, and
 The [`gates.toml` format](gates.md#where-the-file-is-read-from) describes pending settings in full.
 
 Without a `rules.toml`, every setting takes its default.
-The defaults are the most private choices that still answer a reviewer's question ([evidence-slices](../decisions/evidence-slices.md)).
+The defaults are the most private choices that still answer a reviewer's question ([rules-configuration](../decisions/rules-configuration.md)).
 
 ## The file
 
@@ -57,9 +57,9 @@ A file holding only `version = 1` is the same as no file.
   A file anywhere else could change without counting as a settings change.
   The path has no empty, `.`, or `..` segment, no backslash, and no control character, and it is not `gates.toml` or `rules.toml`.
   The file must exist at the same commit as the rest of the settings, as a regular file within the settings limits.
-  Malefica does not read the file itself: the check of settings commits ([settings-from-the-base](../decisions/settings-from-the-base.md)) passes it to git as `gpg.ssh.allowedSignersFile`, so git's reading is the only one.
+  Malefica does not read the file itself: the check of settings commits ([settings-signing](../decisions/settings-signing.md)) passes it to git as `gpg.ssh.allowedSignersFile`, so git's reading is the only one.
 - **Where signatures are checked.** The pull request check judges every settings commit in the pull request against the base's file.
-  Locally, whenever the base moves forward, every commit between the last accepted base and the new one that changes `.malefica/config/` is judged against the file its parent's settings name, when they set `signed_by`, so a commit cannot add the key that signs it ([settings-from-the-base](../decisions/settings-from-the-base.md)).
+  Locally, whenever the base moves forward, every commit between the last accepted base and the new one that changes `.malefica/config/` is judged against the file its parent's settings name, when they set `signed_by`, so a commit cannot add the key that signs it ([settings-signing](../decisions/settings-signing.md)).
   A merge changes the settings only where it differs from every parent, so merging a signed change needs no signature of its own.
   A base that fails is refused, and nothing runs or is judged until a person confirms it with `malefica trust --base`.
   The schema cannot check the segments or that the file exists.

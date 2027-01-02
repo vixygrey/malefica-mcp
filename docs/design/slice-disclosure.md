@@ -1,6 +1,6 @@
 ---
 status: partly-built
-decisions: [settings-from-the-base, slice-disclosure]
+decisions: [rules-configuration, settings-from-the-base, slice-disclosure]
 specs: [rules-format, slice-disclosure]
 ---
 
