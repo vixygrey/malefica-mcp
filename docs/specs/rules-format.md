@@ -2,6 +2,8 @@
 spec: rules-format
 paths: [crates/malefica/src/rules_config*.rs, docs/rules.schema.json]
 anchored: true
+type: functional
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # The rules.toml format
@@ -21,10 +23,12 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
 - **RULES-4:** The reader MUST report every unknown table or key, wrong type, and broken rule at once, each with its key and what to write instead.
   Test: `rules_config::tests::every_problem_in_the_file_is_reported_at_once`
 - **RULES-5:** When `rules.toml` is not a readable file or has a problem the reader reports, `malefica` MUST run no gate and report no pass or fail, as when `gates.toml` has one.
+  Type: security
   Test: `ci_verify::tests::settings_the_base_cannot_use_are_an_error`
 - **RULES-6:** The published JSON Schema MUST NOT reject any file Malefica accepts.
   Test: `rules_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
 - **RULES-7:** `settings.signed_by` MUST be a path from the repository root under `.malefica/config/`, with no empty, `.`, or `..` segment, no backslash, and no control character, that names neither `gates.toml` nor `rules.toml`.
+  Type: security
   Test: `rules_config::tests::the_signers_file_must_be_a_plain_path_to_a_file_under_the_settings`, `rules_config::prop_tests::a_signers_path_is_accepted_exactly_when_it_is_a_plain_file_under_the_settings`
 - **RULES-12:** `commits.reference_pattern` MUST use the syntax of Rust's `regex` crate, case-sensitive as written.
   Test: `rules_config::tests::the_default_pattern_matches_issues_and_tickets_only`
@@ -36,6 +40,7 @@ The byte-level reference, with every key, value, and default, is [docs/formats/r
   Test: `commit_hooks::tests::a_base_that_shares_no_slices_stages_none`
 - **RULES-16:** When `evidence.commit_trailer` is `false`, the `commit-msg` hook MUST add no `Malefica-Record` trailer.
   Test: `commit_hooks::tests::a_base_that_asks_for_no_trailer_gets_none`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RULES-17:** The reader MUST give every table and key but `version` that `rules.toml` leaves out its default, so a file holding only `version = 1` reads as no file does.
   Test: `rules_config::tests::a_file_with_only_its_version_is_every_default`
 - **RULES-18:** If the file has any problem RULES-4 reports, the reader MUST apply none of it.

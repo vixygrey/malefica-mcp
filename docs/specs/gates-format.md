@@ -2,6 +2,8 @@
 spec: gates-format
 paths: [crates/malefica/src/gates_config*.rs, crates/malefica/src/gate_environment*.rs, docs/gates.schema.json, docs/formats/gates.md]
 anchored: true
+type: functional
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # The gates.toml format
@@ -17,34 +19,51 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
 
 - **GATES-3:** The reader MUST read the whole file before using any of it, and report every unknown key, wrong type, and broken rule at once, each with its key and array entry, except as GATES-20 says.
   Test: `gates_config::tests::every_problem_is_reported_at_once_and_nothing_is_applied`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-4:** `verify.command` MUST list 1 to 20 commands, each with a `name` of 1 to 32 lowercase ASCII letters, digits, `_`, or `-` that starts with a letter and is unique in the file.
   Test: `gates_config::tests::verify_commands_are_bounded_and_named_once_each`, `gates_config::tests::command_names_are_plain_identifiers`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-5:** The `run` of each verify command and `test.template` MUST each be one non-empty line of at most 4096 bytes with no control characters.
   Test: `gates_config::tests::commands_are_single_lines_of_bounded_plain_text`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-6:** The durations in `gates.toml` MUST each be a whole number from 1, with no leading zero, followed by `s`, `m`, or `h`, and at most 24 hours.
   Test: `gates_config::tests::durations_are_whole_numbers_of_one_unit`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-8:** `test.template` MUST contain `{file}` or `{name}`, each in plain shell text: not inside single quotes, double quotes, or backquotes, not right after `\` or `$`, and not in a comment.
+  Type: security
   Test: `gates_config::tests::templates_that_would_break_the_selector_quoting_are_refused`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-9:** The reader MUST refuse a name in `environment.allow` that looks like a credential, as the reference defines, or that starts with `MALEFICA_`, in any case.
+  Type: security
   Test: `gate_environment::tests::common_credential_classes_and_the_reserved_prefix_are_refused`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-10:** The trust a person grants MUST be bound to the command set digest ([INPUT-2](record-inputs.md)), so that it covers exactly each verify command's `name` and `run` in order, `test.template`, and the names in `environment.allow`.
+  Type: security
   Test: `command_set::tests::every_part_that_decides_what_runs_changes_the_digest`, `command_set::tests::settings_that_run_nothing_leave_the_digest_alone`
+  Why: [project-trust](../decisions/project-trust.md)
 - **GATES-14:** The published JSON Schema MUST accept every file Malefica accepts.
   Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
 - **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the order [docs/formats/gates.md](../formats/gates.md#what-malefica-init-writes) gives, the first giving the test template.
   Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`
+  Why: [project-trust](../decisions/project-trust.md)
 - **GATES-19:** If the file has any problem GATES-3 or GATES-20 reports, the reader MUST apply none of it.
   Test: `gates_config::tests::every_problem_is_reported_at_once_and_nothing_is_applied`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-20:** If `version` is missing or is not the integer `1`, the reader MUST report that problem alone.
   Test: `gates_config::tests::another_version_stops_the_reading_there`, `gates_config::tests::required_settings_are_named_when_missing`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-21:** The reader MUST default `verify.timeout` to 10 minutes, a command's own timeout to `verify.timeout`, `test.timeout` to 5 minutes, and `queue.max_wait` to 15 minutes.
   Test: `gates_config::tests::a_minimal_file_gets_every_default`
+  Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-22:** The reader MUST check every rule the published JSON Schema cannot express.
   Test: `gates_config::tests::the_schema_cannot_tell_a_whole_float_from_the_version`
 - **GATES-23:** When `malefica init` detects the repository's languages, `malefica init` MUST only read the repository's files, and run nothing.
+  Type: security
   Test: `init::tests::detecting_runs_nothing_and_changes_no_project_file_even_once_trusted`
+  Why: [project-trust](../decisions/project-trust.md)
 - **GATES-24:** If `.malefica/config/` exists, `malefica init` MUST NOT change any file under `.malefica/config/`.
   Test: `init::tests::a_configured_repository_keeps_its_settings_and_trusts_the_bases_commands`
+  Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
 
 ## Non-goals
 

@@ -3,7 +3,7 @@ spec: commit-refusals
 paths: [crates/malefica/src/commit_check*.rs]
 anchored: true
 type: security
-sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, "ISO/IEC 27001:2022"]
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # What a commit refusal says

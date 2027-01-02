@@ -3,6 +3,8 @@ spec: record-format
 paths: [crates/malefica/src/record_hash*.rs, crates/malefica/src/refusal_code*.rs, crates/malefica/src/format_vectors*.rs, docs/formats/record-v1.md]
 formats: [record-v1]
 anchored: true
+type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # Evidence record format
@@ -16,22 +18,31 @@ Writers and verifiers of records and slices follow these requirements: in them, 
 
 - **RECORD-1:** The canonical JSON form that RFC 8785 defines MUST be the form of every entry line, field digest input, and entry hash input.
   Test: `record_hash::tests::canonical_json_matches_the_rfc_8785_examples`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-2:** The numbers in the record MUST be integers from -9007199254740991 to 9007199254740991, with no fraction and no exponent.
   Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-3:** The record MUST be a JSON Lines file in which each line is the canonical JSON of one entry, followed by a newline.
   Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-4:** The entries MUST each have exactly the keys `seq`, `prev`, `hash`, and `fields`, and each field MUST be either disclosed, holding `salt` and `value`, or hidden, holding only `digest`.
   Test: `record_hash::tests::lines_outside_the_entry_shape_are_malformed`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-6:** The field names MUST each be lowercase ASCII letters, digits, and `_`, starting with a letter, and a list item's name adds `.` and its position, as [ENTRY-3](record-entries.md) sets out.
   Test: `record_hash::tests::field_names_follow_the_naming_rule`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-7:** The digest of a field MUST be the SHA-256 of the canonical JSON of `[salt, name, value]`.
   Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-8:** The reader MUST verify a whole record when, and only when, its first entry has `seq` 0 and `prev` null, each later entry's `seq` is one more and its `prev` is the previous hash, and each hash matches the one computed from the entry.
   Test: `record_hash::tests::removed_reordered_and_relinked_entries_break_the_chain`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-16:** When the reader verifies part of a record from any entry, the reader MUST require that entry to have `prev` null exactly when its `seq` is 0.
   Test: `record_hash::tests::part_of_a_chain_verifies_from_anywhere`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-18:** The writer MUST return an error, and write nothing, rather than write a number that RECORD-2 doesn't allow.
   Test: `record_hash::tests::only_safe_integers_are_record_values`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-19:** The reader MUST refuse to read a number that RECORD-2 doesn't allow.
   Test: `record_hash::tests::only_safe_integers_are_record_values`, `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
   Vector: record-v1/fraction
@@ -39,15 +50,19 @@ Writers and verifiers of records and slices follow these requirements: in them, 
   Vector: record-v1/above-safe-range
   Vector: record-v1/below-safe-range
   Vector: record-v1/seq-above-safe-range
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-20:** The reader MUST refuse a line in any other byte form than RECORD-3's, such as extra whitespace, another key order, or another spelling of a value.
   Test: `record_hash::tests::lines_that_are_not_canonical_are_refused`, `format_vectors::the_record_v1_vectors_give_their_expected_results`
   Vector: record-v1/extra-whitespace
   Vector: record-v1/key-order
   Vector: record-v1/escaped-character
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-21:** The salts MUST each be 32 lowercase hexadecimal characters, and the digests and hashes 64.
   Test: `record_hash::tests::lines_with_bad_salts_digests_or_seq_break_the_encoding`
+  Why: [evidence-record](../decisions/evidence-record.md)
 - **RECORD-22:** The hash of an entry MUST be the SHA-256 of the canonical JSON of `{"digests": {<name>: <digest>, ...}, "prev": <prev>, "seq": <seq>}`, with the digest of every field, disclosed or hidden, so hiding a field leaves the hash unchanged.
   Test: `record_hash::tests::an_entry_hash_covers_the_digests_prev_and_seq`, `record_hash::tests::hiding_a_field_keeps_the_hash_and_the_line_readable`
+  Why: [evidence-record](../decisions/evidence-record.md)
 
 ## Non-goals
 

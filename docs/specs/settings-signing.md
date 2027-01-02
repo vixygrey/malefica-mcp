@@ -2,6 +2,8 @@
 spec: settings-signing
 paths: [crates/malefica/src/settings_signature*.rs, crates/malefica/src/settings_history*.rs]
 anchored: true
+type: security
+sources: [NIST SP 800-218 v1.1, SLSA v1.0, SOC 2 CC8.1, ISO/IEC 27001:2022]
 ---
 
 # Signed settings commits
@@ -21,14 +23,17 @@ The key's syntax is in [rules-format](rules-format.md), and the byte-level refer
   Test: `settings_history::tests::a_commit_cannot_add_the_key_that_signs_it`
 - **SIGNING-4:** If a base's settings commits fail that judgement, `malefica` MUST refuse the base until a person accepts it with `malefica trust --base`.
   Test: `base_ref::tests::a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted`
+  Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
 - **SIGNING-5:** `malefica` MUST judge each signature with `git verify-commit`, given the allowed-signers file as `gpg.ssh.allowedSignersFile`, and read that file no other way.
   Test: `settings_signature::tests::a_commit_signed_by_a_listed_key_verifies`, `settings_signature::tests::git_alone_reads_the_allowed_signers_file`
 - **SIGNING-6:** `malefica` MUST count a merge as changing `.malefica/config/` only where the merge's settings differ from those of every parent.
   Test: `settings_history::tests::a_merge_that_brings_in_a_signed_change_needs_no_signature`
 - **SIGNING-7:** While `malefica` refuses the base, `malefica` MUST refuse every gate, edit check, and commit check.
   Test: `base_ref::tests::a_base_whose_settings_commits_are_not_signed_is_refused_and_not_accepted`
+  Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
 - **SIGNING-8:** If the base a person chose has moved to a commit that doesn't descend from the last commit accepted for it, `malefica` MUST refuse the base until a person accepts it with `malefica trust --base`.
   Test: `base_ref::tests::a_rewritten_base_is_refused_until_a_person_confirms_it`
+  Why: [settings-from-the-base](../decisions/settings-from-the-base.md)
 
 ## Non-goals
 
