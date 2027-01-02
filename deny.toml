@@ -18,17 +18,28 @@ yanked = "deny"
 unmaintained = "all"
 
 [licenses]
-# Every license that Malefica's dependencies may use. Malefica itself is
-# MIT OR Apache-2.0. A dependency offered under several licenses passes if
-# any one of them is allowed.
-allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+# Exactly the estate allow-list, in its order, unused entries included, as
+# Muniment's licence-policy record sets out; a license joins or leaves it only
+# by a change to that record. Malefica itself is MIT OR Apache-2.0. A
+# dependency offered under several licenses passes if any one of them is
+# allowed.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "BlueOak-1.0.0",
+    "CDLA-Permissive-2.0",
+]
+# The list holds licenses no dependency uses yet, so an unused entry is not a
+# warning.
+unused-allowed-license = "allow"
 confidence-threshold = 0.93
-# foldhash is Zlib-licensed and reaches only test builds: jsonschema, a
-# dev-dependency, turns on hashbrown's default hasher, and cargo-deny joins the
-# features of every build, so it counts foldhash under the hashbrown that rmcp
-# uses. `cargo tree -p malefica-cli -e normal -i foldhash` shows the shipped
-# executable does not contain it.
-exceptions = [{ allow = ["Zlib"], crate = "foldhash" }]
 
 [bans]
 # Two versions of one crate are a smell, not a failure: a dependency can lag
