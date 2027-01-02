@@ -26,7 +26,10 @@ Write a record only for a decision above the threshold that record sets: copy [_
 | [Protected directory](protected-directory.md) | safety | repo | Accepted |
 | [Pull request check](pull-request-check.md) | ci | repo | Accepted |
 | [Red records](red-records.md) | evidence | repo | Accepted |
+| [Rules configuration](rules-configuration.md) | configuration | repo | Accepted |
 | [Settings from the base](settings-from-the-base.md) | configuration | repo | Accepted |
+| [Settings schemas](settings-schemas.md) | configuration | repo | Accepted |
+| [Settings signing](settings-signing.md) | configuration | repo | Accepted |
 | [Slice disclosure](slice-disclosure.md) | slices | repo | Accepted |
 | [Supported platforms](supported-platforms.md) | platforms | repo | Accepted |
 | [Verification and provenance layer](verification-and-provenance-layer.md) | scope | repo | Accepted |

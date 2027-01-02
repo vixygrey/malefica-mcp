@@ -1,6 +1,6 @@
 ---
 status: partly-built
-decisions: [file-classes, gates-configuration, many-agents, project-trust, pull-request-check, settings-from-the-base]
+decisions: [file-classes, gates-configuration, many-agents, project-trust, pull-request-check, settings-from-the-base, settings-signing]
 specs: [settings-signing, settings-source, commit-check]
 ---
 
@@ -106,7 +106,7 @@ Malefica cannot tell whether a person or an agent ran a command, so it leaves th
 
 ## Signed settings commits
 
-`settings.signed_by` is optional, because it needs key management.
+`settings.signed_by` is optional, because it needs key management ([settings-signing](../decisions/settings-signing.md)).
 [formats/rules.md](../formats/rules.md) describes the allowed-signers file, and where the pull request check and the local checks verify signatures with git.
 Keeping those keys out of the agent's environment is the one layer that separates a person's decision from an agent's (#39, #40).
 

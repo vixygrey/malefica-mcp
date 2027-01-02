@@ -1,6 +1,6 @@
 ---
 status: built
-decisions: [evidence-slices, gates-configuration, many-agents, project-trust, settings-from-the-base]
+decisions: [evidence-slices, gates-configuration, many-agents, project-trust, settings-from-the-base, settings-schemas]
 specs: [gates-format, gate-runs]
 ---
 
@@ -11,7 +11,8 @@ specs: [gates-format, gate-runs]
 `.malefica/config/gates.toml` names the commands that produce evidence and the files they judge ([gates-configuration](../decisions/gates-configuration.md)).
 [formats/gates.md](../formats/gates.md) specifies every key, limit, and default, the command and pattern rules, and what `malefica init` writes.
 
-- Malefica parses the file with the `toml` crate into typed structs and validates it against the published schema, [gates.schema.json](../gates.schema.json), which editors and CI can also check the file against before Malefica reads it.
+- Malefica reads the file with its own reader, which parses it with the `toml` crate and checks every key, value, and rule itself; it never validates the file against the published schema ([settings-schemas](../decisions/settings-schemas.md)).
+  [gates.schema.json](../gates.schema.json) lets editors and CI check the file before Malefica reads it, and property tests check that it accepts every file Malefica accepts; `jsonschema` is a dev-dependency used only in those tests.
 - The verify gate runs every command in the same worktree, and records each command's result as its own receipt in the `verify_gate` entry, so a reviewer sees which checks ran.
   A project that only runs tests lists one command.
 - `verify.timeout` applies to each command, and a command may set its own `timeout`.

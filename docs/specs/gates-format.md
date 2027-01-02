@@ -43,6 +43,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   Why: [project-trust](../decisions/project-trust.md)
 - **GATES-14:** The published JSON Schema MUST accept every file Malefica accepts.
   Test: `gates_config::prop_tests::the_schema_accepts_every_file_malefica_accepts`
+  Why: [settings-schemas](../decisions/settings-schemas.md)
 - **GATES-15:** When `.malefica/config/` does not exist, `malefica init` MAY write `gates.toml` from the repository's root files, adding each detected language's commands in the order [docs/formats/gates.md](../formats/gates.md#what-malefica-init-writes) gives, the first giving the test template.
   Test: `detect::tests::several_languages_add_their_commands_in_order_and_the_first_gives_the_template`
   Why: [project-trust](../decisions/project-trust.md)
@@ -57,6 +58,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
   Why: [gates-configuration](../decisions/gates-configuration.md)
 - **GATES-22:** The reader MUST check every rule the published JSON Schema cannot express.
   Test: `gates_config::tests::the_schema_cannot_tell_a_whole_float_from_the_version`
+  Why: [settings-schemas](../decisions/settings-schemas.md)
 - **GATES-23:** When `malefica init` detects the repository's languages, `malefica init` MUST only read the repository's files, and run nothing.
   Type: security
   Test: `init::tests::detecting_runs_nothing_and_changes_no_project_file_even_once_trusted`
@@ -75,6 +77,7 @@ The byte-level reference, with every key and default, is [docs/formats/gates.md]
 - [settings-from-the-base](../decisions/settings-from-the-base.md)
 - [project-trust](../decisions/project-trust.md)
 - [many-agents](../decisions/many-agents.md)
+- [settings-schemas](../decisions/settings-schemas.md)
 
 ## History
 
