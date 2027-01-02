@@ -29,6 +29,7 @@ In these requirements, the writer is any program that writes a slice, as in [sli
   Why: [slice-disclosure](../decisions/slice-disclosure.md)
 - **DISCLOSE-5:** The writer MUST hide `date` when `evidence.time` is `"none"`, and `time` unless `evidence.time` is `"full"`.
   Test: `disclosure::tests::the_evidence_settings_hide_times_and_reasons`
+  Why: [rules-configuration](../decisions/rules-configuration.md)
 - **DISCLOSE-6:** The writer MUST disclose a `refused` entry with a published path among its `paths`.
   Test: `disclosure::tests::entries_that_bear_on_published_paths_are_disclosed_and_others_are_stubs`
   Why: [slice-disclosure](../decisions/slice-disclosure.md)
@@ -49,6 +50,7 @@ In these requirements, the writer is any program that writes a slice, as in [sli
   Why: [slice-disclosure](../decisions/slice-disclosure.md)
 - **DISCLOSE-12:** The writer MUST hide a `refused` entry's `reason` when `evidence.refusals` is `"check-only"`.
   Test: `disclosure::tests::the_evidence_settings_hide_times_and_reasons`
+  Why: [rules-configuration](../decisions/rules-configuration.md)
 - **DISCLOSE-13:** The writer MUST disclose every field of a disclosed entry that no other rule hides.
   Test: `disclosure::tests::within_a_disclosed_entry_every_unpublished_path_is_hidden`, `disclosure::tests::a_published_test_file_and_declared_file_stay_disclosed`
   Why: [slice-disclosure](../decisions/slice-disclosure.md)
@@ -61,6 +63,7 @@ In these requirements, the writer is any program that writes a slice, as in [sli
 
 - [slice-disclosure](../decisions/slice-disclosure.md)
 - [evidence-slices](../decisions/evidence-slices.md)
+- [rules-configuration](../decisions/rules-configuration.md)
 
 ## History
 

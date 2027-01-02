@@ -71,6 +71,7 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
   Why: [evidence-slices](../decisions/evidence-slices.md)
 - **SLICE-20:** When the base's `evidence.share` is `"none"` or no entry follows the chain's last committed slice, the writer MUST write no slice.
   Test: `slice::tests::sharing_nothing_or_nothing_new_writes_no_slice`
+  Why: [evidence-slices](../decisions/evidence-slices.md), [rules-configuration](../decisions/rules-configuration.md)
 - **SLICE-21:** The reader MUST refuse a slice whose name, header, or entry count breaks SLICE-3.
   Test: `slice::tests::a_header_must_be_canonical_and_version_1`, `slice::tests::a_name_header_or_count_that_disagrees_is_refused`, `format_vectors::the_slice_v1_vectors_give_their_expected_results`
   Vector: slice-v1/not-a-slice-name
@@ -103,6 +104,7 @@ The byte-level reference is [docs/formats/slice-v1.md](../formats/slice-v1.md); 
 - [git-only](../decisions/git-only.md)
 - [project-trust](../decisions/project-trust.md)
 - [evidence-record](../decisions/evidence-record.md)
+- [rules-configuration](../decisions/rules-configuration.md)
 
 ## History
 
