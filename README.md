@@ -150,6 +150,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/design/](docs/design/README.md): how each decision works.
 - [docs/glossary.md](docs/glossary.md): the precise terms the documents use.
 - [docs/threat-model.md](docs/threat-model.md): what Malefica protects, from whom, and which requirements counter each threat.
+- [docs/data-inventory.md](docs/data-inventory.md): what Malefica reads, stores, or sends, where, for how long, and who can read it.
 - [Specs](docs/specs/README.md): the requirements on each format other tools read, each with the test that shows it.
 - [docs/formats/record-v1.md](docs/formats/record-v1.md): how evidence record entries are encoded and hashed, for anyone checking a record or a slice without Malefica.
 - [docs/formats/gates.md](docs/formats/gates.md): the `gates.toml` format, including the file pattern rules and the default file classes, for editors, CI, and tools that apply them without Malefica.

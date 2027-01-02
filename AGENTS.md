@@ -20,6 +20,7 @@ It is a verification and provenance layer, **not** a workflow framework ([verifi
 | Anything | [docs/vision.md](docs/vision.md), [verification-and-provenance-layer](docs/decisions/verification-and-provenance-layer.md) |
 | Terminology, or a term the documents use precisely | [docs/glossary.md](docs/glossary.md) |
 | A security property, or what Malefica doesn't protect | [docs/threat-model.md](docs/threat-model.md) |
+| What Malefica reads, stores, or sends, where, or for how long | [docs/data-inventory.md](docs/data-inventory.md) |
 | A design choice | The relevant record in [docs/decisions/](docs/decisions/), and its section in [docs/design/](docs/design/README.md) |
 | The record, slice, `gates.toml`, or `rules.toml` format, or code under a spec's `paths` | The spec in [docs/specs/](docs/specs/README.md), and its reference in [docs/formats/](docs/formats/) |
 | The evidence record, slices, or the pull request check | [evidence-record](docs/decisions/evidence-record.md), [evidence-slices](docs/decisions/evidence-slices.md), [docs/formats/record-v1.md](docs/formats/record-v1.md) |
