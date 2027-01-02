@@ -115,7 +115,7 @@ The correct solution is the only acceptable one, however much work it takes.
 - Sign every commit. `main` refuses unsigned ones, and `--no-verify` is never used.
 - One logical change per commit, each one building and passing on its own, as a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/) with a `Refs: #N` footer.
 - Never commit `.malefica/runtime/`, secrets, or build output.
-- A pull request's body follows the template, with "None." under a heading rather than deleting it. The maintainer merges.
+- A pull request's body follows the template, with "None." under a heading rather than deleting it, and its AI assistance section says which AI tools wrote or changed content and how, as [AI-DECLARATION.md](AI-DECLARATION.md) sets out. The maintainer merges.
 
 ## GitHub CLI
 

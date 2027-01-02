@@ -14,4 +14,8 @@ Closes #
 
 <!-- Tests, lint, and manual checks you ran. -->
 
+## AI assistance
+
+<!-- Which AI tools wrote or changed content and how, and what the maintainer checked, as AI-DECLARATION.md says; or only None. -->
+
 ## Follow-up issues

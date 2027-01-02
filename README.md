@@ -160,6 +160,7 @@ Used together, each installs its own hooks without disturbing the other's, and M
 - [docs/tooling.md](docs/tooling.md): what `cargo xtask` checks, how tool versions are pinned, and how fuzzing works, for contributors changing the repository's tooling.
 - [docs/port-checklist.md](docs/port-checklist.md): how the hardened core moves over from TrueNorth MCP. Temporary: it is removed when the port is complete.
 - [AGENTS.md](AGENTS.md): the rules for coding agents, and the short version for anyone.
+- [AI-DECLARATION.md](AI-DECLARATION.md): how AI tools are used here, and who is accountable for what they produce.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to take part.
 
 ## Origins
